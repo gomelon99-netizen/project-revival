@@ -41,3 +41,5 @@ use the editor.
 - The backend is the user's own Supabase project, not Lovable Cloud. Why: the user connected it. Schema changes go through the migration tool; there is no `drizzle/` folder.
 - Google sign-in calls `supabase.auth.signInWithOAuth` directly. Why: the Lovable sign-in broker only serves Lovable Cloud. Never add `@lovable.dev/cloud-auth-js`.
 - The bearer-token middleware for server functions is `src/lib/supabase-auth-attacher.ts`, registered in `src/start.ts`. Why: the generated Supabase folder has no attacher on this backend.
+- AI calls go through `@lovable.dev/ai-gateway` inside server functions only (`src/lib/*.functions.ts`); prompt building lives in a plain, tested module beside it (`src/lib/reply-draft.ts`). Why: the key is server-only and prompts must be testable without a model call. Types for the models in use are generated into `src/generated/ai-gateway`; regenerate with `bunx ai-gateway generate --model <slug>` when a model changes.
+- AI-drafted text is never sent to WhatsApp by the draft feature; it only fills the message box. Why: the user approves every message unless a conversation is explicitly assigned to the AI.

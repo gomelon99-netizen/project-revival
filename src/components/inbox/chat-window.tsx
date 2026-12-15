@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Loader2, MessagesSquare } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { useNow } from "@/hooks/use-now";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { dayLabel, displayName, isGroupJid, jidPhone } from "@/lib/format";
 import { conversationQuery, markConversationRead, messagesQuery } from "@/lib/inbox-queries";
+import { draftReply } from "@/lib/reply-draft.functions";
 
 interface PendingMessage {
   key: number;
@@ -32,10 +34,17 @@ export function EmptyChat() {
   );
 }
 
-export function ChatWindow({ conversationId, onBack }: { conversationId: string; onBack: () => void }) {
+export function ChatWindow({
+  conversationId,
+  onBack,
+}: {
+  conversationId: string;
+  onBack: () => void;
+}) {
   const whatsapp = useWhatsApp();
   const queryClient = useQueryClient();
   const now = useNow();
+  const requestDraft = useServerFn(draftReply);
   const conversation = useQuery(conversationQuery(conversationId));
   const history = useInfiniteQuery(messagesQuery(conversationId));
   const [pending, setPending] = useState<PendingMessage[]>([]);
@@ -79,7 +88,9 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
         setPending((current) => current.filter((item) => item.key !== key));
       })
       .catch((error: unknown) => {
-        setPending((current) => current.map((item) => (item.key === key ? { ...item, failed: true } : item)));
+        setPending((current) =>
+          current.map((item) => (item.key === key ? { ...item, failed: true } : item)),
+        );
         toast.error(error instanceof Error ? error.message : "The message could not be sent.");
       });
   };
@@ -94,7 +105,9 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
 
   const retry = (item: PendingMessage) => {
     if (!jid) return;
-    setPending((current) => current.map((entry) => (entry.key === item.key ? { ...entry, failed: false } : entry)));
+    setPending((current) =>
+      current.map((entry) => (entry.key === item.key ? { ...entry, failed: false } : entry)),
+    );
     deliver(item.key, item.text, jid);
   };
 
@@ -109,7 +122,9 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-chat px-6 text-center">
         <p className="text-sm text-muted-foreground">
-          {conversation.isError ? "This conversation couldn't be loaded." : "This conversation no longer exists."}
+          {conversation.isError
+            ? "This conversation couldn't be loaded."
+            : "This conversation no longer exists."}
         </p>
         <Button variant="outline" size="sm" onClick={onBack}>
           Back to conversations
@@ -125,7 +140,13 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-card px-3 py-2.5">
-        <Button variant="ghost" size="icon" aria-label="Back to conversations" onClick={onBack} className="md:hidden">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Back to conversations"
+          onClick={onBack}
+          className="md:hidden"
+        >
           <ArrowLeft />
         </Button>
         <ContactAvatar
@@ -136,7 +157,9 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
         />
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold text-foreground">{name}</h2>
-          <p className="truncate text-xs text-muted-foreground">{phone ?? (group ? "Group chat" : "WhatsApp contact")}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {phone ?? (group ? "Group chat" : "WhatsApp contact")}
+          </p>
         </div>
       </header>
 
@@ -156,19 +179,30 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
         )}
         {history.hasNextPage && (
           <div className="mb-3 flex justify-center">
-            <Button variant="outline" size="sm" disabled={history.isFetchingNextPage} onClick={() => history.fetchNextPage()}>
-              {history.isFetchingNextPage && <Loader2 className="animate-spin" />} Load earlier messages
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={history.isFetchingNextPage}
+              onClick={() => history.fetchNextPage()}
+            >
+              {history.isFetchingNextPage && <Loader2 className="animate-spin" />} Load earlier
+              messages
             </Button>
           </div>
         )}
         {history.isSuccess && messages.length === 0 && pending.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">No messages here yet. Say hello.</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            No messages here yet. Say hello.
+          </p>
         )}
 
         <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
           {messages.map((message, index) => {
             const previous = messages[index - 1];
-            const newDay = !previous || new Date(previous.sent_at).toDateString() !== new Date(message.sent_at).toDateString();
+            const newDay =
+              !previous ||
+              new Date(previous.sent_at).toDateString() !==
+                new Date(message.sent_at).toDateString();
             return (
               <Fragment key={message.id}>
                 {newDay && now && (
@@ -188,7 +222,11 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
               outgoing
               footer={
                 item.failed ? (
-                  <button type="button" className="font-medium text-destructive underline" onClick={() => retry(item)}>
+                  <button
+                    type="button"
+                    className="font-medium text-destructive underline"
+                    onClick={() => retry(item)}
+                  >
                     Not sent · Try again
                   </button>
                 ) : (
@@ -205,8 +243,15 @@ export function ChatWindow({ conversationId, onBack }: { conversationId: string;
 
       <Composer
         disabled={!connected}
-        disabledReason={connected ? null : "WhatsApp isn't connected, so messages can't be sent right now."}
+        disabledReason={
+          connected ? null : "WhatsApp isn't connected, so messages can't be sent right now."
+        }
         onSend={send}
+        onDraft={async (instructions) => {
+          const result = await requestDraft({ data: { conversationId, instructions } });
+          if (result.error !== null) throw new Error(result.error);
+          return result.draft;
+        }}
       />
     </div>
   );

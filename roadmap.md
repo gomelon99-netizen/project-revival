@@ -13,3 +13,9 @@
 - Add a Volume mounted at `/data`; without it every restart or redeploy drops the WhatsApp link and needs a new QR scan.
 - Set Watch Paths to `whatsapp-service/**` so app-only changes pushed to GitHub don't restart the service.
 - Not yet checked by the agent: sending a message from the inbox, and staying linked across a restart.
+
+## AI assistant
+- Done: "Draft a reply with AI" in the message box (reads the open conversation plus the user's instructions; nothing is sent until the user presses Send).
+- Open, waits on the main project (a draft can't change the database): assign a conversation to the AI so it replies automatically. Needs saved per-conversation settings (assigned on/off, standing instructions), a record of AI-sent replies, and the ingest route to answer new incoming messages through the link service.
+- Open, waits on the user's answer about what a nudge should do, and on the same database change: AI nudges. Needs a schedule.
+- Not checked: the draft button on screen while signed in (no test account available to the agent).
