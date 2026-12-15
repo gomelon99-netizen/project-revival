@@ -1,0 +1,165 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Socket } from "socket.io-client";
+
+import { getRelayAccess } from "@/lib/relay.functions";
+import { parseSnapshot, RelayError, relayRequest, type ConnectionSnapshot } from "@/lib/whatsapp-api";
+
+const ACCESS_KEY = ["relay-access"];
+// Tickets last an hour; a new one is fetched well before the old one runs out.
+const ACCESS_FRESH_MS = 45 * 60 * 1000;
+
+type Phase = "loading" | "unconfigured" | "unreachable" | "ready";
+
+interface WhatsAppContextValue {
+  /** Whether the link service is set up and answering. */
+  phase: Phase;
+  snapshot: ConnectionSnapshot | null;
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  sendMessage: (jid: string, text: string) => Promise<void>;
+  startChat: (phone: string) => Promise<string>;
+  refreshContact: (jid: string) => Promise<void>;
+}
+
+const WhatsAppContext = createContext<WhatsAppContextValue | null>(null);
+
+function readJid(value: unknown): string | null {
+  if (typeof value !== "object" || value === null || !("jid" in value)) return null;
+  return typeof value.jid === "string" ? value.jid : null;
+}
+
+export function WhatsAppProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const fetchAccess = useServerFn(getRelayAccess);
+  const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(null);
+  const [reachable, setReachable] = useState<boolean | null>(null);
+
+  const access = useQuery({
+    queryKey: ACCESS_KEY,
+    queryFn: () => fetchAccess(),
+    staleTime: ACCESS_FRESH_MS,
+    refetchInterval: ACCESS_FRESH_MS,
+  });
+  const url = access.data?.url ?? null;
+
+  const getAccess = useCallback(
+    async (fresh = false) => {
+      if (fresh) await queryClient.invalidateQueries({ queryKey: ACCESS_KEY });
+      const current = await queryClient.fetchQuery({
+        queryKey: ACCESS_KEY,
+        queryFn: () => fetchAccess(),
+        staleTime: ACCESS_FRESH_MS,
+      });
+      if (!current.url || !current.ticket) {
+        throw new RelayError("unconfigured", "The WhatsApp link service isn't set up yet.");
+      }
+      return { url: current.url, ticket: current.ticket };
+    },
+    [fetchAccess, queryClient],
+  );
+
+  const call = useCallback(
+    async (path: string, body?: Record<string, string>) => {
+      try {
+        const result = await relayRequest(await getAccess(), path, body);
+        setReachable(true);
+        return result;
+      } catch (error) {
+        if (error instanceof RelayError && error.code === "unauthorized") {
+          return relayRequest(await getAccess(true), path, body);
+        }
+        if (error instanceof RelayError && error.code === "unreachable") setReachable(false);
+        throw error;
+      }
+    },
+    [getAccess],
+  );
+
+  // Live updates: connection status, QR codes and "something changed" nudges for the inbox.
+  useEffect(() => {
+    if (!url) return;
+    let socket: Socket | null = null;
+    let cancelled = false;
+    let timer: number | null = null;
+
+    const refreshInbox = () => {
+      if (timer !== null) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+        void queryClient.invalidateQueries({ queryKey: ["messages"] });
+      }, 300);
+    };
+
+    void import("socket.io-client").then(({ io }) => {
+      if (cancelled) return;
+      socket = io(url, {
+        auth: (send) => {
+          getAccess()
+            .then((current) => send({ token: current.ticket }))
+            .catch(() => send({}));
+        },
+      });
+      socket.on("status", (payload: unknown) => {
+        const parsed = parseSnapshot(payload);
+        if (parsed) {
+          setSnapshot(parsed);
+          setReachable(true);
+        }
+      });
+      socket.on("messages", refreshInbox);
+      socket.on("conversations", refreshInbox);
+      socket.on("connect", () => {
+        setReachable(true);
+        refreshInbox();
+      });
+      socket.on("connect_error", () => setReachable(false));
+    });
+
+    return () => {
+      cancelled = true;
+      socket?.disconnect();
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [url, getAccess, queryClient]);
+
+  const value = useMemo<WhatsAppContextValue>(() => {
+    const applySnapshot = (result: unknown) => {
+      const next = parseSnapshot(result);
+      if (next) setSnapshot(next);
+    };
+    let phase: Phase = "ready";
+    if (access.isPending) phase = "loading";
+    else if (access.isError || reachable === false) phase = "unreachable";
+    else if (!access.data.configured) phase = "unconfigured";
+    else if (!snapshot) phase = "loading";
+
+    return {
+      phase,
+      snapshot,
+      connect: async () => applySnapshot(await call("/api/whatsapp/connect", {})),
+      disconnect: async () => applySnapshot(await call("/api/whatsapp/disconnect", {})),
+      sendMessage: async (jid, text) => {
+        await call("/api/whatsapp/send-message", { jid, text });
+      },
+      startChat: async (phone) => {
+        const jid = readJid(await call("/api/whatsapp/start-chat", { phone }));
+        if (!jid) throw new RelayError("server_error", "Something went wrong. Please try again.");
+        return jid;
+      },
+      refreshContact: async (jid) => {
+        await call("/api/whatsapp/refresh-contact", { jid });
+      },
+    };
+  }, [access.isPending, access.isError, access.data, reachable, snapshot, call]);
+
+  return <WhatsAppContext.Provider value={value}>{children}</WhatsAppContext.Provider>;
+}
+
+export function useWhatsApp(): WhatsAppContextValue {
+  const value = useContext(WhatsAppContext);
+  if (!value) throw new Error("useWhatsApp must be used inside WhatsAppProvider");
+  return value;
+}

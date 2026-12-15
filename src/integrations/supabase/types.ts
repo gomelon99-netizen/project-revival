@@ -14,13 +14,156 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      conversations: {
+        Row: {
+          contact_name: string | null
+          created_at: string
+          id: string
+          last_message: string | null
+          last_message_at: string | null
+          profile_picture_url: string | null
+          session_id: string
+          unread_count: number
+          user_id: string
+          whatsapp_jid: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_name?: string | null
+          created_at?: string
+          id?: string
+          last_message?: string | null
+          last_message_at?: string | null
+          profile_picture_url?: string | null
+          session_id: string
+          unread_count?: number
+          user_id: string
+          whatsapp_jid: string
+        }
+        Update: {
+          contact_name?: string | null
+          created_at?: string
+          id?: string
+          last_message?: string | null
+          last_message_at?: string | null
+          profile_picture_url?: string | null
+          session_id?: string
+          unread_count?: number
+          user_id?: string
+          whatsapp_jid?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          delivery_status: string
+          direction: string
+          id: string
+          message_content: string
+          message_type: string
+          sender_jid: string | null
+          sent_at: string
+          user_id: string
+          whatsapp_message_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          delivery_status?: string
+          direction: string
+          id?: string
+          message_content?: string
+          message_type?: string
+          sender_jid?: string | null
+          sent_at: string
+          user_id: string
+          whatsapp_message_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          delivery_status?: string
+          direction?: string
+          id?: string
+          message_content?: string
+          message_type?: string
+          sender_jid?: string | null
+          sent_at?: string
+          user_id?: string
+          whatsapp_message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_sessions: {
+        Row: {
+          connection_status: string
+          created_at: string
+          id: string
+          last_connected_at: string | null
+          phone_number: string | null
+          status_detail: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_status?: string
+          created_at?: string
+          id?: string
+          last_connected_at?: string | null
+          phone_number?: string | null
+          status_detail?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_status?: string
+          created_at?: string
+          id?: string
+          last_connected_at?: string | null
+          phone_number?: string | null
+          status_detail?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_whatsapp_contacts: {
+        Args: { p_contacts: Json; p_user_id: string }
+        Returns: number
+      }
+      apply_whatsapp_statuses: {
+        Args: { p_updates: Json; p_user_id: string }
+        Returns: number
+      }
+      ingest_whatsapp_messages: {
+        Args: { p_count_unread: boolean; p_messages: Json; p_user_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

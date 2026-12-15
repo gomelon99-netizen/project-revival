@@ -28,3 +28,16 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- The WhatsApp link runs in `whatsapp-service/` (Node, Baileys, Express, Socket.IO), deployed separately on an always-on host. Why: the app's own server is stateless and cannot hold a WhatsApp connection open. Never import from it in `src/`, and never add Baileys to the app.
+- `whatsapp-service/` is its own npm package (`npm`, not `bun`); check it with `npm run typecheck` and `npm test` inside that folder. The root `bun run lint` covers it too.
+- The app and the service trust each other through one shared key (`WHATSAPP_SERVICE_SECRET` in the app, `SERVICE_SECRET` in the service). The app signs one-hour user tickets (`src/lib/relay-signing.server.ts`); the service signs everything it posts to `/api/public/whatsapp/ingest`. Why: the service has no database credentials and needs none. Keep the two signing formats in step when either side changes.
+- Only the ingest route writes WhatsApp data, through the `ingest_whatsapp_messages`, `apply_whatsapp_statuses` and `apply_whatsapp_contacts` database functions. Why: they make saving idempotent, so reconnects and history syncs never duplicate messages. The browser reads conversations and messages directly under row-level security and may only reset `unread_count`.
+- WhatsApp login credentials live only on the service's disk, encrypted per user. Never store them in the database, the browser or logs.
+- Connection status and QR codes come live from the service (Socket.IO); the `whatsapp_sessions` table is a record, not the source of truth for the UI.
+- The address of the service reaches the browser through `getRelayAccess` (`WHATSAPP_SERVICE_URL` secret). Why: `.env` is generated and cannot hold it.
+- The backend is the user's own Supabase project, not Lovable Cloud. Why: the user connected it. Schema changes go through the migration tool; there is no `drizzle/` folder.
+- Google sign-in calls `supabase.auth.signInWithOAuth` directly. Why: the Lovable sign-in broker only serves Lovable Cloud. Never add `@lovable.dev/cloud-auth-js`.
+- The bearer-token middleware for server functions is `src/lib/supabase-auth-attacher.ts`, registered in `src/start.ts`. Why: the generated Supabase folder has no attacher on this backend.
