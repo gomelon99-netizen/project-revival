@@ -1,16 +1,29 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Socket } from "socket.io-client";
 
 import { getRelayAccess } from "@/lib/relay.functions";
-import { parseSnapshot, RelayError, relayRequest, type ConnectionSnapshot } from "@/lib/whatsapp-api";
+import {
+  parseSnapshot,
+  RelayError,
+  relayRequest,
+  type ConnectionSnapshot,
+} from "@/lib/whatsapp-api";
 
 const ACCESS_KEY = ["relay-access"];
 // Tickets last an hour; a new one is fetched well before the old one runs out.
 const ACCESS_FRESH_MS = 45 * 60 * 1000;
 
-type Phase = "loading" | "unconfigured" | "unreachable" | "ready";
+type Phase = "loading" | "unconfigured" | "unreachable" | "rejected" | "ready";
 
 interface WhatsAppContextValue {
   /** Whether the link service is set up and answering. */
@@ -35,6 +48,8 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
   const fetchAccess = useServerFn(getRelayAccess);
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(null);
   const [reachable, setReachable] = useState<boolean | null>(null);
+  // The service answered but refused this app's pass: the shared keys differ.
+  const [rejected, setRejected] = useState(false);
 
   const access = useQuery({
     queryKey: ACCESS_KEY,
@@ -65,10 +80,19 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       try {
         const result = await relayRequest(await getAccess(), path, body);
         setReachable(true);
+        setRejected(false);
         return result;
       } catch (error) {
         if (error instanceof RelayError && error.code === "unauthorized") {
-          return relayRequest(await getAccess(true), path, body);
+          try {
+            const result = await relayRequest(await getAccess(true), path, body);
+            setRejected(false);
+            return result;
+          } catch (retryError) {
+            if (retryError instanceof RelayError && retryError.code === "unauthorized")
+              setRejected(true);
+            throw retryError;
+          }
         }
         if (error instanceof RelayError && error.code === "unreachable") setReachable(false);
         throw error;
@@ -83,6 +107,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
     let socket: Socket | null = null;
     let cancelled = false;
     let timer: number | null = null;
+    let retriedWithFreshPass = false;
 
     const refreshInbox = () => {
       if (timer !== null) return;
@@ -113,9 +138,27 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       socket.on("conversations", refreshInbox);
       socket.on("connect", () => {
         setReachable(true);
+        setRejected(false);
+        retriedWithFreshPass = false;
         refreshInbox();
       });
-      socket.on("connect_error", () => setReachable(false));
+      socket.on("connect_error", (error) => {
+        if (error.message !== "unauthorized") {
+          setReachable(false);
+          return;
+        }
+        // A refused pass is not retried automatically: try once with a new one, then say so.
+        if (retriedWithFreshPass) {
+          setRejected(true);
+          return;
+        }
+        retriedWithFreshPass = true;
+        getAccess(true)
+          .then(() => {
+            if (!cancelled) socket?.connect();
+          })
+          .catch(() => setRejected(true));
+      });
     });
 
     return () => {
@@ -132,8 +175,10 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
     };
     let phase: Phase = "ready";
     if (access.isPending) phase = "loading";
-    else if (access.isError || reachable === false) phase = "unreachable";
+    else if (access.isError) phase = "unreachable";
     else if (!access.data.configured) phase = "unconfigured";
+    else if (rejected) phase = "rejected";
+    else if (reachable === false) phase = "unreachable";
     else if (!snapshot) phase = "loading";
 
     return {
@@ -153,7 +198,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         await call("/api/whatsapp/refresh-contact", { jid });
       },
     };
-  }, [access.isPending, access.isError, access.data, reachable, snapshot, call]);
+  }, [access.isPending, access.isError, access.data, reachable, rejected, snapshot, call]);
 
   return <WhatsAppContext.Provider value={value}>{children}</WhatsAppContext.Provider>;
 }

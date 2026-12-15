@@ -47,7 +47,8 @@ function SettingsPage() {
   const signOut = useSignOut();
   const [busy, setBusy] = useState(false);
   const snapshot = whatsapp.phase === "ready" ? whatsapp.snapshot : null;
-  const linked = snapshot && snapshot.status !== "not_connected" && snapshot.status !== "auth_expired";
+  const linked =
+    snapshot && snapshot.status !== "not_connected" && snapshot.status !== "auth_expired";
 
   const disconnect = async () => {
     setBusy(true);
@@ -55,7 +56,9 @@ function SettingsPage() {
       await whatsapp.disconnect();
       toast.success("WhatsApp was disconnected.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not disconnect. Please try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Could not disconnect. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -76,17 +79,23 @@ function SettingsPage() {
                   ? STATUS_LABELS[snapshot.status]
                   : whatsapp.phase === "unconfigured"
                     ? "Link service not set up"
-                    : whatsapp.phase === "unreachable"
-                      ? "Link service unreachable"
-                      : "Checking…"}
+                    : whatsapp.phase === "rejected"
+                      ? "Link service refused this app"
+                      : whatsapp.phase === "unreachable"
+                        ? "Link service unreachable"
+                        : "Checking…"}
               </span>
             </Row>
             <Row label="Number">{snapshot?.phoneNumber ? `+${snapshot.phoneNumber}` : "—"}</Row>
             <Row label="Last connected">
-              {snapshot?.lastConnectedAt ? format(new Date(snapshot.lastConnectedAt), "d MMM yyyy, HH:mm") : "—"}
+              {snapshot?.lastConnectedAt
+                ? format(new Date(snapshot.lastConnectedAt), "d MMM yyyy, HH:mm")
+                : "—"}
             </Row>
           </dl>
-          {snapshot?.detail && <p className="mt-3 text-sm text-muted-foreground">{snapshot.detail}</p>}
+          {snapshot?.detail && (
+            <p className="mt-3 text-sm text-muted-foreground">{snapshot.detail}</p>
+          )}
 
           {linked && (
             <AlertDialog>
@@ -99,8 +108,9 @@ function SettingsPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Disconnect WhatsApp?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This unlinks Relay from your WhatsApp account and deletes its saved login. Your conversations stay
-                    here, and WhatsApp on your phone is not affected. You can link again with a new QR code.
+                    This unlinks Relay from your WhatsApp account and deletes its saved login. Your
+                    conversations stay here, and WhatsApp on your phone is not affected. You can
+                    link again with a new QR code.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

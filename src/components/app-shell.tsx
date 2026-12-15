@@ -15,6 +15,7 @@ const NAV_LINK =
 
 function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: string | null): string {
   if (phase === "unconfigured") return "Link service not set up";
+  if (phase === "rejected") return "Link service refused this app";
   if (phase === "unreachable") return "Link service unreachable";
   return label ?? "Checking…";
 }
