@@ -8,3 +8,8 @@
 - [ ] Waiting on user: exports of existing accounts and messages from the old project, if they want them moved
 - [ ] Waiting on user: pair a real phone and confirm sending, receiving, restart recovery and disconnect
 - [ ] After hosting: check the connected inbox, QR screen and chat window in the browser with real data
+
+## Link service on Railway (waits on the owner)
+- Add a Volume mounted at `/data`; without it every restart or redeploy drops the WhatsApp link and needs a new QR scan.
+- Set Watch Paths to `whatsapp-service/**` so app-only changes pushed to GitHub don't restart the service.
+- Not yet checked by the agent: sending a message from the inbox, and staying linked across a restart.
