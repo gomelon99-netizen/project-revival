@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/public/whatsapp/ingest")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env["WHATSAPP_SERVICE_SECRET"];
+        const secret = process.env["WHATSAPP_SERVICE_SECRET"]?.trim();
         if (!secret) return new Response("Link service is not set up", { status: 503 });
 
         const body = await request.text();

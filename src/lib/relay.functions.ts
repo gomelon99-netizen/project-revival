@@ -15,7 +15,7 @@ export const getRelayAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<RelayAccess> => {
     const url = process.env["WHATSAPP_SERVICE_URL"]?.trim().replace(/\/+$/, "");
-    const secret = process.env["WHATSAPP_SERVICE_SECRET"];
+    const secret = process.env["WHATSAPP_SERVICE_SECRET"]?.trim();
     if (!url || !secret || !/^https?:\/\//.test(url)) {
       return { configured: false, url: null, ticket: null, expiresAt: null };
     }

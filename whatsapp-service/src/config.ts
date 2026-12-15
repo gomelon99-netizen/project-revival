@@ -30,8 +30,14 @@ export function parseEncryptionKey(value: string): Buffer {
   return createHash("sha256").update(value, "utf8").digest();
 }
 
+/** Forgives a pasted space, a trailing slash or a missing https:// in the app's address. */
+export function parseAppUrl(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 export function loadConfig(): Config {
-  const serviceSecret = required("SERVICE_SECRET");
+  const serviceSecret = required("SERVICE_SECRET").trim();
   if (serviceSecret.length < 32) {
     throw new Error("SERVICE_SECRET must be at least 32 characters long.");
   }
@@ -39,7 +45,7 @@ export function loadConfig(): Config {
   const origins = process.env["ALLOWED_ORIGINS"]?.trim();
   return {
     port: Number(process.env["PORT"] ?? 8787),
-    appUrl: required("APP_URL").replace(/\/+$/, ""),
+    appUrl: parseAppUrl(required("APP_URL")),
     serviceSecret,
     encryptionKey,
     dataDir: process.env["DATA_DIR"] ?? "/data",
