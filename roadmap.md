@@ -17,5 +17,5 @@
 ## AI assistant
 - Done: "Draft a reply with AI" in the message box (reads the open conversation plus the user's instructions; nothing is sent until the user presses Send).
 - Open, waits on the main project (a draft can't change the database): assign a conversation to the AI so it replies automatically. Needs saved per-conversation settings (assigned on/off, standing instructions), a record of AI-sent replies, and the ingest route to answer new incoming messages through the link service.
-- Open, waits on the user's answer about what a nudge should do, and on the same database change: AI nudges. Needs a schedule.
+- Open, waits on the same database change: AI nudges. The owner chose both kinds: a WhatsApp follow-up to contacts who go quiet, and an inbox flag on chats that need the owner. Needs a schedule and a saved quiet period.
 - Not checked: the draft button on screen while signed in (no test account available to the agent).
