@@ -11,7 +11,7 @@ It must run somewhere that never sleeps and keeps its disk between restarts.
 | --- | --- |
 | `APP_URL` | The address of your published Relay app, without a trailing slash |
 | `SERVICE_SECRET` | A random key of 32+ characters. Save the same value in the Relay app as `WHATSAPP_SERVICE_SECRET` |
-| `SESSION_ENCRYPTION_KEY` | 64 hexadecimal characters. Keep it safe: without it saved links can't be read |
+| `SESSION_ENCRYPTION_KEY` | Any random value of at least 32 characters (64 hexadecimal characters are used as the key directly). Keep it safe: without it saved links can't be read |
 | `DATA_DIR` | A folder on a persistent disk (default `/data`) |
 
 Generate the two keys on any computer:
