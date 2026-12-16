@@ -167,46 +167,8 @@ export function LegalPage({
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[15rem_1fr] lg:gap-20 lg:py-20">
-        <nav aria-label="Contents" className="lg:sticky lg:top-24 lg:self-start">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            On this page
-          </p>
-          <ol className="mt-5 hidden max-h-[calc(100dvh-12rem)] grid-cols-1 gap-2.5 overflow-y-auto pr-2 lg:grid">
-            {doc.sections.map((s, i) => (
-              <li key={s.id} className="flex gap-3 text-[13px] leading-snug">
-                <span className="w-5 shrink-0 tabular-nums text-muted-foreground/60">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <a
-                  href={`#${s.id}`}
-                  className="link-quiet text-muted-foreground hover:text-foreground"
-                >
-                  {s.title}
-                </a>
-              </li>
-            ))}
-          </ol>
-          <details className="mt-4 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium text-primary">
-              Show contents
-            </summary>
-            <ol className="mt-3 grid gap-2">
-              {doc.sections.map((s, i) => (
-                <li key={s.id} className="flex gap-3 text-[14px]">
-                  <span className="w-5 tabular-nums text-muted-foreground/60">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <a href={`#${s.id}`} className="text-foreground">
-                    {s.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </details>
-        </nav>
-
-        <article className="legal-prose max-w-[46rem]">
+      <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
+        <article className="legal-prose mx-auto max-w-[46rem]">
           {children}
           {doc.sections.map((s, i) => (
             <section key={s.id} id={s.id}>
