@@ -400,12 +400,8 @@ const FAQ: FaqItem[] = [
     a: "Yes. Messages you send from the inbox show up on your phone and messages on your phone show up in relay. You can reply from either place, and switch the AI off for any chat.",
   },
   {
-    q: "Is this an official WhatsApp product?",
-    a: "No. relay uses WhatsApp’s standard linked-device technology, not the official WhatsApp Business API, and is not affiliated with Meta. You are responsible for following WhatsApp’s own terms. If WhatsApp signs relay out, you can relink with a new code.",
-  },
-  {
     q: "Who can read my chats?",
-    a: "Only people with your relay login. Your database rules keep each account’s rows separate. To draft replies, the relevant messages are sent to our AI provider; the Privacy Policy explains exactly what is sent.",
+    a: "Only people you allow into your relay account. When relay drafts a reply, it uses the relevant conversation and the business details you have provided; the Privacy Policy explains what is used.",
   },
   {
     q: "Can the AI make promises to my customers?",

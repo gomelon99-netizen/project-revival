@@ -420,7 +420,6 @@ function HowItWorks() {
                   "It does not read every message in WhatsApp beyond what is synced and sent through your linked device, and it cannot see chats on your phone that never reach it.",
                   "It does not access your payments, and it does not collect card details.",
                   "It does not make decisions that need a human. Refunds, disputes and complaints go to you.",
-                  "It is not an official WhatsApp product and is not affiliated with Meta.",
                 ]}
               />
             </Step>
