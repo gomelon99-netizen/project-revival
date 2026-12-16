@@ -7,7 +7,7 @@ import { isSendableJid, PhoneNumberError } from "./phone.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { SessionError } from "./session.ts";
 import { SessionManager } from "./session-manager.ts";
-import { verifyTicket } from "./signing.ts";
+import { isUuid, verifyAppRequest, verifyTicket } from "./signing.ts";
 
 const config = loadConfig();
 const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`);
@@ -28,6 +28,8 @@ const sessions = new SessionManager({
 
 // 20 messages a minute per person: plenty for a conversation, useless for bulk sending.
 const sendLimiter = new RateLimiter(20, 60_000);
+// Messages the app sends for a user who is away (AI replies and nudges) get a tighter limit.
+const appSendLimiter = new RateLimiter(10, 60_000);
 const lookupLimiter = new RateLimiter(10, 60_000);
 const connectLimiter = new RateLimiter(6, 60_000);
 
@@ -92,6 +94,60 @@ app.use((req, res, next) => {
   }
   next();
 });
+// Called only by the app's server, for messages it sends on a user's behalf (AI replies and nudges).
+// It carries no user ticket, so the whole body must be signed with the shared key.
+app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "32kb" }), (req, res) => {
+  const raw: unknown = req.body;
+  const body = typeof raw === "string" ? raw : "";
+  const genuine = verifyAppRequest({
+    body,
+    timestamp: req.header("x-relay-timestamp") ?? "",
+    signature: req.header("x-relay-signature") ?? "",
+    secret: config.serviceSecret,
+  });
+  if (!genuine) {
+    res.status(401).json({ error: "unauthorized", message: "Invalid signature." });
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    parsed = null;
+  }
+  const userId = field(parsed, "userId");
+  const jid = field(parsed, "jid");
+  const text = field(parsed, "text");
+  if (
+    typeof userId !== "string" ||
+    !isUuid(userId) ||
+    typeof jid !== "string" ||
+    !isSendableJid(jid) ||
+    typeof text !== "string" ||
+    text.trim().length === 0 ||
+    text.length > 4096
+  ) {
+    res.status(400).json({ error: "invalid_request", message: "Invalid message." });
+    return;
+  }
+  if (!appSendLimiter.allow(userId)) {
+    res.status(429).json({ error: "rate_limited", message: "Too many automatic messages. Try again shortly." });
+    return;
+  }
+  sessions
+    .get(userId)
+    .sendText(jid, text)
+    .then((sent) => res.json(sent))
+    .catch((error: unknown) => {
+      if (error instanceof SessionError) {
+        res.status(error.code === "send_failed" ? 502 : 409).json({ error: error.code, message: error.message });
+      } else {
+        log(`automatic send failed: ${error instanceof Error ? error.message : "unknown error"}`);
+        res.status(500).json({ error: "server_error", message: "Something went wrong." });
+      }
+    });
+});
+
 app.use(express.json({ limit: "32kb" }));
 
 app.get("/health", (_req, res) => {

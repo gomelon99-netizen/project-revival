@@ -28,3 +28,8 @@ export function verifyIngestSignature(input: {
   const given = Buffer.from(input.signature);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
+
+/** Signs a request the app's server makes to the link service on a user's behalf (no user ticket). */
+export function signServiceRequest(body: string, secret: string, timestamp: number): string {
+  return hmac(secret, `app:${timestamp}.${body}`);
+}
