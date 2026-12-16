@@ -41,20 +41,20 @@ export const Route = createFileRoute("/api/public/whatsapp/ingest")({
           return new Response("Could not save", { status: 500 });
         }
 
-        // The AI agent runs after the service gets its answer, so saving is never held up by a
-        // model call. It reads only what was just saved, and a failure here is logged, never
-        // returned to the service (the message is already saved either way).
+        // Await the agent run. Lovable and other serverless hosts may stop a request as soon as
+        // its response is returned, so fire-and-forget work here is not reliable. The unique
+        // ai_replies claim makes retries safe if the link service times out and retries the event.
         const live = liveIncomingTexts(parsed.data.events);
         if (live.length > 0) {
-          const userId = parsed.data.userId;
-          void import("@/lib/agent/engine.server")
-            .then(({ answerIncoming }) => answerIncoming(userId, live))
-            .catch((error: unknown) =>
-              console.error(
-                "AI agent run failed:",
-                error instanceof Error ? error.message : "unknown error",
-              ),
+          try {
+            const { answerIncoming } = await import("@/lib/agent/engine.server");
+            await answerIncoming(parsed.data.userId, live);
+          } catch (error: unknown) {
+            console.error(
+              "AI agent run failed:",
+              error instanceof Error ? error.message : "unknown error",
             );
+          }
         }
         return Response.json({ ok: true });
       },
