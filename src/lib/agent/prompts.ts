@@ -281,6 +281,15 @@ export function extractJson(text: string): unknown {
 /** Tidies a model-written message into something safe to send, or null when there is nothing. */
 export function cleanReply(text: string, maxChars = 900): string | null {
   let reply = text.replace(/\s+/g, " ").trim();
+  const envelope = extractJson(reply);
+  if (
+    envelope &&
+    typeof envelope === "object" &&
+    "reply" in envelope &&
+    typeof envelope.reply === "string"
+  ) {
+    reply = envelope.reply.trim();
+  }
   reply = reply.replace(/^Me:\s*/i, "").trim();
   const quoted = /^"(.*)"$|^“(.*)”$/.exec(reply);
   if (quoted) reply = (quoted[1] ?? quoted[2] ?? "").trim();
