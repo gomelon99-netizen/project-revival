@@ -169,6 +169,7 @@ export function ChatWindow({
   const handling = (data.handling as Handling) ?? "default";
   const state = chatState(handling, mode);
   const waiting = state === "waiting";
+  const aiHandling = state === "ai";
   const followUpPending = state === "follow_up";
   const cards = openReplies.data ?? [];
 
@@ -204,6 +205,21 @@ export function ChatWindow({
         {!group && <SummarySheet conversation={data} name={name} />}
         <HandlingMenu conversation={data} />
       </header>
+
+      {aiHandling && (
+        <div className="flex items-center gap-3 border-b border-border bg-accent/60 px-4 py-2 text-sm text-foreground">
+          <StateChip state="ai" />
+          <p className="min-w-0 flex-1 truncate">The AI is handling this conversation.</p>
+          <Button
+            size="sm"
+            variant="link"
+            className="h-auto shrink-0 px-1 font-semibold"
+            onClick={() => void changeHandling("human")}
+          >
+            Loop me in
+          </Button>
+        </div>
+      )}
 
       {waiting && (
         <div className="rise flex flex-wrap items-center gap-3 border-b border-border bg-warning/15 px-4 py-2.5 text-sm text-foreground">

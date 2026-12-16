@@ -113,6 +113,17 @@ const fields: {
   },
 ];
 
+const BUSINESS_TABS: { id: string; label: string; keys: readonly BusinessKey[] }[] = [
+  { id: "profile", label: "Profile", keys: ["business", "contact", "location", "hours"] },
+  {
+    id: "offerings",
+    label: "Products & services",
+    keys: ["products", "services", "pricing", "availability", "delivery"],
+  },
+  { id: "faq", label: "FAQs & policies", keys: ["faq", "policies"] },
+  { id: "website", label: "Website import", keys: [] },
+] as const;
+
 function BusinessPage() {
   const loader = Route.useLoaderData();
   const cached = useQuery(agentSettingsQuery());
@@ -123,6 +134,7 @@ function BusinessPage() {
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [websiteText, setWebsiteText] = useState("");
+  const [activeTab, setActiveTab] = useState<(typeof BUSINESS_TABS)[number]["id"]>("profile");
 
   useEffect(() => {
     if (cached.data) setDraft(cached.data);
@@ -192,85 +204,109 @@ function BusinessPage() {
           </p>
         </header>
 
-        <section className="mt-10 border-b border-border pb-8">
-          <div className="flex items-start gap-3">
-            <Globe className="mt-1 size-5 text-primary" />
-            <div className="min-w-0 flex-1">
-              <Label htmlFor="business-website">Website</Label>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Add your website and Relay will extract public text for you to review. It never
-                replaces your saved details automatically.
-              </p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="business-website"
-                  value={draft.knowledge.website}
-                  onChange={(e) => setKnowledge("website", e.target.value)}
-                  placeholder="https://yourbusiness.com"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void importWebsite()}
-                  disabled={fetching}
-                  className="shrink-0"
-                >
-                  {fetching && <Loader2 className="animate-spin" />} Fetch details
-                </Button>
-              </div>
-              {websiteText && (
-                <div className="mt-4 space-y-2">
-                  <Label htmlFor="website-review">Review extracted text</Label>
-                  <Textarea
-                    id="website-review"
-                    value={websiteText}
-                    onChange={(e) => setWebsiteText(e.target.value)}
-                    rows={7}
-                    className="resize-y text-sm"
+        <nav
+          className="mt-10 overflow-x-auto border-b border-border"
+          aria-label="Business sections"
+        >
+          <div className="flex min-w-max gap-1">
+            {BUSINESS_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`border-b-2 border-transparent px-4 py-3 text-sm transition-colors hover:text-foreground ${activeTab === tab.id ? "border-primary text-foreground" : "text-muted-foreground"}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+
+        {activeTab === "website" && (
+          <section className="mt-2 border-b border-border py-8">
+            <div className="flex items-start gap-3">
+              <Globe className="mt-1 size-5 text-primary" />
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="business-website">Website</Label>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add your website and Relay will extract public text for you to review. It never
+                  replaces your saved details automatically.
+                </p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="business-website"
+                    value={draft.knowledge.website}
+                    onChange={(e) => setKnowledge("website", e.target.value)}
+                    placeholder="https://yourbusiness.com"
                   />
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setKnowledge("business", websiteText);
-                      toast.success(
-                        "Website text added to your business overview. Review it, then save.",
-                      );
-                    }}
+                    onClick={() => void importWebsite()}
+                    disabled={fetching}
+                    className="shrink-0"
                   >
-                    Use in business overview
+                    {fetching && <Loader2 className="animate-spin" />} Fetch details
                   </Button>
-                  <p className="text-xs text-muted-foreground">
-                    Copy the accurate parts into the relevant business fields below. This review box
-                    is not used by the AI until you save the information into a field.
-                  </p>
                 </div>
-              )}
+                {websiteText && (
+                  <div className="mt-4 space-y-2">
+                    <Label htmlFor="website-review">Review extracted text</Label>
+                    <Textarea
+                      id="website-review"
+                      value={websiteText}
+                      onChange={(e) => setWebsiteText(e.target.value)}
+                      rows={7}
+                      className="resize-y text-sm"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setKnowledge("business", websiteText);
+                        toast.success(
+                          "Website text added to your business overview. Review it, then save.",
+                        );
+                      }}
+                    >
+                      Use in business overview
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      Copy the accurate parts into the relevant business fields below. This review
+                      box is not used by the AI until you save the information into a field.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <div className="mt-2 divide-y divide-border">
-          {fields.map((field) => (
-            <section key={field.key} className="py-8">
-              <div className="max-w-2xl">
-                <Label htmlFor={`business-${field.key}`} className="text-base text-foreground">
-                  {field.label}
-                </Label>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{field.hint}</p>
-                <Textarea
-                  id={`business-${field.key}`}
-                  rows={field.rows}
-                  maxLength={20000}
-                  value={draft.knowledge[field.key]}
-                  onChange={(e) => setKnowledge(field.key, e.target.value)}
-                  placeholder={field.placeholder}
-                  className="mt-3 resize-y text-sm leading-relaxed"
-                />
-              </div>
-            </section>
-          ))}
+          {fields
+            .filter((field) =>
+              BUSINESS_TABS.find((tab) => tab.id === activeTab)?.keys.includes(field.key),
+            )
+            .map((field) => (
+              <section key={field.key} className="py-8">
+                <div className="max-w-2xl">
+                  <Label htmlFor={`business-${field.key}`} className="text-base text-foreground">
+                    {field.label}
+                  </Label>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{field.hint}</p>
+                  <Textarea
+                    id={`business-${field.key}`}
+                    rows={field.rows}
+                    maxLength={20000}
+                    value={draft.knowledge[field.key]}
+                    onChange={(e) => setKnowledge(field.key, e.target.value)}
+                    placeholder={field.placeholder}
+                    className="mt-3 resize-y text-sm leading-relaxed"
+                  />
+                </div>
+              </section>
+            ))}
         </div>
       </div>
 

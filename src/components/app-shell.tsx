@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Building2, LogOut, MessagesSquare, Plus, Settings, Sprout } from "lucide-react";
+import { Building2, LogOut, MessagesSquare, PanelLeft, Plus, Settings, Sprout } from "lucide-react";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Logo, LogoMark } from "@/components/logo";
@@ -23,6 +24,7 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
 export function AppShell({ email, children }: { email: string; children: ReactNode }) {
   const whatsapp = useWhatsApp();
   const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(false);
   const status = whatsapp.phase === "ready" ? (whatsapp.snapshot?.status ?? null) : null;
   const label = statusText(whatsapp.phase, status ? STATUS_LABELS[status] : null);
   const phone = status === "connected" ? whatsapp.snapshot?.phoneNumber : null;
@@ -101,10 +103,23 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       </header>
 
       {/* Desktop: sidebar */}
-      <aside className="paper hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-4 py-5 md:flex">
+      <aside
+        className={`paper hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 transition-[width] duration-200 md:flex ${collapsed ? "w-[4.5rem]" : "w-60"}`}
+      >
         <Logo />
 
-        <div className="mt-8">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="mt-4 self-end rounded-full"
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          <PanelLeft />
+        </Button>
+
+        <div className={`mt-4 ${collapsed ? "hidden" : ""}`}>
           <p className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
             <StatusDot status={status} />
             <span className="truncate">{label}</span>
@@ -120,21 +135,41 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </div>
 
         <nav className="mt-8 flex flex-col gap-0.5">
-          <Link to="/inbox" className={NAV_LINK}>
-            <MessagesSquare className="size-4" /> Conversations
+          <Link
+            to="/inbox"
+            aria-label="Conversations"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <MessagesSquare className="size-4" />{" "}
+            <span className={collapsed ? "hidden" : ""}>Conversations</span>
           </Link>
-          <Link to="/agent" className={NAV_LINK}>
-            <Sprout className="size-4" /> AI agent
+          <Link
+            to="/agent"
+            aria-label="AI agent"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <Sprout className="size-4" />{" "}
+            <span className={collapsed ? "hidden" : ""}>AI agent</span>
           </Link>
-          <Link to="/business" className={NAV_LINK}>
-            <Building2 className="size-4" /> Business
+          <Link
+            to="/business"
+            aria-label="Business"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <Building2 className="size-4" />{" "}
+            <span className={collapsed ? "hidden" : ""}>Business</span>
           </Link>
-          <Link to="/settings" className={NAV_LINK}>
-            <Settings className="size-4" /> Settings
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <Settings className="size-4" />{" "}
+            <span className={collapsed ? "hidden" : ""}>Settings</span>
           </Link>
         </nav>
 
-        <div className="mt-auto border-t border-sidebar-border pt-3">
+        <div className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "hidden" : ""}`}>
           <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
             {email}
           </p>
