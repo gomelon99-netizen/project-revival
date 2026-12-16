@@ -8,7 +8,7 @@ export interface IncomingCandidate {
 
 interface MessagesEvent {
   type: string;
-  /** True only for messages that just arrived live; false for a history sync. */
+  /** Legacy inbox flag; AI uses the engine's timestamp guard instead of trusting this field. */
   countUnread?: boolean;
   messages?: {
     jid: string;
@@ -20,10 +20,10 @@ interface MessagesEvent {
   }[];
 }
 
-/** Picks the live incoming text messages out of a batch of ingest events. */
+/** Picks recent incoming text messages. The engine rejects stale history by timestamp. */
 export function liveIncomingTexts(events: MessagesEvent[]): IncomingCandidate[] {
   return events.flatMap((event) =>
-    event.type === "messages" && event.countUnread && event.messages
+    event.type === "messages" && event.messages
       ? event.messages
           .filter((message) => !message.fromMe && message.type === "text")
           .map((message) => ({
