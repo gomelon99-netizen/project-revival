@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, Loader2, MailCheck, MessageCircle, ShieldCheck } from "lucide-react";
+import { Loader2, MailCheck, MessageCircle, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { GoogleButton } from "@/components/google-button";
@@ -122,34 +122,28 @@ function AuthPage() {
   const copy = COPY[mode];
 
   return (
-    <div className="paper min-h-dvh bg-secondary/45 px-5 py-6 sm:px-8 sm:py-8">
+    <div className="paper min-h-dvh bg-[#f7f8f4] px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-6xl flex-col">
-        <Link to="/" aria-label="relay home" className="w-fit rounded-lg">
-          <Logo />
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" aria-label="relay home" className="w-fit rounded-lg"><Logo /></Link>
+          <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">The relay inbox</span>
+        </div>
 
-        <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1fr_26rem] lg:gap-24 lg:py-14">
-          <div className="hidden max-w-xl lg:block">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Your WhatsApp, with a little more room to breathe</p>
-            <h1 className="mt-5 max-w-xl text-[3.4rem] font-medium leading-[1.02] tracking-[-0.04em] text-foreground">Keep the conversations moving. Keep the decisions yours.</h1>
-            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-muted-foreground">relay gives your existing WhatsApp number an inbox, a memory and clear boundaries—so customers get a reply even when you are busy.</p>
-            <div className="mt-9 grid max-w-sm gap-3 text-sm text-foreground">
-              {["One place for every customer conversation", "Routine replies without losing your voice", "Approval when the answer really matters"].map((item) => (
-                <div key={item} className="flex items-center gap-2.5"><span className="grid size-5 place-items-center rounded-full bg-accent text-primary"><Check className="size-3.5" /></span>{item}</div>
-              ))}
+        <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-24 lg:py-16">
+          <div className="relative hidden min-h-[35rem] lg:block">
+            <div className="absolute left-0 top-8 text-xs font-semibold uppercase tracking-[0.16em] text-primary">01 / Open the inbox</div>
+            <h1 className="max-w-2xl pt-20 text-[4.25rem] font-medium leading-[0.96] tracking-[-0.05em] text-foreground">The messages are already coming in.</h1>
+            <p className="mt-7 max-w-md text-[17px] leading-relaxed text-muted-foreground">Come back to the conversations that keep your business moving. relay puts the context beside the reply—and leaves the final call with you.</p>
+            <div className="absolute bottom-2 left-0 w-[28rem] rotate-[-3deg] rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow-lift)]">
+              <div className="flex items-center gap-2 border-b border-border pb-3"><span className="grid size-8 place-items-center rounded-full bg-accent text-[10px] font-semibold text-primary">AY</span><span className="flex-1"><span className="block text-[12px] font-medium">Amina Yusuf</span><span className="block text-[10px] text-muted-foreground">WhatsApp · order #1042</span></span><span className="text-[10px] text-muted-foreground">09:41</span></div>
+              <div className="grid gap-2.5 py-4 text-[12px] leading-relaxed"><div className="w-fit max-w-[78%] rounded-xl rounded-bl-sm bg-muted px-3 py-2">Would Saturday delivery work? Also, can I get a discount?</div><div className="ml-auto w-fit max-w-[78%] rounded-xl rounded-br-sm bg-bubble-out px-3 py-2">Saturday works. Discounts need your approval.</div></div>
+              <div className="flex items-center gap-2 border-t border-border pt-3 text-[10px] text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> relay paused before a decision it cannot make</div>
             </div>
-            <div className="mt-12 max-w-sm rounded-2xl border border-border bg-background/75 p-4 shadow-[var(--shadow-soft)]">
-              <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"><MessageCircle className="size-3.5 text-primary" /> A calmer inbox</div>
-              <div className="mt-4 grid gap-2 text-[12px]">
-                <div className="max-w-[82%] rounded-xl rounded-bl-sm bg-muted px-3 py-2 text-foreground">Can I get delivery on Saturday?</div>
-                <div className="ml-auto max-w-[82%] rounded-xl rounded-br-sm bg-bubble-out px-3 py-2 text-foreground">Saturday works. I’ll check the final detail.</div>
-                <div className="flex items-center gap-1.5 pt-1 text-[10px] text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> A decision is waiting for you.</div>
-              </div>
-            </div>
+            <div className="absolute bottom-0 right-2 w-48 rotate-[6deg] rounded-2xl border border-primary/20 bg-accent p-4 shadow-[var(--shadow-soft)]"><MessageCircle className="size-4 text-primary" /><p className="mt-5 text-sm leading-relaxed text-foreground">One inbox. Your rules. A real person when it matters.</p></div>
           </div>
 
           <div className="w-full">
-            <div className="card-soft bg-background p-6 sm:p-9">
+            <div className="border-y border-border bg-background/50 px-0 py-8 sm:py-10 lg:border-y-0 lg:border-l lg:px-10 lg:py-4">
               {sentTo ? (
                 <div className="text-center">
                   <div aria-hidden="true" className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary"><MailCheck className="size-5" /></div>
