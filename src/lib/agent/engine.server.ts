@@ -11,6 +11,7 @@ import {
   buildSummaryPrompt,
   buildTranscript,
   cleanReply,
+  containsFollowUpPromise,
   CONTEXT_MESSAGES,
   formatKnowledge,
   parseAgentOutput,
@@ -164,7 +165,11 @@ async function sendImmediateFollowUp(
       settings,
     }),
   });
-  const text = written.text ? cleanReply(written.text, 900) : null;
+  const output = written.text ? parseAgentOutput(written.text) : null;
+  let text = output ? cleanReply(output.reply, 900) : null;
+  if (text && containsFollowUpPromise(text)) {
+    text = "I'm sorry, but I don't have the verified information yet. A team member will confirm the details for you.";
+  }
   if (!text) return false;
   const log = await supabaseAdmin
     .from("ai_replies")
@@ -601,7 +606,8 @@ export async function runFollowUpSweep(
           "Please complete the check you promised and report back clearly.",
       }),
     });
-    const text = written.text ? cleanReply(written.text, 400) : null;
+    const followUpOutput = written.text ? parseAgentOutput(written.text) : null;
+    const text = followUpOutput ? cleanReply(followUpOutput.reply, 400) : null;
     if (!text) continue;
     const log = await supabaseAdmin
       .from("ai_replies")
@@ -709,7 +715,8 @@ export async function runFollowUpSweep(
           instructions: settings.followUp.instructions,
         }),
       });
-      const text = written.text ? cleanReply(written.text, 400) : null;
+      const followUpOutput = written.text ? parseAgentOutput(written.text) : null;
+      const text = followUpOutput ? cleanReply(followUpOutput.reply, 400) : null;
       if (!text) continue;
       const log = await supabaseAdmin
         .from("ai_replies")
