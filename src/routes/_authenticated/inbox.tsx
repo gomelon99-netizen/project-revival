@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ChatWindow, EmptyChat } from "@/components/inbox/chat-window";
 import { ConnectPanel } from "@/components/inbox/connect-panel";
@@ -28,13 +28,24 @@ function InboxPage() {
   const { chat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [visibleChat, setVisibleChat] = useState<string | null>(chat ?? null);
+
+  useEffect(() => {
+    setVisibleChat(chat ?? null);
+  }, [chat]);
 
   const status = whatsapp.phase === "ready" ? whatsapp.snapshot?.status : undefined;
   // The inbox stays on screen through a brief connection drop; anything else shows the connection screen.
   if (status !== "connected" && status !== "reconnecting") return <ConnectPanel />;
 
-  const openChat = (id: string) => navigate({ search: { chat: id } });
-  const closeChat = () => navigate({ search: {} });
+  const openChat = (id: string) => {
+    setVisibleChat(id);
+    void navigate({ search: { chat: id } });
+  };
+  const closeChat = () => {
+    setVisibleChat(null);
+    void navigate({ search: {} });
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -48,11 +59,11 @@ function InboxPage() {
           aria-label="Conversations"
           className={cn(
             "min-h-0 bg-card md:block md:overflow-hidden md:rounded-2xl md:border md:border-border",
-            chat && "hidden",
+            visibleChat && "hidden",
           )}
         >
           <ConversationList
-            selectedId={chat ?? null}
+            selectedId={visibleChat}
             onSelect={openChat}
             onNewChat={() => setNewChatOpen(true)}
             canStartChat={status === "connected"}
@@ -62,10 +73,10 @@ function InboxPage() {
           aria-label="Chat"
           className={cn(
             "min-h-0 md:block md:overflow-hidden md:rounded-2xl md:border md:border-border",
-            !chat && "hidden",
+            !visibleChat && "hidden",
           )}
         >
-          {chat ? <ChatWindow key={chat} conversationId={chat} onBack={closeChat} /> : <EmptyChat />}
+          {visibleChat ? <ChatWindow key={visibleChat} conversationId={visibleChat} onBack={closeChat} /> : <EmptyChat />}
         </section>
       </div>
       <NewChatDialog open={newChatOpen} onOpenChange={setNewChatOpen} onOpened={openChat} />
