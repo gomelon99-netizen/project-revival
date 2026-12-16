@@ -328,6 +328,35 @@ function AgentPage() {
                     className="resize-y"
                   />
                 </Field>
+                <div className="space-y-3 border-t border-border pt-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <Label htmlFor="greeting-enabled">Default greeting</Label>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Use this when the agent opens a conversation. Turn it off to let the agent
+                        answer without a scripted greeting.
+                      </p>
+                    </div>
+                    <Switch
+                      id="greeting-enabled"
+                      checked={draft.greeting.enabled}
+                      onCheckedChange={(value) => update("greeting", { enabled: value })}
+                    />
+                  </div>
+                  <Textarea
+                    id="greeting-message"
+                    rows={2}
+                    maxLength={500}
+                    disabled={!draft.greeting.enabled}
+                    value={draft.greeting.message}
+                    onChange={(event) => update("greeting", { message: event.target.value })}
+                    placeholder="Hi! Thanks for reaching out. How can I help you today?"
+                    className="resize-none"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Use the default greeting or replace it with your own message.
+                  </p>
+                </div>
                 <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
                   <div>
                     <p className="text-sm font-medium text-foreground">Business knowledge</p>

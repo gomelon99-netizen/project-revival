@@ -76,6 +76,7 @@ export type Database = {
           created_at: string;
           escalation: Json;
           follow_up: Json;
+          greeting: Json;
           knowledge: Json;
           mode: string;
           permissions: Json;
@@ -91,6 +92,7 @@ export type Database = {
           created_at?: string;
           escalation?: Json;
           follow_up?: Json;
+          greeting?: Json;
           knowledge?: Json;
           mode?: string;
           permissions?: Json;
@@ -105,6 +107,7 @@ export type Database = {
           created_at?: string;
           escalation?: Json;
           follow_up?: Json;
+          greeting?: Json;
           knowledge?: Json;
           mode?: string;
           permissions?: Json;

@@ -263,6 +263,7 @@ export interface AgentSettings {
     custom: string;
     signature: string;
   };
+  greeting: { enabled: boolean; message: string };
   workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
   knowledge: {
     business: string;
@@ -302,6 +303,10 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     tone: "friendly",
     custom: "",
     signature: "",
+  },
+  greeting: {
+    enabled: true,
+    message: "Hi! Thanks for reaching out. How can I help you today?",
   },
   workingHours: {
     enabled: false,

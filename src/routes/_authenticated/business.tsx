@@ -8,6 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
 import type { AgentSettings } from "@/lib/agent/types";
@@ -149,6 +158,12 @@ function BusinessPage() {
   const setKnowledge = (key: BusinessKey, value: string) =>
     setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, [key]: value } }));
 
+  const pendingTabs = BUSINESS_TABS.filter((tab) =>
+    tab.id === "website"
+      ? !draft.knowledge.website.trim()
+      : tab.keys.every((key) => !draft.knowledge[key].trim()),
+  );
+
   const onSave = async () => {
     setSaving(true);
     const { assignmentCursor: _cursor, ...rest } = draft;
@@ -202,7 +217,7 @@ function BusinessPage() {
             Business profile
           </p>
           <h1 className="mt-2 text-3xl text-foreground sm:text-4xl">
-            Give Relay the real details.
+            Give your agent the real details.
           </h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             This is the source of truth your AI uses in customer conversations. Add the facts once,
@@ -210,6 +225,45 @@ function BusinessPage() {
             not here.
           </p>
         </header>
+
+        {pendingTabs.length > 0 && (
+          <div className="mt-8 flex flex-wrap items-center gap-3 border-y border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+            <p className="min-w-0 flex-1 text-foreground">
+              Your business profile is not complete yet. Complete the missing sections so the agent
+              has reliable answers.
+            </p>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  Complete setup
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Complete your business profile</DialogTitle>
+                  <DialogDescription>
+                    Choose a section to finish. Your changes are saved only when you press Save
+                    business details.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="divide-y divide-border border-y border-border">
+                  {pendingTabs.map((tab) => (
+                    <DialogClose asChild key={tab.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center justify-between py-3 text-left text-sm hover:text-primary"
+                        onClick={() => setActiveTab(tab.id)}
+                      >
+                        <span>{tab.label}</span>
+                        <span className="text-xs text-muted-foreground">Open section →</span>
+                      </button>
+                    </DialogClose>
+                  ))}
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        )}
 
         <nav
           className="mt-10 overflow-x-auto border-b border-border"

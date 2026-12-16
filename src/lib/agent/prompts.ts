@@ -94,6 +94,9 @@ export function buildAgentSystemPrompt(settings: AgentSettings): string {
       ? `Your gender identity is ${settings.personality.gender.trim()}; use it only when naturally relevant.`
       : "",
     `Your persona: ${settings.personality.persona.trim() || "Helpful, warm and genuinely interested in getting the customer the right answer."}`,
+    settings.greeting.enabled
+      ? `When this is a new conversation, use this greeting naturally: "${settings.greeting.message.trim()}"`
+      : "Do not use a scripted greeting.",
     "You write WhatsApp messages for a small business, as this person would, and you read each conversation to help.",
     "Write like a person: natural, warm and plain. Match the language the conversation is in.",
     `Tone: ${tone.guidance}`,

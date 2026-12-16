@@ -18,6 +18,7 @@ import {
 export const KNOWLEDGE_SECTION_MAX = 20000;
 export const PERSONALITY_CUSTOM_MAX = 600;
 export const SIGNATURE_MAX = 80;
+export const GREETING_MAX = 500;
 export const IDENTITY_FIELD_MAX = 120;
 export const PERSONA_MAX = 1000;
 export const HOLDING_MESSAGE_MAX = 300;
@@ -35,6 +36,7 @@ const personalitySchema = z.object({
   custom: text(PERSONALITY_CUSTOM_MAX),
   signature: text(SIGNATURE_MAX),
 });
+const greetingSchema = z.object({ enabled: z.boolean(), message: text(GREETING_MAX) });
 const workingHoursSchema = z.object({
   enabled: z.boolean(),
   days: z.array(z.number().int().min(0).max(6)).max(7),
@@ -90,6 +92,7 @@ const permissionsSchema = z
 export const agentSettingsInput = z.object({
   mode: modeSchema,
   personality: personalitySchema,
+  greeting: greetingSchema,
   workingHours: workingHoursSchema,
   knowledge: knowledgeSchema,
   escalation: escalationSchema,
@@ -108,6 +111,7 @@ export interface AgentSettingsRow {
   escalation: unknown;
   assignment: unknown;
   assignment_cursor: number | null;
+  greeting?: unknown;
   follow_up: unknown;
   permissions: unknown;
 }
@@ -127,9 +131,13 @@ export function parseSettingsRow(row: AgentSettingsRow | null): AgentSettings {
   const savedKnowledge = knowledgeSchema.partial().catch({}).parse(row.knowledge) as Partial<
     AgentSettings["knowledge"]
   >;
+  const savedGreeting = greetingSchema.partial().catch({}).parse(row.greeting) as Partial<
+    AgentSettings["greeting"]
+  >;
   return {
     mode,
     personality: { ...d.personality, ...savedPersonality },
+    greeting: { ...d.greeting, ...savedGreeting },
     workingHours: workingHoursSchema.catch(d.workingHours).parse(row.working_hours),
     knowledge: { ...d.knowledge, ...savedKnowledge },
     escalation: escalationSchema.catch(d.escalation).parse(row.escalation),
@@ -146,6 +154,7 @@ export function settingsToRow(userId: string, input: AgentSettingsInput) {
     user_id: userId,
     mode: input.mode,
     personality: input.personality,
+    greeting: input.greeting,
     working_hours: input.workingHours,
     knowledge: input.knowledge,
     escalation: input.escalation,
