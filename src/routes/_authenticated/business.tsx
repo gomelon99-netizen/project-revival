@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchBusinessWebsite, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
+import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
 import type { AgentSettings } from "@/lib/agent/types";
 import { useServerFn } from "@tanstack/react-start";
@@ -128,12 +128,11 @@ function BusinessPage() {
   const loader = Route.useLoaderData();
   const cached = useQuery(agentSettingsQuery());
   const save = useServerFn(saveAgentSettings);
-  const fetchWebsite = useServerFn(fetchBusinessWebsite);
+  const buildProfile = useServerFn(buildBusinessProfile);
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<AgentSettings>(loader.settings);
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
-  const [websiteText, setWebsiteText] = useState("");
   const [activeTab, setActiveTab] = useState<(typeof BUSINESS_TABS)[number]["id"]>("profile");
 
   useEffect(() => {
@@ -170,14 +169,22 @@ function BusinessPage() {
       return;
     }
     setFetching(true);
-    const result = await fetchWebsite({ data: { url: draft.knowledge.website.trim() } });
+    const result = await buildProfile({ data: { url: draft.knowledge.website.trim() } });
     setFetching(false);
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
-    setWebsiteText(result.text);
-    toast.success("Website details are ready to review. Nothing was saved yet.");
+    setDraft((current) => ({
+      ...current,
+      knowledge: {
+        ...current.knowledge,
+        website: draft.knowledge.website.trim(),
+        ...result.profile,
+      },
+    }));
+    setActiveTab("profile");
+    toast.success("AI-built business profile is ready. Review every tab, then save it.");
   };
 
   return (
@@ -229,8 +236,9 @@ function BusinessPage() {
               <div className="min-w-0 flex-1">
                 <Label htmlFor="business-website">Website</Label>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Add your website and Relay will extract public text for you to review. It never
-                  replaces your saved details automatically.
+                  Relay will fetch the public site, refine it with your configured AI provider, and
+                  pre-fill every matching business field. Nothing is saved until you review and
+                  confirm.
                 </p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Input
@@ -246,38 +254,13 @@ function BusinessPage() {
                     disabled={fetching}
                     className="shrink-0"
                   >
-                    {fetching && <Loader2 className="animate-spin" />} Fetch details
+                    {fetching && <Loader2 className="animate-spin" />} Build profile with AI
                   </Button>
                 </div>
-                {websiteText && (
-                  <div className="mt-4 space-y-2">
-                    <Label htmlFor="website-review">Review extracted text</Label>
-                    <Textarea
-                      id="website-review"
-                      value={websiteText}
-                      onChange={(e) => setWebsiteText(e.target.value)}
-                      rows={7}
-                      className="resize-y text-sm"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setKnowledge("business", websiteText);
-                        toast.success(
-                          "Website text added to your business overview. Review it, then save.",
-                        );
-                      }}
-                    >
-                      Use in business overview
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      Copy the accurate parts into the relevant business fields below. This review
-                      box is not used by the AI until you save the information into a field.
-                    </p>
-                  </div>
-                )}
+                <p className="mt-4 text-xs text-muted-foreground">
+                  After building, check Profile, Products & services, and FAQs & policies. The
+                  generated details remain unsaved until you click Save business details.
+                </p>
               </div>
             </div>
           </section>

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { TablesUpdate } from "@/integrations/supabase/types";
+import { writeReply } from "@/lib/ai-gateway-reply.server";
 
 import {
   agentSettingsInput,
@@ -10,6 +11,7 @@ import {
   settingsToRow,
   type AgentSettingsRow,
 } from "./settings";
+import { extractJson } from "./prompts";
 import { HANDLINGS, type Handling } from "./types";
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
@@ -65,6 +67,70 @@ export const fetchBusinessWebsite = createServerFn({ method: "POST" })
       return { ok: false, error: "The website could not be reached. Check the URL and try again." };
     }
   });
+
+const businessProfileSchema = z.object({
+  business: z.string().max(20000).default(""),
+  contact: z.string().max(4000).default(""),
+  location: z.string().max(2000).default(""),
+  hours: z.string().max(4000).default(""),
+  products: z.string().max(20000).default(""),
+  services: z.string().max(20000).default(""),
+  pricing: z.string().max(20000).default(""),
+  availability: z.string().max(20000).default(""),
+  delivery: z.string().max(20000).default(""),
+  faq: z.string().max(20000).default(""),
+  policies: z.string().max(20000).default(""),
+});
+
+/** Fetches a website and uses OpenRouter to turn it into editable business fields. */
+export const buildBusinessProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ url: z.string().url().max(500) }).parse(data))
+  .handler(
+    async ({
+      data,
+    }): Promise<
+      { ok: true; profile: z.infer<typeof businessProfileSchema> } | { ok: false; error: string }
+    > => {
+      try {
+        const response = await fetch(data.url, {
+          headers: { "User-Agent": "Relay business profile importer/1.0" },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) return { ok: false, error: `The website returned ${response.status}.` };
+        const html = (await response.text()).slice(0, 500_000);
+        const raw = html
+          .replace(/<script[\s\S]*?<\/script>/gi, " ")
+          .replace(/<style[\s\S]*?<\/style>/gi, " ")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/gi, " ")
+          .replace(/&amp;/gi, "&")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 20000);
+        if (!raw) return { ok: false, error: "No readable text was found on that page." };
+        const written = await writeReply({
+          system:
+            "You are a careful business information editor. Extract only facts explicitly present in the supplied website text. Never invent missing prices, availability, contacts, policies or services. Return one JSON object with exactly these string fields: business, contact, location, hours, products, services, pricing, availability, delivery, faq, policies. Make each field useful and concise; use an empty string when the website does not provide that information. For faq, write clear question-and-answer pairs. For products and services, preserve names, prices and details exactly.",
+          prompt: `Build an editable business profile from this public website text.\n\nWebsite: ${data.url}\n\nRAW WEBSITE TEXT:\n${raw}`,
+        });
+        const parsed = written.text ? extractJson(written.text) : null;
+        const profile = businessProfileSchema.safeParse(parsed);
+        if (!profile.success)
+          return {
+            ok: false,
+            error:
+              "The website was read, but its details could not be structured. Please try again or enter them manually.",
+          };
+        return { ok: true, profile: profile.data };
+      } catch {
+        return {
+          ok: false,
+          error: "The website could not be fetched or refined. Check the URL and try again.",
+        };
+      }
+    },
+  );
 
 /** Per-chat override: what the AI may do in this one conversation. */
 export const setConversationHandling = createServerFn({ method: "POST" })
