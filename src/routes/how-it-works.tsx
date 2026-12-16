@@ -118,7 +118,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Will disconnecting delete my chats?",
-    a: "Disconnecting deletes the saved WhatsApp login, so relay can no longer read or send anything. Messages already in your database stay until you delete them or close your account. Your WhatsApp account is untouched either way.",
+    a: "Disconnecting removes relay’s access to WhatsApp, so it can no longer read or send anything. Messages already in your inbox stay until you delete them or close your account. Your WhatsApp account is untouched either way.",
   },
   {
     q: "Can more than one person use the same inbox?",
@@ -200,10 +200,9 @@ function HowItWorks() {
                 WhatsApp, tap the menu, choose <em>Linked devices</em> and scan it.
               </P>
               <P>
-                This is the same companion-device technology behind WhatsApp Web. Your phone stays
-                logged in and keeps working as normal, and WhatsApp will list relay among your
-                linked devices. You can remove it there at any time, or use Disconnect in relay,
-                which also deletes the saved login from our servers.
+                Your phone stays logged in and keeps working as normal, and WhatsApp will list relay
+                among your connected devices. You can remove it there at any time, or use
+                Disconnect in relay, which also removes relay’s saved access.
               </P>
               <UL
                 items={[

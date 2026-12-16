@@ -13,13 +13,13 @@ export const Route = createFileRoute("/security")({
       {
         name: "description",
         content:
-          "How relay protects your account: encrypted WhatsApp logins, signed short-lived requests, row-level database rules, media limits and the honest limits of linked-device WhatsApp.",
+          "How relay protects your WhatsApp conversations, keeps access limited to the right people and handles the boundaries of a connected WhatsApp account.",
       },
       { property: "og:title", content: "Security — how relay protects your WhatsApp" },
       {
         property: "og:description",
         content:
-          "Encrypted WhatsApp logins, signed short-lived requests, row-level database rules and the honest limits of linked-device WhatsApp.",
+          "A plain-English look at how relay protects your conversations, your account and your control over what gets sent.",
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -69,23 +69,23 @@ function Section({
 const FLOW = [
   {
     icon: Users,
-    title: "Your browser",
-    text: "Signed in with Supabase auth. Reads only its own rows.",
+    title: "You sign in",
+    text: "Your inbox is available only after you sign in to your relay account.",
   },
   {
     icon: ShieldCheck,
-    title: "relay app",
-    text: "Signs a one-hour ticket for your session. Stores chats in your database.",
+    title: "relay keeps context",
+    text: "Your conversations, settings and permissions stay together in your account.",
   },
   {
     icon: Lock,
-    title: "Link service",
-    text: "Keeps the WhatsApp login, encrypted. Talks to WhatsApp and reports back, signed.",
+    title: "Your connection stays protected",
+    text: "The connection to your number is protected and never shown in the inbox or in logs.",
   },
   {
     icon: Radio,
     title: "WhatsApp",
-    text: "Your number, as a linked device. Your phone stays in charge.",
+    text: "Your number stays yours, and your phone remains in charge of the connection.",
   },
 ];
 
@@ -112,9 +112,9 @@ function SecurityPage() {
         <div className="mx-auto grid w-full max-w-6xl gap-0 px-5 py-16 sm:px-8 lg:py-20">
           <Section id="flow" n="01" label="The picture" title="How a message travels">
             <p>
-              relay is made of three parts: the website you use, the app behind it and a separate
-              link service that stays connected to WhatsApp. They never share secrets with each
-              other except through one key that we hold.
+              A message moves from your customer to your connected WhatsApp inbox, where relay
+              applies the rules you set before it suggests or sends anything. Your account, your
+              conversations and your connection are kept separate from other customers.
             </p>
             <div className="not-prose grid gap-3 sm:grid-cols-4">
               {FLOW.map((f, i) => (
@@ -137,17 +137,17 @@ function SecurityPage() {
             id="login"
             n="02"
             label="Your WhatsApp login"
-            title="It never leaves the link service"
+            title="It never appears in your inbox"
           >
             <p>
-              A linked-device login is what lets relay read and send your messages. We treat it as
-              the most sensitive thing in the system.
+              The connection that lets relay read and send your messages is the most sensitive part
+              of the service, so we treat it differently from ordinary inbox data.
             </p>
             <ul className="grid gap-3">
               {[
-                "It is encrypted with AES-256-GCM, using a key derived per account from a master key held by the link service (HKDF-SHA256).",
-                "It is stored on the link service’s disk only. It is never written to the database, never sent to your browser and never written to logs.",
-                "Disconnecting deletes it, and the link service cannot use it afterwards.",
+                "It is protected separately for each account and is never displayed in your browser.",
+                "It is kept only where it is needed to maintain the connection. It is not included in your inbox, downloads or activity logs.",
+                "Disconnecting removes it, and relay can no longer use that connection afterwards.",
                 "Sending is limited to 20 messages a minute per number. There is no bulk sending.",
               ].map((t) => (
                 <li key={t} className="flex gap-3">
@@ -161,34 +161,29 @@ function SecurityPage() {
           <Section
             id="signed"
             n="03"
-            label="Requests"
-            title="Every request is signed and short-lived"
+            label="Access"
+            title="Access expires instead of lingering"
           >
             <p>
-              The app and the link service do not trust each other by default. The app signs a
-              ticket for a signed-in user, which is valid for one hour and can only be used for that
-              person’s own link. The link service accepts data from the app only if it carries a
-              matching HMAC-SHA256 signature, compared in constant time, with a timestamp no more
-              than five minutes old.
+              When you sign in, relay gives that session limited access for a short period. It is
+              tied to your account and your own WhatsApp connection, rather than being a permanent
+              pass to everyone’s conversations.
             </p>
             <p>
-              That means a leaked URL, a copied request or an old ticket stops working quickly.
-              Replies sent for an absent user, such as AI drafts and follow-ups, are signed by the
-              app the same way and are attempted once only, so they never send twice.
+              Old links and expired sessions stop working. Actions such as drafts and follow-ups are
+              checked again before they are used, so an old request cannot quietly send a message.
             </p>
           </Section>
 
-          <Section id="data" n="04" label="Your data" title="Your rows are your rows">
+          <Section id="data" n="04" label="Your data" title="Your conversations stay yours">
             <p>
-              Your chats live in your own Supabase project, not a shared pool. Database rules
-              (row-level security) limit each signed-in account to its own conversations, messages
-              and settings. The browser can read those rows, and the only thing it may change
-              directly is an unread count.
+              Your chats, messages and settings are separated by account. A signed-in person can only
+              see the conversations belonging to that account, and teammates only see what their
+              access allows.
             </p>
             <p>
-              Incoming WhatsApp data is written by a single signed route using database functions
-              that make saving idempotent, so reconnects and history syncs never duplicate a
-              message.
+              relay also takes care when a connection reconnects or catches up, so the same message
+              is not quietly added twice.
             </p>
           </Section>
 
@@ -208,7 +203,7 @@ function SecurityPage() {
             </p>
             <ul className="grid gap-3">
               {[
-                "relay uses WhatsApp’s linked-device technology, not the official Business API. WhatsApp can sign relay out, and you are responsible for following WhatsApp’s own terms.",
+                "relay connects to WhatsApp through its standard connected-device experience. WhatsApp can sign relay out, and you are responsible for following WhatsApp’s own terms.",
                 "Anyone who has your relay password can read your inbox. Use a strong, unique password, or Google sign-in, and tell us immediately if you suspect a problem.",
                 "The AI agent writes messages that can be wrong. It is limited by your permissions, but you remain responsible for what is sent from your number.",
                 "No system is unbreakable. If we become aware of a breach affecting your data, we will tell you and the authorities without undue delay, as the law requires.",
