@@ -1,4 +1,4 @@
-import { FileUp, Loader2, Mic, PenLine, SendHorizontal, Smile, Square } from "lucide-react";
+import { FileUp, Loader2, Mic, PenLine, SendHorizontal, Smile, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -67,13 +67,26 @@ export function Composer({
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
   const [mediaDraft, setMediaDraft] = useState<{ type: "image" | "document"; data: string; mimeType: string; fileName?: string } | null>(null);
   const [mediaCaption, setMediaCaption] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
+  const recordingStream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const canSend = !disabled && text.trim().length > 0 && text.length <= 4096;
+
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => setRecordingSeconds((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  useEffect(() => () => {
+    recordingStream.current?.getTracks().forEach((track) => track.stop());
+  }, []);
 
   useEffect(() => {
     if (!inserted) return;
@@ -122,14 +135,35 @@ export function Composer({
 
   const toggleRecording = async () => {
     if (recording && recorder.current) { recorder.current.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const next = new MediaRecorder(stream);
-    chunks.current = [];
-    next.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
-    next.onstop = () => { stream.getTracks().forEach((track) => track.stop()); const blob = new Blob(chunks.current, { type: next.mimeType || "audio/ogg" }); const reader = new FileReader(); reader.onload = () => { const value = String(reader.result ?? ""); onSendMedia({ type: "audio", data: value.slice(value.indexOf(",") + 1), mimeType: blob.type }); }; reader.readAsDataURL(blob); setRecording(false); recorder.current = null; };
-    recorder.current = next; next.start(); setRecording(true);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setRecordingError("Voice recording is not supported in this browser."); return; }
+    try {
+      setRecordingError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const next = new MediaRecorder(stream);
+      chunks.current = [];
+      next.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
+      next.onstop = () => { stream.getTracks().forEach((track) => track.stop()); recordingStream.current = null; const blob = new Blob(chunks.current, { type: next.mimeType || "audio/ogg" }); const reader = new FileReader(); reader.onload = () => { const value = String(reader.result ?? ""); onSendMedia({ type: "audio", data: value.slice(value.indexOf(",") + 1), mimeType: blob.type }); }; reader.readAsDataURL(blob); setRecording(false); setRecordingSeconds(0); recorder.current = null; };
+      recorder.current = next; next.start(); setRecordingSeconds(0); setRecording(true);
+      recordingStream.current = stream;
+    } catch (error) {
+      setRecordingError(error instanceof DOMException && error.name === "NotAllowedError" ? "Allow microphone access in your browser to record a voice note." : "Could not start voice recording.");
+    }
   };
+
+  const cancelRecording = () => {
+    const current = recorder.current;
+    if (!current) return;
+    current.onstop = null;
+    recordingStream.current?.getTracks().forEach((track) => track.stop());
+    recordingStream.current = null;
+    current.stop();
+    recorder.current = null;
+    chunks.current = [];
+    setRecording(false);
+    setRecordingSeconds(0);
+  };
+
+  const recordingTime = `${String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}:${String(recordingSeconds % 60).padStart(2, "0")}`;
 
   return (
     <div className="border-t border-border bg-chat px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5">
@@ -146,6 +180,16 @@ export function Composer({
           </div>
           <Button type="button" size="sm" onClick={sendMedia}>Send</Button>
           <Button type="button" variant="ghost" size="icon" aria-label="Remove attachment" onClick={() => { setMediaDraft(null); setMediaCaption(""); }}><span aria-hidden>×</span></Button>
+        </div>
+      )}
+      {recordingError && <p role="alert" className="mx-auto mb-2 max-w-3xl px-2 text-xs text-destructive">{recordingError}</p>}
+      {recording && (
+        <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm">
+          <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />
+          <span className="font-medium text-foreground">Recording voice note</span>
+          <span className="font-mono text-xs text-muted-foreground" aria-live="polite">{recordingTime}</span>
+          <Button type="button" variant="ghost" size="icon" aria-label="Cancel recording" className="ml-auto size-8 rounded-full" onClick={cancelRecording}><X /></Button>
+          <Button type="button" size="sm" onClick={() => recorder.current?.stop()}><Square /> Stop & send</Button>
         </div>
       )}
       <form
