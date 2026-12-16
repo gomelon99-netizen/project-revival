@@ -21,13 +21,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Link your existing WhatsApp and answer it from the web. relay's AI drafts replies, sends the routine ones and hands the rest to you, with permissions you set.",
+          "Stop losing customers to an unattended WhatsApp inbox. relay brings your existing WhatsApp into a shared inbox, handles routine questions and puts sensitive decisions in your hands.",
       },
       { property: "og:title", content: "relay — your WhatsApp inbox, answered with care" },
       {
         property: "og:description",
         content:
-          "Link your existing WhatsApp and answer it from the web. The AI drafts, sends the routine replies and hands the rest to you.",
+          "Stop losing customers to an unattended WhatsApp inbox. relay handles routine replies and brings the conversations that need you to the front.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -53,16 +53,31 @@ function Hero() {
     <section className="border-b border-border">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pb-24">
         <div className="rise">
-          <p className="text-sm font-medium text-primary">WhatsApp inbox for small businesses</p>
-          <h1 className={cn(HEADING, "mt-4 max-w-[34rem]")}>Your WhatsApp, answered with care.</h1>
+          <p className="text-sm font-medium text-primary">For businesses that sell through WhatsApp</p>
+          <h1 className={cn(HEADING, "mt-4 max-w-[35rem]")}>Stop losing customers in your WhatsApp inbox.</h1>
           <p className={cn(LEAD, "mt-5 max-w-[32rem]")}>
-            Keep the conversations you already have. Read and reply from any browser, let the AI
-            handle the routine questions, and step in yourself when a customer needs a person.
+            Messages arrive while you are serving customers, driving or asleep. relay keeps every
+            conversation moving: it answers the repeat questions, remembers the context and brings
+            anything important to you before it goes cold.
           </p>
+          <div className="mt-6 grid max-w-[32rem] gap-2 text-sm text-muted-foreground sm:grid-cols-3 sm:gap-3">
+            {[
+              ["Missed enquiries", "answered"],
+              ["Repeated questions", "handled"],
+              ["Sensitive decisions", "escalated"],
+            ].map(([pain, outcome]) => (
+              <div key={pain} className="flex items-center gap-2 sm:block">
+                <Check className="size-4 shrink-0 text-primary sm:mb-1.5" />
+                <span>
+                  <span className="text-foreground">{pain}</span> {outcome}
+                </span>
+              </div>
+            ))}
+          </div>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="h-11 rounded-full px-6">
               <Link to="/auth">
-                Open your inbox <ArrowRight className="size-4" />
+                Get your inbox under control <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
@@ -70,7 +85,7 @@ function Hero() {
             </Button>
           </div>
           <p className="mt-6 text-sm text-muted-foreground">
-            Link your existing number in about two minutes. Your phone keeps working as usual.
+            Keep your existing number. Link it in about two minutes. Your phone keeps working as usual.
           </p>
         </div>
 
