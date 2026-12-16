@@ -1,43 +1,58 @@
 export type WriteReplyResult = { text: string; error: null } | { text: null; error: string };
 
 /**
- * Asks the model on Lovable's AI gateway for one WhatsApp reply. Server only: the key must never
- * reach the browser. Used by the draft button and by automatic replies.
+ * Calls the portable Supabase Edge Function. The OpenRouter key is held by Supabase,
+ * never by Lovable or the browser. Keeping this adapter's name avoids coupling the
+ * agent engine to a particular provider.
  */
 export async function writeReply(input: {
   system: string;
   prompt: string;
 }): Promise<WriteReplyResult> {
-  const { GatewayError, streamResponse } = await import("@lovable.dev/ai-gateway");
+  const url = process.env["SUPABASE_URL"];
+  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!url || !serviceKey) {
+    return { text: null, error: "Supabase server configuration is incomplete." };
+  }
+
   try {
-    const stream = await streamResponse({
-      model: "openai/gpt-6-astra",
-      instructions: input.system,
-      input: input.prompt,
-      reasoning: { effort: "low" },
+    const response = await fetch(`${url.replace(/\/$/, "")}/functions/v1/ai-agent`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ system: input.system, prompt: input.prompt }),
+      signal: AbortSignal.timeout(45_000),
     });
-    let text = "";
-    for await (const event of stream) {
-      if (event.type === "response.output_text.delta") text += event.delta;
-    }
-    text = text.trim();
-    if (!text) return { text: null, error: "The assistant didn't write anything. Try again." };
-    return { text: text.slice(0, 4096), error: null };
-  } catch (error) {
-    if (!(error instanceof GatewayError)) throw error;
-    console.error(
-      `AI gateway reply failed [${error.code} ${error.httpStatus ?? ""}]`,
-      JSON.stringify(error.ids ?? {}),
-    );
-    if (error.code === "payment_required") {
+    const payload = (await response.json().catch(() => null)) as {
+      text?: unknown;
+      error?: unknown;
+    } | null;
+    if (!response.ok) {
+      console.error(
+        "Supabase AI agent function failed",
+        response.status,
+        payload?.error ?? "unknown error",
+      );
       return {
         text: null,
-        error: "AI credits have run out. Add credits in Lovable, then try again.",
+        error:
+          typeof payload?.error === "string"
+            ? payload.error
+            : "The AI service could not write a reply.",
       };
     }
-    if (error.code === "rate_limited") {
-      return { text: null, error: "The assistant is busy right now. Wait a moment and try again." };
+    if (typeof payload?.text !== "string" || !payload.text.trim()) {
+      return { text: null, error: "The AI service returned no reply." };
     }
-    return { text: null, error: "The assistant couldn't write a reply. Please try again." };
+    return { text: payload.text.slice(0, 4096), error: null };
+  } catch (error) {
+    console.error(
+      "Supabase AI agent function request failed",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return { text: null, error: "The AI service could not be reached." };
   }
 }
