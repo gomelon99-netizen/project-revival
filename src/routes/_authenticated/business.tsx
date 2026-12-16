@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Globe, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Globe, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
-import type { AgentSettings } from "@/lib/agent/types";
+import type { AgentSettings, BusinessContact, BusinessLocation, BusinessOpeningHour } from "@/lib/agent/types";
 import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/_authenticated/business")({
@@ -25,7 +26,15 @@ export const Route = createFileRoute("/_authenticated/business")({
   component: BusinessPage,
 });
 
-type BusinessKey = keyof AgentSettings["knowledge"];
+type BusinessKey = "business" | "website" | "contact" | "location" | "hours" | "products" | "services" | "pricing" | "availability" | "delivery" | "faq" | "policies";
+
+const DAYS = [
+  [1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"],
+  [5, "Friday"], [6, "Saturday"], [0, "Sunday"],
+] as const;
+const emptyContact = (): BusinessContact => ({ phone: "", email: "" });
+const emptyLocation = (): BusinessLocation => ({ country: "", city: "", town: "", building: "", street: "", landmark: "" });
+const defaultHours = (): BusinessOpeningHour[] => DAYS.map(([day]) => ({ day, enabled: day !== 0, open: "09:00", close: "18:00" }));
 
 const fields: {
   key: BusinessKey;
@@ -133,6 +142,7 @@ function BusinessPage() {
   const [draft, setDraft] = useState<AgentSettings>(loader.settings);
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [activeTab, setActiveTab] = useState<(typeof BUSINESS_TABS)[number]["id"]>("profile");
 
   useEffect(() => {
@@ -149,6 +159,13 @@ function BusinessPage() {
   const setKnowledge = (key: BusinessKey, value: string) =>
     setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, [key]: value } }));
 
+  const setContacts = (contacts: BusinessContact[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, contacts } }));
+  const setLocations = (locations: BusinessLocation[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, locations } }));
+  const setOpeningHours = (openingHours: BusinessOpeningHour[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, openingHours } }));
+
   const onSave = async () => {
     setSaving(true);
     const { assignmentCursor: _cursor, ...rest } = draft;
@@ -160,7 +177,13 @@ function BusinessPage() {
       return;
     }
     await queryClient.invalidateQueries({ queryKey: AGENT_SETTINGS_KEY });
+    setEditing(false);
     toast.success("Business information saved.");
+  };
+
+  const cancelEditing = () => {
+    setDraft(cached.data ?? loader.settings);
+    setEditing(false);
   };
 
   const importWebsite = async () => {
@@ -197,7 +220,8 @@ function BusinessPage() {
           <span>/</span>
           <span>Business</span>
         </div>
-        <header className="mt-8 max-w-2xl">
+        <header className="mt-8 flex max-w-3xl items-start justify-between gap-6">
+          <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Business profile
           </p>
@@ -209,6 +233,13 @@ function BusinessPage() {
             and keep them current. Relay will never invent a price, stock level or policy that is
             not here.
           </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {editing && <Button type="button" variant="ghost" size="sm" onClick={cancelEditing}><X /> Cancel</Button>}
+            <Button type="button" variant={editing ? "outline" : "default"} size="sm" onClick={() => setEditing(true)} disabled={editing}>
+              {editing ? "Editing" : "Edit profile"}
+            </Button>
+          </div>
         </header>
 
         <nav
@@ -245,13 +276,14 @@ function BusinessPage() {
                     id="business-website"
                     value={draft.knowledge.website}
                     onChange={(e) => setKnowledge("website", e.target.value)}
+                    disabled={!editing}
                     placeholder="https://yourbusiness.com"
                   />
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => void importWebsite()}
-                    disabled={fetching}
+                    disabled={fetching || !editing}
                     className="shrink-0"
                   >
                     {fetching && <Loader2 className="animate-spin" />} Build profile with AI
@@ -266,9 +298,36 @@ function BusinessPage() {
           </section>
         )}
 
+        {activeTab === "profile" && (
+          <section className="mt-2 space-y-10 py-8">
+            <div className="space-y-4">
+              <div><h2 className="text-lg text-foreground">Business details</h2><p className="mt-1 text-sm text-muted-foreground">Give your agent a clear name and a simple description of what the business does.</p></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="business-name">Business name</Label><Input id="business-name" value={draft.knowledge.businessName} disabled={!editing} onChange={(e) => setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, businessName: e.target.value } }))} placeholder="Acme Bakery" /></div>
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="business-description">Description / what the business does</Label><Textarea id="business-description" rows={5} value={draft.knowledge.business} disabled={!editing} onChange={(e) => setKnowledge("business", e.target.value)} placeholder="What you sell, who you serve and what makes you different." /></div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Contact details</h2><p className="mt-1 text-sm text-muted-foreground">Add every phone number and email customers can use.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setContacts([...draft.knowledge.contacts, emptyContact()])}><Plus /> Add contact</Button>}</div>
+              <div className="space-y-3">{draft.knowledge.contacts.map((contact, index) => <div key={index} className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-[1fr_1fr_auto]"><div className="space-y-2"><Label>Phone number {index + 1}</Label><Input value={contact.phone} disabled={!editing} onChange={(e) => setContacts(draft.knowledge.contacts.map((item, i) => i === index ? { ...item, phone: e.target.value } : item))} placeholder="+254 700 000 000" /></div><div className="space-y-2"><Label>Email {index + 1}</Label><Input type="email" value={contact.email} disabled={!editing} onChange={(e) => setContacts(draft.knowledge.contacts.map((item, i) => i === index ? { ...item, email: e.target.value } : item))} placeholder="hello@example.com" /></div>{editing && <Button type="button" variant="ghost" size="icon" className="self-end" aria-label="Remove contact" onClick={() => setContacts(draft.knowledge.contacts.filter((_, i) => i !== index))}><Trash2 /></Button>}</div>)}</div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Locations</h2><p className="mt-1 text-sm text-muted-foreground">Add each branch, shop or service location with enough detail for a customer to find it.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setLocations([...draft.knowledge.locations, emptyLocation()])}><Plus /> Add location</Button>}</div>
+              <div className="space-y-4">{draft.knowledge.locations.map((location, index) => <div key={index} className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2"><div className="sm:col-span-2 flex items-center justify-between"><p className="text-sm font-medium">Location {index + 1}</p>{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove location" onClick={() => setLocations(draft.knowledge.locations.filter((_, i) => i !== index))}><Trash2 /></Button>}</div>{(["country", "city", "town", "building", "street", "landmark"] as const).map((key) => <div className="space-y-2" key={key}><Label>{key === "building" ? "Building / shop number" : key === "street" ? "Street address" : key === "landmark" ? "Nearest landmark" : `${key.charAt(0).toUpperCase()}${key.slice(1)}`}</Label><Input value={location[key]} disabled={!editing} onChange={(e) => setLocations(draft.knowledge.locations.map((item, i) => i === index ? { ...item, [key]: e.target.value } : item))} placeholder={key === "landmark" ? "Opposite the town hall" : ""} /></div>)}</div>)}</div>
+            </div>
+
+            <div className="space-y-4">
+              <div><h2 className="text-lg text-foreground">Opening hours</h2><p className="mt-1 text-sm text-muted-foreground">Select the days you are open and set the hours for each day.</p></div>
+              <div className="space-y-2">{DAYS.map(([day, label]) => { const row = draft.knowledge.openingHours.find((item) => item.day === day) ?? { day, enabled: false, open: "09:00", close: "18:00" }; return <div key={day} className="grid items-center gap-3 rounded-lg border border-border p-3 sm:grid-cols-[9rem_1fr_8rem_8rem]"><label className="flex items-center gap-2 text-sm"><Checkbox checked={row.enabled} disabled={!editing} onCheckedChange={(checked) => setOpeningHours(draft.knowledge.openingHours.map((item) => item.day === day ? { ...item, enabled: checked === true } : item))} />{label}</label><span className="hidden text-xs text-muted-foreground sm:block">{row.enabled ? "Open" : "Closed"}</span><Input type="time" value={row.open} disabled={!editing || !row.enabled} onChange={(e) => setOpeningHours(draft.knowledge.openingHours.map((item) => item.day === day ? { ...item, open: e.target.value } : item))} /><Input type="time" value={row.close} disabled={!editing || !row.enabled} onChange={(e) => setOpeningHours(draft.knowledge.openingHours.map((item) => item.day === day ? { ...item, close: e.target.value } : item))} /></div>; })}</div>
+            </div>
+          </section>
+        )}
+
         <div className="mt-2 divide-y divide-border">
           {fields
-            .filter((field) =>
+            .filter((field) => activeTab !== "profile" &&
               BUSINESS_TABS.find((tab) => tab.id === activeTab)?.keys.includes(field.key),
             )
             .map((field) => (
@@ -284,6 +343,7 @@ function BusinessPage() {
                     maxLength={20000}
                     value={draft.knowledge[field.key]}
                     onChange={(e) => setKnowledge(field.key, e.target.value)}
+                    disabled={!editing}
                     placeholder={field.placeholder}
                     className="mt-3 resize-y text-sm leading-relaxed"
                   />

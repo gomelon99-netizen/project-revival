@@ -252,6 +252,27 @@ export interface TeamMember {
   contact: string;
 }
 
+export interface BusinessContact {
+  phone: string;
+  email: string;
+}
+
+export interface BusinessLocation {
+  country: string;
+  city: string;
+  town: string;
+  building: string;
+  street: string;
+  landmark: string;
+}
+
+export interface BusinessOpeningHour {
+  day: number;
+  enabled: boolean;
+  open: string;
+  close: string;
+}
+
 export interface AgentSettings {
   mode: AgentMode;
   personality: {
@@ -266,11 +287,15 @@ export interface AgentSettings {
   greeting: { enabled: boolean; message: string };
   workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
   knowledge: {
+    businessName: string;
     business: string;
     website: string;
     contact: string;
+    contacts: BusinessContact[];
     location: string;
+    locations: BusinessLocation[];
     hours: string;
+    openingHours: BusinessOpeningHour[];
     products: string;
     services: string;
     pricing: string;
@@ -316,11 +341,23 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     timezone: "",
   },
   knowledge: {
+    businessName: "",
     business: "",
     website: "",
     contact: "",
+    contacts: [{ phone: "", email: "" }],
     location: "",
+    locations: [{ country: "", city: "", town: "", building: "", street: "", landmark: "" }],
     hours: "",
+    openingHours: [
+      { day: 1, enabled: true, open: "09:00", close: "18:00" },
+      { day: 2, enabled: true, open: "09:00", close: "18:00" },
+      { day: 3, enabled: true, open: "09:00", close: "18:00" },
+      { day: 4, enabled: true, open: "09:00", close: "18:00" },
+      { day: 5, enabled: true, open: "09:00", close: "18:00" },
+      { day: 6, enabled: true, open: "09:00", close: "18:00" },
+      { day: 0, enabled: false, open: "09:00", close: "18:00" },
+    ],
     products: "",
     services: "",
     pricing: "",

@@ -44,12 +44,31 @@ const workingHoursSchema = z.object({
   end: time,
   timezone: text(64),
 });
+const businessContactSchema = z.object({ phone: text(120), email: text(160) });
+const businessLocationSchema = z.object({
+  country: text(100),
+  city: text(100),
+  town: text(100),
+  building: text(160),
+  street: text(200),
+  landmark: text(200),
+});
+const openingHourSchema = z.object({
+  day: z.number().int().min(0).max(6),
+  enabled: z.boolean(),
+  open: time,
+  close: time,
+});
 const knowledgeSchema = z.object({
+  businessName: text(160),
   business: text(KNOWLEDGE_SECTION_MAX),
   website: text(500),
   contact: text(4000),
+  contacts: z.array(businessContactSchema).max(20),
   location: text(2000),
+  locations: z.array(businessLocationSchema).max(20),
   hours: text(4000),
+  openingHours: z.array(openingHourSchema).max(7),
   products: text(KNOWLEDGE_SECTION_MAX),
   services: text(KNOWLEDGE_SECTION_MAX),
   pricing: text(KNOWLEDGE_SECTION_MAX),

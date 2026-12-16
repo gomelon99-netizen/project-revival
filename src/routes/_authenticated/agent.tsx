@@ -165,6 +165,7 @@ function AgentPage() {
   const save = useServerFn(saveAgentSettings);
   const [draft, setDraft] = useState<AgentSettings>(loaderData.settings);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [active, setActive] = useState("mode");
 
   // The loader gives the first copy; a refetch of the cached copy replaces it when it arrives.
@@ -201,6 +202,7 @@ function AgentPage() {
     }
     toast.success("Your AI agent is updated.");
     await queryClient.invalidateQueries({ queryKey: AGENT_SETTINGS_KEY });
+    setEditing(false);
   };
 
   const jump = (id: string) => setActive(id);
@@ -236,13 +238,19 @@ function AgentPage() {
   return (
     <div className="paper flex-1 overflow-y-auto">
       <div className="mx-auto max-w-5xl px-4 pb-40 pt-10 sm:px-8">
-        <header className="rise max-w-2xl">
-          <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
-          <h1 className="mt-2 text-2xl sm:text-3xl">Your assistant, on your terms.</h1>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            One assistant reads every chat. These settings decide who it is, how it behaves, and
-            when a person takes over. Your business facts and knowledge live in the Business menu.
-          </p>
+        <header className="rise flex max-w-3xl items-start justify-between gap-6">
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
+            <h1 className="mt-2 text-2xl sm:text-3xl">Your assistant, on your terms.</h1>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+              One assistant reads every chat. These settings decide who it is, how it behaves, and
+              when a person takes over. Your business facts and knowledge live in the Business menu.
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {editing && <Button type="button" variant="ghost" size="sm" onClick={() => { setDraft(loaderData.settings); setEditing(false); }}><X /> Cancel</Button>}
+            <Button type="button" variant={editing ? "outline" : "default"} size="sm" disabled={editing} onClick={() => setEditing(true)}>{editing ? "Editing" : "Edit settings"}</Button>
+          </div>
         </header>
 
         <div className="mt-10">
@@ -265,6 +273,7 @@ function AgentPage() {
             </ul>
           </nav>
 
+          <fieldset disabled={!editing} className="min-w-0">
           <ActiveSectionContext.Provider value={active}>
             <div>
               <Section
@@ -928,6 +937,7 @@ function AgentPage() {
               </Section>
             </div>
           </ActiveSectionContext.Provider>
+          </fieldset>
         </div>
       </div>
 
