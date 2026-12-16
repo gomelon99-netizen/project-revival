@@ -17,6 +17,7 @@ import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedBusinessRouteImport } from './routes/_authenticated/business'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiMediaProxyRouteImport } from './routes/api/media/proxy'
 import { Route as ApiPublicCronFollowUpsRouteImport } from './routes/api/public/cron/follow-ups'
 import { Route as ApiPublicWhatsappIngestRouteImport } from './routes/api/public/whatsapp/ingest'
 
@@ -59,6 +60,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiMediaProxyRoute = ApiMediaProxyRouteImport.update({
+  id: '/api/media/proxy',
+  path: '/api/media/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronFollowUpsRoute = ApiPublicCronFollowUpsRouteImport.update({
   id: '/api/public/cron/follow-ups',
   path: '/api/public/cron/follow-ups',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/business': typeof AuthenticatedBusinessRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/business': typeof AuthenticatedBusinessRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_authenticated/business': typeof AuthenticatedBusinessRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/business'
     | '/inbox'
     | '/settings'
+    | '/api/media/proxy'
     | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/business'
     | '/inbox'
     | '/settings'
+    | '/api/media/proxy'
     | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_authenticated/business'
     | '/_authenticated/inbox'
     | '/_authenticated/settings'
+    | '/api/media/proxy'
     | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   fileRoutesById: FileRoutesById
@@ -147,6 +159,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiMediaProxyRoute: typeof ApiMediaProxyRoute
   ApiPublicCronFollowUpsRoute: typeof ApiPublicCronFollowUpsRoute
   ApiPublicWhatsappIngestRoute: typeof ApiPublicWhatsappIngestRoute
 }
@@ -209,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/media/proxy': {
+      id: '/api/media/proxy'
+      path: '/api/media/proxy'
+      fullPath: '/api/media/proxy'
+      preLoaderRoute: typeof ApiMediaProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/follow-ups': {
       id: '/api/public/cron/follow-ups'
       path: '/api/public/cron/follow-ups'
@@ -248,6 +268,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiMediaProxyRoute: ApiMediaProxyRoute,
   ApiPublicCronFollowUpsRoute: ApiPublicCronFollowUpsRoute,
   ApiPublicWhatsappIngestRoute: ApiPublicWhatsappIngestRoute,
 }

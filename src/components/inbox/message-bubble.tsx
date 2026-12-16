@@ -95,6 +95,9 @@ export function MessageBubble({
   } catch {
     // Older records use plain text labels.
   }
+  const mediaSource = media?.dataUrl?.startsWith("http")
+    ? `/api/media/proxy?url=${encodeURIComponent(media.dataUrl)}`
+    : media?.dataUrl;
   const sender =
     showSender && !outgoing && message.sender_jid
       ? (jidPhone(message.sender_jid) ?? "Member")
@@ -117,14 +120,17 @@ export function MessageBubble({
       }
     >
       {!isText && media?.dataUrl && message.message_type === "image" && (
-        <img src={media.dataUrl} alt={media.caption || "Image attachment"} className="mb-1 max-h-64 max-w-full rounded-xl object-contain" />
+        <img src={mediaSource} alt={media.caption || "Image attachment"} className="mb-1 max-h-64 max-w-full rounded-xl object-contain" />
       )}
       {!isText && media?.dataUrl && message.message_type === "audio" && (
-        <audio controls src={media.dataUrl} className="max-w-full" aria-label="Voice note" />
+        <audio controls src={mediaSource} className="max-w-full" aria-label="Voice note" />
       )}
       {!isText && media?.dataUrl && message.message_type === "document" && (
         <div className="mb-1 min-w-56 max-w-full space-y-2">
-          <a href={media.dataUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:bg-black/10 hover:underline">
+          {media.mimeType === "application/pdf" && (
+            <iframe title={media.fileName || "Document preview"} src={mediaSource} className="h-64 w-full rounded-lg border border-black/10 bg-white" />
+          )}
+          <a href={mediaSource} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:bg-black/10 hover:underline">
             <FileText className="size-4 shrink-0" /> <span className="truncate">Open or download {media.fileName || "document"}</span>
           </a>
         </div>
