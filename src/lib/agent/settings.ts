@@ -59,8 +59,20 @@ const openingHourSchema = z.object({
   open: time,
   close: time,
 });
+const productVariantSchema = z.object({ name: text(160), price: text(80), stock: text(80) });
+const productSchema = z.object({
+  name: text(160),
+  description: text(2000),
+  stock: text(80),
+  price: text(80),
+  variants: z.array(productVariantSchema).max(30),
+});
+const serviceSchema = z.object({ name: text(160), description: text(2000), price: text(80) });
+const faqEntrySchema = z.object({ question: text(500), answer: text(4000) });
 const knowledgeSchema = z.object({
   businessName: text(160),
+  category: text(120),
+  offeringType: z.enum(["products", "services"]),
   business: text(KNOWLEDGE_SECTION_MAX),
   website: text(500),
   contact: text(4000),
@@ -69,13 +81,18 @@ const knowledgeSchema = z.object({
   locations: z.array(businessLocationSchema).max(20),
   hours: text(4000),
   openingHours: z.array(openingHourSchema).max(7),
+  productsStructured: z.array(productSchema).max(100),
+  servicesStructured: z.array(serviceSchema).max(100),
   products: text(KNOWLEDGE_SECTION_MAX),
   services: text(KNOWLEDGE_SECTION_MAX),
   pricing: text(KNOWLEDGE_SECTION_MAX),
   availability: text(KNOWLEDGE_SECTION_MAX),
   delivery: text(KNOWLEDGE_SECTION_MAX),
   faq: text(KNOWLEDGE_SECTION_MAX),
+  faqEntries: z.array(faqEntrySchema).max(100),
+  faqParagraphs: z.array(text(20000)).max(50),
   policies: text(KNOWLEDGE_SECTION_MAX),
+  policyEntries: z.array(text(20000)).max(100),
 });
 const escalationSchema = z.object({
   keywords: text(300),

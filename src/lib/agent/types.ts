@@ -273,6 +273,31 @@ export interface BusinessOpeningHour {
   close: string;
 }
 
+export interface BusinessProductVariant {
+  name: string;
+  price: string;
+  stock: string;
+}
+
+export interface BusinessProduct {
+  name: string;
+  description: string;
+  stock: string;
+  price: string;
+  variants: BusinessProductVariant[];
+}
+
+export interface BusinessService {
+  name: string;
+  description: string;
+  price: string;
+}
+
+export interface BusinessFaqEntry {
+  question: string;
+  answer: string;
+}
+
 export interface AgentSettings {
   mode: AgentMode;
   personality: {
@@ -288,6 +313,8 @@ export interface AgentSettings {
   workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
   knowledge: {
     businessName: string;
+    category: string;
+    offeringType: "products" | "services";
     business: string;
     website: string;
     contact: string;
@@ -296,13 +323,18 @@ export interface AgentSettings {
     locations: BusinessLocation[];
     hours: string;
     openingHours: BusinessOpeningHour[];
+    productsStructured: BusinessProduct[];
+    servicesStructured: BusinessService[];
     products: string;
     services: string;
     pricing: string;
     availability: string;
     delivery: string;
     faq: string;
+    faqEntries: BusinessFaqEntry[];
+    faqParagraphs: string[];
     policies: string;
+    policyEntries: string[];
   };
   escalation: {
     keywords: string;
@@ -342,6 +374,8 @@ export const DEFAULT_SETTINGS: AgentSettings = {
   },
   knowledge: {
     businessName: "",
+    category: "",
+    offeringType: "products",
     business: "",
     website: "",
     contact: "",
@@ -358,13 +392,18 @@ export const DEFAULT_SETTINGS: AgentSettings = {
       { day: 6, enabled: true, open: "09:00", close: "18:00" },
       { day: 0, enabled: false, open: "09:00", close: "18:00" },
     ],
+    productsStructured: [{ name: "", description: "", stock: "", price: "", variants: [] }],
+    servicesStructured: [{ name: "", description: "", price: "" }],
     products: "",
     services: "",
     pricing: "",
     availability: "",
     delivery: "",
     faq: "",
+    faqEntries: [{ question: "", answer: "" }],
+    faqParagraphs: [],
     policies: "",
+    policyEntries: [""],
   },
   escalation: {
     keywords: "refund, complaint, cancel, lawyer, manager",

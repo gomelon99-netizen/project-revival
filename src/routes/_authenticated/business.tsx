@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
-import type { AgentSettings, BusinessContact, BusinessLocation, BusinessOpeningHour } from "@/lib/agent/types";
+import type { AgentSettings, BusinessContact, BusinessFaqEntry, BusinessLocation, BusinessOpeningHour, BusinessProduct, BusinessProductVariant, BusinessService } from "@/lib/agent/types";
 import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/_authenticated/business")({
@@ -35,6 +35,9 @@ const DAYS = [
 const emptyContact = (): BusinessContact => ({ phone: "", email: "" });
 const emptyLocation = (): BusinessLocation => ({ country: "", city: "", town: "", building: "", street: "", landmark: "" });
 const defaultHours = (): BusinessOpeningHour[] => DAYS.map(([day]) => ({ day, enabled: day !== 0, open: "09:00", close: "18:00" }));
+const emptyProduct = (): BusinessProduct => ({ name: "", description: "", stock: "", price: "", variants: [] });
+const emptyService = (): BusinessService => ({ name: "", description: "", price: "" });
+const emptyFaq = (): BusinessFaqEntry => ({ question: "", answer: "" });
 
 const fields: {
   key: BusinessKey;
@@ -165,6 +168,25 @@ function BusinessPage() {
     setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, locations } }));
   const setOpeningHours = (openingHours: BusinessOpeningHour[]) =>
     setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, openingHours } }));
+  const setProducts = (productsStructured: BusinessProduct[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, productsStructured } }));
+  const setServices = (servicesStructured: BusinessService[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, servicesStructured } }));
+  const setFaqEntries = (faqEntries: BusinessFaqEntry[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, faqEntries } }));
+  const setFaqParagraphs = (faqParagraphs: string[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, faqParagraphs } }));
+  const setPolicyEntries = (policyEntries: string[]) =>
+    setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, policyEntries } }));
+
+  const importMarkdown = async (file: File | undefined, kind: "faq" | "policy") => {
+    if (!file) return;
+    const text = (await file.text()).trim();
+    if (!text) return;
+    if (kind === "faq") setFaqParagraphs([...draft.knowledge.faqParagraphs, text]);
+    else setPolicyEntries([...draft.knowledge.policyEntries, text]);
+    toast.success(`${kind === "faq" ? "FAQ" : "Policy"} Markdown imported for review.`);
+  };
 
   const onSave = async () => {
     setSaving(true);
@@ -254,7 +276,7 @@ function BusinessPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`border-b-2 border-transparent px-4 py-3 text-sm transition-colors hover:text-foreground ${activeTab === tab.id ? "border-primary text-foreground" : "text-muted-foreground"}`}
               >
-                {tab.label}
+                {tab.id === "offerings" ? (draft.knowledge.offeringType === "products" ? "Products" : "Services") : tab.label}
               </button>
             ))}
           </div>
@@ -304,6 +326,8 @@ function BusinessPage() {
               <div><h2 className="text-lg text-foreground">Business details</h2><p className="mt-1 text-sm text-muted-foreground">Give your agent a clear name and a simple description of what the business does.</p></div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2"><Label htmlFor="business-name">Business name</Label><Input id="business-name" value={draft.knowledge.businessName} disabled={!editing} onChange={(e) => setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, businessName: e.target.value } }))} placeholder="Acme Bakery" /></div>
+                <div className="space-y-2"><Label htmlFor="business-category">Business category</Label><select id="business-category" value={draft.knowledge.category} disabled={!editing} onChange={(e) => setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, category: e.target.value } }))} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Select a category</option><option>Retail</option><option>Food and drink</option><option>Health and wellness</option><option>Beauty and personal care</option><option>Professional services</option><option>Home and trades</option><option>Education</option><option>Hospitality and travel</option><option>Events and entertainment</option><option>Nonprofit</option><option>Other</option></select></div>
+                <div className="space-y-2"><Label htmlFor="offering-type">What does the business offer?</Label><select id="offering-type" value={draft.knowledge.offeringType} disabled={!editing} onChange={(e) => setDraft((current) => ({ ...current, knowledge: { ...current.knowledge, offeringType: e.target.value as "products" | "services" } }))} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="products">Goods / products</option><option value="services">Services</option></select></div>
                 <div className="space-y-2 sm:col-span-2"><Label htmlFor="business-description">Description / what the business does</Label><Textarea id="business-description" rows={5} value={draft.knowledge.business} disabled={!editing} onChange={(e) => setKnowledge("business", e.target.value)} placeholder="What you sell, who you serve and what makes you different." /></div>
               </div>
             </div>
@@ -325,9 +349,30 @@ function BusinessPage() {
           </section>
         )}
 
+        {activeTab === "offerings" && draft.knowledge.offeringType === "products" && (
+          <section className="mt-2 space-y-4 py-8">
+            <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Products</h2><p className="mt-1 text-sm text-muted-foreground">Add each product with its current stock and price. Variants can have their own stock and price.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setProducts([...draft.knowledge.productsStructured, emptyProduct()])}><Plus /> Add product</Button>}</div>
+            <div className="space-y-4">{draft.knowledge.productsStructured.map((product, index) => <div key={index} className="space-y-4 rounded-lg border border-border p-4"><div className="flex items-center justify-between"><p className="text-sm font-medium">Product {index + 1}</p>{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove product" onClick={() => setProducts(draft.knowledge.productsStructured.filter((_, i) => i !== index))}><Trash2 /></Button>}</div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Product name</Label><Input value={product.name} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /></div><div className="space-y-2"><Label>Price</Label><Input value={product.price} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} placeholder="KSh 0" /></div><div className="space-y-2"><Label>Available stock</Label><Input value={product.stock} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, stock: e.target.value } : item))} placeholder="e.g. 12 or made to order" /></div><div className="space-y-2 sm:col-span-2"><Label>Description</Label><Textarea rows={3} value={product.description} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} /></div></div><div className="space-y-3 rounded-md bg-muted/40 p-3"><div className="flex items-center justify-between"><p className="text-sm font-medium">Variants</p>{editing && <Button type="button" size="sm" variant="ghost" onClick={() => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, variants: [...item.variants, { name: "", price: "", stock: "" }] } : item))}><Plus /> Add variant</Button>}</div>{product.variants.map((variant, variantIndex) => <div key={variantIndex} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"><Input aria-label="Variant name" value={variant.name} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, variants: item.variants.map((v, vi) => vi === variantIndex ? { ...v, name: e.target.value } : v) } : item))} placeholder="Variant name" /><Input aria-label="Variant price" value={variant.price} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, variants: item.variants.map((v, vi) => vi === variantIndex ? { ...v, price: e.target.value } : v) } : item))} placeholder="Price" /><Input aria-label="Variant stock" value={variant.stock} disabled={!editing} onChange={(e) => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, variants: item.variants.map((v, vi) => vi === variantIndex ? { ...v, stock: e.target.value } : v) } : item))} placeholder="Stock" />{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove variant" onClick={() => setProducts(draft.knowledge.productsStructured.map((item, i) => i === index ? { ...item, variants: item.variants.filter((_, vi) => vi !== variantIndex) } : item))}><Trash2 /></Button>}</div>)}</div></div>)}</div>
+          </section>
+        )}
+
+        {activeTab === "offerings" && draft.knowledge.offeringType === "services" && (
+          <section className="mt-2 space-y-4 py-8">
+            <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Services</h2><p className="mt-1 text-sm text-muted-foreground">Add each service with a clear description and price.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setServices([...draft.knowledge.servicesStructured, emptyService()])}><Plus /> Add service</Button>}</div>
+            <div className="space-y-4">{draft.knowledge.servicesStructured.map((service, index) => <div key={index} className="space-y-3 rounded-lg border border-border p-4"><div className="flex items-center justify-between"><p className="text-sm font-medium">Service {index + 1}</p>{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove service" onClick={() => setServices(draft.knowledge.servicesStructured.filter((_, i) => i !== index))}><Trash2 /></Button>}</div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Service name</Label><Input value={service.name} disabled={!editing} onChange={(e) => setServices(draft.knowledge.servicesStructured.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} /></div><div className="space-y-2"><Label>Price</Label><Input value={service.price} disabled={!editing} onChange={(e) => setServices(draft.knowledge.servicesStructured.map((item, i) => i === index ? { ...item, price: e.target.value } : item))} /></div><div className="space-y-2 sm:col-span-2"><Label>Description</Label><Textarea rows={4} value={service.description} disabled={!editing} onChange={(e) => setServices(draft.knowledge.servicesStructured.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} /></div></div></div>)}</div>
+          </section>
+        )}
+
+        {activeTab === "faq" && (
+          <section className="mt-2 space-y-10 py-8">
+            <div className="space-y-4"><div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Frequently asked questions</h2><p className="mt-1 text-sm text-muted-foreground">Add question-and-answer pairs or import a Markdown document for review.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setFaqEntries([...draft.knowledge.faqEntries, emptyFaq()])}><Plus /> Add question</Button>}</div><div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-4"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Import FAQ Markdown</p><p className="text-xs text-muted-foreground">The file is added as editable content and is not saved until you save.</p></div><Input type="file" accept=".md,.markdown,text/markdown" disabled={!editing} onChange={(e) => void importMarkdown(e.target.files?.[0], "faq")} className="max-w-xs" /></div><div className="space-y-3">{draft.knowledge.faqEntries.map((faq, index) => <div key={index} className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-[1fr_1fr_auto]"><Input aria-label={`Question ${index + 1}`} value={faq.question} disabled={!editing} onChange={(e) => setFaqEntries(draft.knowledge.faqEntries.map((item, i) => i === index ? { ...item, question: e.target.value } : item))} placeholder="Question" /><Textarea aria-label={`Answer ${index + 1}`} rows={3} value={faq.answer} disabled={!editing} onChange={(e) => setFaqEntries(draft.knowledge.faqEntries.map((item, i) => i === index ? { ...item, answer: e.target.value } : item))} placeholder="Answer" />{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove question" onClick={() => setFaqEntries(draft.knowledge.faqEntries.filter((_, i) => i !== index))}><Trash2 /></Button>}</div>)}</div>{draft.knowledge.faqParagraphs.map((paragraph, index) => <div key={index} className="space-y-2"><Label>Imported paragraph {index + 1}</Label><Textarea rows={6} value={paragraph} disabled={!editing} onChange={(e) => setFaqParagraphs(draft.knowledge.faqParagraphs.map((item, i) => i === index ? e.target.value : item))} /></div>)}</div>
+            <div className="space-y-4"><div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-foreground">Policies</h2><p className="mt-1 text-sm text-muted-foreground">Add policies one by one or keep longer policy paragraphs together.</p></div>{editing && <Button type="button" size="sm" variant="outline" onClick={() => setPolicyEntries([...draft.knowledge.policyEntries, ""])}><Plus /> Add policy</Button>}</div><div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-4"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Import policy Markdown</p><p className="text-xs text-muted-foreground">Imported text remains editable for review.</p></div><Input type="file" accept=".md,.markdown,text/markdown" disabled={!editing} onChange={(e) => void importMarkdown(e.target.files?.[0], "policy")} className="max-w-xs" /></div><div className="space-y-3">{draft.knowledge.policyEntries.map((policy, index) => <div key={index} className="flex gap-2"><Textarea rows={5} value={policy} disabled={!editing} onChange={(e) => setPolicyEntries(draft.knowledge.policyEntries.map((item, i) => i === index ? e.target.value : item))} placeholder="Returns are accepted within..." />{editing && <Button type="button" variant="ghost" size="icon" aria-label="Remove policy" onClick={() => setPolicyEntries(draft.knowledge.policyEntries.filter((_, i) => i !== index))}><Trash2 /></Button>}</div>)}</div></div>
+          </section>
+        )}
+
         <div className="mt-2 divide-y divide-border">
           {fields
-            .filter((field) => activeTab !== "profile" &&
+            .filter((field) => activeTab !== "profile" && activeTab !== "offerings" && activeTab !== "faq" &&
               BUSINESS_TABS.find((tab) => tab.id === activeTab)?.keys.includes(field.key),
             )
             .map((field) => (
