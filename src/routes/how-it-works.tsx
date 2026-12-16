@@ -10,17 +10,17 @@ import { SITE } from "@/lib/site";
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: "How relay works — linking, modes and permissions" },
+      { title: "How relay works — from setup to a calmer inbox" },
       {
         name: "description",
         content:
-          "A step-by-step walkthrough of relay: linking your WhatsApp, setting up your business profile, choosing a mode, permissions, escalation, working hours, follow-ups and the inbox.",
+          "A practical walkthrough of relay: set up your business, choose how much help you want and keep the conversations that matter moving.",
       },
-      { property: "og:title", content: "How relay works — linking, modes and permissions" },
+      { property: "og:title", content: "How relay works — from setup to a calmer inbox" },
       {
         property: "og:description",
         content:
-          "Linking your WhatsApp, setting up your business profile, choosing a mode, permissions, escalation and follow-ups, explained step by step.",
+          "Set up your business profile, choose how relay should help and keep control of the replies that matter.",
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -105,16 +105,16 @@ const STEPS = [
 
 const FAQ: FaqItem[] = [
   {
-    q: "The QR code expired before I could scan it.",
-    a: "Codes time out after a short while. Choose Connect again to get a fresh one, then scan it from WhatsApp → Linked devices on your phone. Make sure your phone has an internet connection when you scan.",
+    q: "I cannot connect my WhatsApp.",
+    a: "Open Settings and choose Connect again to restart the setup. Keep your phone nearby with a stable connection. If it still does not work, disconnect and try once more before contacting us.",
   },
   {
-    q: "I scanned the code but messages aren’t arriving.",
-    a: "Check Settings to see the connection state and the last connected time. WhatsApp sometimes pauses a linked device after a long period offline; pressing Connect again usually restores it. If it still fails, disconnect and relink, and write to us if it persists.",
+    q: "My messages are not arriving.",
+    a: "Check Settings to see whether your WhatsApp is connected. Reconnecting usually restores a paused connection. If it still fails, disconnect and set it up again, then write to us if the problem persists.",
   },
   {
-    q: "Why do old conversations appear in the inbox?",
-    a: "When a device links, WhatsApp sends a history sync, which is why your inbox fills up with recent chats. relay saves them so you can search and reply to them later. The amount synced depends on WhatsApp and your phone.",
+    q: "Why do older conversations appear in the inbox?",
+    a: "relay brings in recent conversations so you can continue them without starting over. The amount available depends on your WhatsApp account and phone.",
   },
   {
     q: "Will disconnecting delete my chats?",
@@ -137,7 +137,7 @@ function HowItWorks() {
           <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
             <p className="text-sm font-medium text-primary">How it works</p>
             <h1 className="mt-4 max-w-3xl text-[2.1rem] font-medium leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
-              From scanning a code to handing a chat back to you.
+              From setup to a calmer WhatsApp inbox.
             </h1>
             <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
               Everything relay does is set up in a handful of screens, and you can change any of it
@@ -196,19 +196,18 @@ function HowItWorks() {
             <Step id="link" n="01" kicker="Start here" title="Link your WhatsApp">
               <P>
                 Create an account with email or Google. Then open <strong>Settings</strong> and
-                choose <strong>Connect</strong>. relay shows a QR code. On your phone, open
-                WhatsApp, tap the menu, choose <em>Linked devices</em> and scan it.
+                choose <strong>Connect</strong>. Follow the short on-screen setup and keep your phone
+                nearby. Your existing number stays the same.
               </P>
               <P>
-                Your phone stays logged in and keeps working as normal, and WhatsApp will list relay
-                among your connected devices. You can remove it there at any time, or use
-                Disconnect in relay, which also removes relay’s saved access.
+                Your phone keeps working as normal. You can pause or disconnect relay whenever you
+                want, without changing your WhatsApp account or number.
               </P>
               <UL
                 items={[
                   "Recent chats sync into the inbox, so you can reply to conversations you started on your phone.",
                   "Settings shows the current state, your linked number and the last connected time.",
-                  "Codes expire. If yours does, choose Connect again for a new one.",
+                  "If setup pauses, choose Connect again to restart it.",
                 ]}
               />
               <Tip title="Before you start">

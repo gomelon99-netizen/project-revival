@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, KeyRound, Lock, Radio, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, FileCheck2, Lock, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
@@ -9,17 +9,16 @@ import { SITE } from "@/lib/site";
 export const Route = createFileRoute("/security")({
   head: () => ({
     meta: [
-      { title: "Security — how relay protects your WhatsApp" },
+      { title: "Security — relay" },
       {
         name: "description",
         content:
-          "How relay protects your WhatsApp conversations, keeps access limited to the right people and handles the boundaries of a connected WhatsApp account.",
+          "A clear look at how relay keeps your WhatsApp conversations private and puts you in control of what gets sent.",
       },
-      { property: "og:title", content: "Security — how relay protects your WhatsApp" },
+      { property: "og:title", content: "Security — relay" },
       {
         property: "og:description",
-        content:
-          "A plain-English look at how relay protects your conversations, your account and your control over what gets sent.",
+        content: "Private conversations, clear permissions and human control when it matters.",
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -28,64 +27,26 @@ export const Route = createFileRoute("/security")({
   component: SecurityPage,
 });
 
-/* ------------------------------------------------------------------ */
-
-function Section({
-  id,
-  n,
-  label,
-  title,
-  children,
-}: {
-  id: string;
-  n: string;
-  label: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      className="scroll-mt-24 border-t border-border py-14 first:border-t-0 first:pt-0"
-    >
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="flex items-baseline gap-4">
-            <span className="font-sans text-[12px] tabular-nums text-muted-foreground">{n}</span>
-            <p className="text-sm text-muted-foreground">{label}</p>
-          </div>
-          <h2 className="mt-3 text-[1.6rem] font-medium leading-snug tracking-[-0.02em] text-foreground sm:text-[1.9rem]">
-            {title}
-          </h2>
-        </div>
-        <div className="grid gap-5 text-[16.5px] leading-[1.75] text-muted-foreground">
-          {children}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const FLOW = [
-  {
-    icon: Users,
-    title: "You sign in",
-    text: "Your inbox is available only after you sign in to your relay account.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "relay keeps context",
-    text: "Your conversations, settings and permissions stay together in your account.",
-  },
+const PROMISES = [
   {
     icon: Lock,
-    title: "Your connection stays protected",
-    text: "The connection to your number is protected and never shown in the inbox or in logs.",
+    title: "Your conversations stay private",
+    text: "Only people signed in to your account can open your inbox. Your customers’ messages are not part of anyone else’s workspace.",
   },
   {
-    icon: Radio,
-    title: "WhatsApp",
-    text: "Your number stays yours, and your phone remains in charge of the connection.",
+    icon: SlidersHorizontal,
+    title: "You set the boundaries",
+    text: "Choose what relay may answer, what it must verify and what always needs your approval. The rules are yours, chat by chat or across the whole inbox.",
+  },
+  {
+    icon: UserRound,
+    title: "A person stays in charge",
+    text: "Relay can handle the routine work, but it does not have to make the difficult call. Complaints, refunds, discounts and uncertain replies can come back to you.",
+  },
+  {
+    icon: FileCheck2,
+    title: "Your messages remain understandable",
+    text: "Every suggested reply is shown before you use it. You can edit it, discard it or take over the conversation yourself.",
   },
 ];
 
@@ -96,150 +57,77 @@ function SecurityPage() {
 
       <main className="flex-1">
         <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
-            <p className="text-sm font-medium text-primary">Security</p>
-            <h1 className="mt-4 max-w-3xl text-[2.1rem] font-medium leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
-              Your chats are yours. The design starts there.
+          <div className="mx-auto w-full max-w-6xl px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Security</p>
+            <h1 className="mt-5 max-w-3xl text-[2.45rem] font-medium leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3.45rem]">
+              A private inbox, with you in control.
             </h1>
-            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
-              relay has to hold something valuable: a live connection to your WhatsApp. These are
-              the choices we made about where it lives, who can use it and what happens when
-              something goes wrong.
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
+              relay helps you reply faster without handing your customer relationships to a black
+              box. You decide who can see the inbox, what can be sent and when a conversation needs a
+              person.
             </p>
           </div>
         </section>
 
-        <div className="mx-auto grid w-full max-w-6xl gap-0 px-5 py-16 sm:px-8 lg:py-20">
-          <Section id="flow" n="01" label="The picture" title="How a message travels">
-            <p>
-              A message moves from your customer to your connected WhatsApp inbox, where relay
-              applies the rules you set before it suggests or sends anything. Your account, your
-              conversations and your connection are kept separate from other customers.
-            </p>
-            <div className="not-prose grid gap-3 sm:grid-cols-4">
-              {FLOW.map((f, i) => (
-                <div
-                  key={f.title}
-                  className="relative rounded-2xl border border-border bg-card p-4"
-                >
-                  <span className="font-sans text-[11px] tabular-nums text-muted-foreground">
-                    0{i + 1}
-                  </span>
-                  <f.icon className="mt-3 size-5 text-primary" />
-                  <p className="mt-3 text-[14px] font-medium text-foreground">{f.title}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{f.text}</p>
-                </div>
-              ))}
+        <section className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {PROMISES.map((promise) => {
+              const Icon = promise.icon;
+              return (
+                <article key={promise.title} className="rounded-2xl border border-border bg-card p-6 sm:p-7">
+                  <Icon className="size-5 text-primary" />
+                  <h2 className="mt-6 text-[1.35rem] font-medium leading-snug tracking-[-0.02em] text-foreground">
+                    {promise.title}
+                  </h2>
+                  <p className="mt-3 text-[15.5px] leading-relaxed text-muted-foreground">{promise.text}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="border-y border-border bg-secondary/60">
+          <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">The important part</p>
+              <h2 className="mt-4 max-w-md text-[1.9rem] font-medium leading-tight tracking-[-0.025em] text-foreground sm:text-[2.35rem]">
+                Good automation knows when to stop.
+              </h2>
             </div>
-          </Section>
-
-          <Section
-            id="login"
-            n="02"
-            label="Your WhatsApp login"
-            title="It never appears in your inbox"
-          >
-            <p>
-              The connection that lets relay read and send your messages is the most sensitive part
-              of the service, so we treat it differently from ordinary inbox data.
-            </p>
-            <ul className="grid gap-3">
-              {[
-                "It is protected separately for each account and is never displayed in your browser.",
-                "It is kept only where it is needed to maintain the connection. It is not included in your inbox, downloads or activity logs.",
-                "Disconnecting removes it, and relay can no longer use that connection afterwards.",
-                "Sending is limited to 20 messages a minute per number. There is no bulk sending.",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <KeyRound className="mt-[0.3em] size-4 shrink-0 text-primary" />
-                  <span className="text-[15.5px] text-foreground">{t}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section
-            id="signed"
-            n="03"
-            label="Access"
-            title="Access expires instead of lingering"
-          >
-            <p>
-              When you sign in, relay gives that session limited access for a short period. It is
-              tied to your account and your own WhatsApp connection, rather than being a permanent
-              pass to everyone’s conversations.
-            </p>
-            <p>
-              Old links and expired sessions stop working. Actions such as drafts and follow-ups are
-              checked again before they are used, so an old request cannot quietly send a message.
-            </p>
-          </Section>
-
-          <Section id="data" n="04" label="Your data" title="Your conversations stay yours">
-            <p>
-              Your chats, messages and settings are separated by account. A signed-in person can only
-              see the conversations belonging to that account, and teammates only see what their
-              access allows.
-            </p>
-            <p>
-              relay also takes care when a connection reconnects or catches up, so the same message
-              is not quietly added twice.
-            </p>
-          </Section>
-
-          <Section id="media" n="05" label="Media" title="Limits that stop bad things arriving">
-            <p>
-              Media sent from the inbox is validated by type and capped at 6 MB, with an 8 MB guard
-              on the request itself. Images, voice notes and documents are stored as you send them.
-              Small incoming media is shown as a preview; larger items stay as a message label, so
-              the inbox never loads a file it cannot handle.
-            </p>
-          </Section>
-
-          <Section id="honest" n="06" label="The limits" title="What we can't promise">
-            <p>
-              We would rather be straight with you than pretend. These are the real limits of the
-              design.
-            </p>
-            <ul className="grid gap-3">
-              {[
-                "relay connects to WhatsApp through its standard connected-device experience. WhatsApp can sign relay out, and you are responsible for following WhatsApp’s own terms.",
-                "Anyone who has your relay password can read your inbox. Use a strong, unique password, or Google sign-in, and tell us immediately if you suspect a problem.",
-                "The AI agent writes messages that can be wrong. It is limited by your permissions, but you remain responsible for what is sent from your number.",
-                "No system is unbreakable. If we become aware of a breach affecting your data, we will tell you and the authorities without undue delay, as the law requires.",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <span className="mt-[0.65em] h-px w-3 shrink-0 bg-primary" />
-                  <span className="text-[15.5px] text-foreground">{t}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section id="report" n="07" label="Reporting" title="Found a problem?">
-            <p>
-              If you think you have found a security issue, email{" "}
-              <a
-                href={`mailto:${SITE.legalEmail}`}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {SITE.legalEmail}
-              </a>{" "}
-              with enough detail to reproduce it. We read every report, we will not take legal
-              action against good-faith researchers, and we aim to reply within three working days.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button asChild className="h-11 rounded-full px-6">
-                <Link to="/privacy">
-                  Privacy policy <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" className="h-11 rounded-full px-6">
-                <Link to="/terms">Terms of service</Link>
-              </Button>
+            <div className="grid gap-5 text-[16px] leading-[1.75] text-muted-foreground">
+              <p>
+                Relay is designed to keep ordinary conversations moving and make unusual ones visible.
+                If a customer is upset, the answer is unclear or the action is sensitive, you can
+                require a human reply.
+              </p>
+              <p>
+                No automated reply is a guarantee of truth. Keep your business details current, set
+                sensible permissions and review anything that could affect a customer’s money or trust.
+              </p>
+              <ul className="grid gap-3 text-[15.5px] text-foreground">
+                {["You can disconnect your WhatsApp at any time.", "You can change permissions whenever your business changes.", "You can delete conversations and close your account.", "You can report a concern directly to our team."].map((item) => (
+                  <li key={item} className="flex gap-3"><ShieldCheck className="mt-[0.25em] size-4 shrink-0 text-primary" />{item}</li>
+                ))}
+              </ul>
             </div>
-          </Section>
-        </div>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+          <div className="card-soft flex flex-col items-start gap-6 p-7 sm:p-9 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-[1.45rem] font-medium tracking-[-0.02em] text-foreground">Want the practical version?</h2>
+              <p className="mt-2 text-[15px] text-muted-foreground">See what you set up, what relay handles and where you stay in charge.</p>
+            </div>
+            <Button asChild className="h-11 shrink-0 rounded-full px-6">
+              <Link to="/how-it-works">How it works <ArrowRight className="size-4" /></Link>
+            </Button>
+          </div>
+          <p className="mt-8 text-sm text-muted-foreground">
+            Found a concern? Contact <a href={`mailto:${SITE.legalEmail}`} className="font-medium text-primary underline-offset-4 hover:underline">{SITE.legalEmail}</a>.
+          </p>
+        </section>
       </main>
 
       <SiteFooter />
