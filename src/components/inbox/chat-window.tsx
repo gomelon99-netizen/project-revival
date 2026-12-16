@@ -207,9 +207,9 @@ export function ChatWindow({
       </header>
 
       {aiHandling && (
-        <div className="flex items-center gap-3 border-b border-border bg-accent/60 px-4 py-2 text-sm text-foreground">
+        <div className="flex items-center gap-2 border-b border-border bg-accent/60 px-2.5 py-1.5 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2">
           <StateChip state="ai" />
-          <p className="min-w-0 flex-1 truncate">The AI is handling this conversation.</p>
+          <p className="hidden min-w-0 flex-1 truncate sm:block">The AI is handling this conversation.</p>
           <Button
             size="sm"
             variant="link"
@@ -222,16 +222,16 @@ export function ChatWindow({
       )}
 
       {waiting && (
-        <div className="rise flex flex-wrap items-center gap-3 border-b border-border bg-warning/15 px-4 py-2.5 text-sm text-foreground">
+        <div className="rise flex flex-wrap items-center gap-2 border-b border-border bg-warning/15 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
           <StateChip state="waiting" />
-          <p className="min-w-0 flex-1 text-sm leading-snug">
+          <p className="hidden min-w-0 flex-1 text-sm leading-snug sm:block">
             The AI has stepped back. A person needs to pick this chat up.
           </p>
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => void changeHandling("default")}>
+          <div className="ml-auto flex gap-1.5 sm:gap-2">
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("default")}>
               Let the AI continue
             </Button>
-            <Button size="sm" onClick={() => void changeHandling("resolved")}>
+            <Button size="sm" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("resolved")}>
               <Check /> Resolved
             </Button>
           </div>
@@ -239,20 +239,21 @@ export function ChatWindow({
       )}
 
       {followUpPending && (
-        <div className="rise flex flex-wrap items-center gap-3 border-b border-border bg-primary/10 px-4 py-2.5 text-sm text-foreground">
+        <div className="rise flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
           <StateChip state="follow_up" />
-          <p className="min-w-0 flex-1 text-sm leading-snug">
+          <p className="hidden min-w-0 flex-1 text-sm leading-snug sm:block">
             The AI promised to check something and follow up with this customer.
           </p>
-          <div className="flex gap-2">
+          <div className="ml-auto flex gap-1.5 sm:gap-2">
             <Button
               size="sm"
               variant="outline"
+              className="h-7 px-2 text-xs sm:h-8 sm:px-3"
               onClick={() => toast.success("The AI will follow up on schedule.")}
             >
               Let AI follow up
             </Button>
-            <Button size="sm" onClick={() => void changeHandling("human")}>
+            <Button size="sm" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("human")}>
               Take over
             </Button>
           </div>

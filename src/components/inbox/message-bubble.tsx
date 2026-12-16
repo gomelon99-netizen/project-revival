@@ -57,7 +57,7 @@ export function Bubble({
     <div className={cn("flex", outgoing ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-soft sm:max-w-[70%]",
+          "max-w-[90%] rounded-2xl px-3 py-1.5 text-[13px] shadow-soft sm:max-w-[70%] sm:px-3.5 sm:py-2 sm:text-sm",
           outgoing
             ? "rounded-br-md bg-bubble-out text-foreground"
             : "rounded-bl-md bg-bubble-in text-foreground",
