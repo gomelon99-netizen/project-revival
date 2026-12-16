@@ -33,12 +33,11 @@ export function StateChip({ state, className }: { state: ChatState; className?: 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
+        "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
         STATE_STYLES[state].chip,
         className,
       )}
     >
-      <span className={cn("size-1.5 rounded-full", STATE_STYLES[state].dot)} aria-hidden />
       {CHAT_STATE_LABEL[state]}
     </span>
   );
