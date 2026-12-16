@@ -228,6 +228,19 @@ function BusinessPage() {
                     rows={7}
                     className="resize-y text-sm"
                   />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setKnowledge("business", websiteText);
+                      toast.success(
+                        "Website text added to your business overview. Review it, then save.",
+                      );
+                    }}
+                  >
+                    Use in business overview
+                  </Button>
                   <p className="text-xs text-muted-foreground">
                     Copy the accurate parts into the relevant business fields below. This review box
                     is not used by the AI until you save the information into a field.
