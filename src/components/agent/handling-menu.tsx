@@ -52,12 +52,16 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
   const settings = useQuery(agentSettingsQuery());
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [editingInstructions, setEditingInstructions] = useState(false);
   const [instructions, setInstructions] = useState(conversation.ai_instructions ?? "");
   const setHandling = useHandlingSetter();
   const setInstructionsFn = useInstructionsSetter();
 
   useEffect(() => {
-    if (!open) setInstructions(conversation.ai_instructions ?? "");
+    if (!open) {
+      setInstructions(conversation.ai_instructions ?? "");
+      setEditingInstructions(false);
+    }
   }, [open, conversation.ai_instructions]);
 
   const mode = settings.data?.mode ?? "hybrid";
@@ -159,12 +163,12 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
             <label htmlFor="chat-instructions" className="text-xs font-medium text-foreground">
               Instructions for this chat
             </label>
-            <Textarea
-              id="chat-instructions"
+              <Textarea
+                id="chat-instructions"
               rows={3}
               maxLength={1000}
               value={instructions}
-              disabled={busy}
+                disabled={busy || !editingInstructions}
               placeholder="Leave empty to use your agent's personality, e.g. “This is my wholesaler, keep it short.”"
               onChange={(event) => setInstructions(event.target.value)}
               className="resize-none text-sm"
@@ -176,16 +180,44 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
               >
                 Open AI agent settings
               </Link>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!instructionsDirty || busy}
-                onClick={saveInstructions}
-              >
-                {busy && <Loader2 className="animate-spin" />}
-                Save
-              </Button>
+              {editingInstructions ? (
+                <div className="flex gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      setInstructions(conversation.ai_instructions ?? "");
+                      setEditingInstructions(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!instructionsDirty || busy}
+                    onClick={async () => {
+                      await saveInstructions();
+                      setEditingInstructions(false);
+                    }}
+                  >
+                    {busy && <Loader2 className="animate-spin" />}
+                    Save
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingInstructions(true)}
+                >
+                  Edit
+                </Button>
+              )}
             </div>
           </div>
         )}

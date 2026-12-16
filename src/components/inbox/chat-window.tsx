@@ -205,7 +205,7 @@ export function ChatWindow({
       </header>
 
       {waiting && (
-        <div className="rise flex flex-wrap items-center gap-2 border-b border-border bg-warning/15 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-warning/15 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
           <StateChip state="waiting" />
           <p className="hidden min-w-0 flex-1 text-sm leading-snug sm:block">
             The AI has stepped back. A person needs to pick this chat up.
@@ -222,7 +222,7 @@ export function ChatWindow({
       )}
 
       {followUpPending && (
-        <div className="rise flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-primary/10 px-2.5 py-2 text-sm text-foreground sm:gap-3 sm:px-4 sm:py-2.5">
           <StateChip state="follow_up" />
           <p className="hidden min-w-0 flex-1 text-sm leading-snug sm:block">
             The AI promised to check something and follow up with this customer.
