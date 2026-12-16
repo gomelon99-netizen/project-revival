@@ -422,7 +422,7 @@ export class WhatsAppSession {
     if (!sent || !id) throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again.");
     const mapped = await toIngestMessage(sent, this.ownJid(), this.resolveLid);
     const timestamp = mapped?.timestamp ?? Math.floor(Date.now() / 1000);
-    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: JSON.stringify({ media: { dataUrl: `data:${input.mimeType};base64,${input.data}`, mimeType: input.mimeType, fileName: input.fileName }, caption: input.caption || "" }), timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
+    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: input.caption?.slice(0, 1024) ?? "", media: { dataUrl: `data:${input.mimeType};base64,${input.data}`, mimeType: input.mimeType, ...(input.fileName ? { fileName: input.fileName } : {}) }, timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
     catch (error) { this.deps.log(`recording sent media failed: ${errorText(error)}`); }
     this.deps.emit("messages", { jids: [jid] });
     return { id, timestamp };
