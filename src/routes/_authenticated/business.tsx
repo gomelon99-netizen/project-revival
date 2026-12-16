@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Globe, Loader2, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowLeft, Globe, Info, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,6 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
 import type { AgentSettings, BusinessContact, BusinessFaqEntry, BusinessLocation, BusinessOpeningHour, BusinessProduct, BusinessProductVariant, BusinessService } from "@/lib/agent/types";
@@ -146,6 +153,7 @@ function BusinessPage() {
   const [saving, setSaving] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [learnMoreOpen, setLearnMoreOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<(typeof BUSINESS_TABS)[number]["id"]>("profile");
 
   useEffect(() => {
@@ -247,15 +255,65 @@ function BusinessPage() {
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Business profile
           </p>
-          <h1 className="mt-2 text-2xl text-foreground sm:text-3xl">Business details</h1>
+          <h1 className="mt-2 text-2xl text-foreground sm:text-3xl">Business profile</h1>
           </div>
           <div className="flex shrink-0 gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setLearnMoreOpen(true)}>
+              <Info /> Learn more
+            </Button>
             {editing && <Button type="button" variant="ghost" size="sm" onClick={cancelEditing}><X /> Cancel</Button>}
             <Button type="button" variant={editing ? "outline" : "default"} size="sm" onClick={() => setEditing(true)} disabled={editing}>
               {editing ? "Editing" : "Edit profile"}
             </Button>
           </div>
         </header>
+
+        <Sheet open={learnMoreOpen} onOpenChange={setLearnMoreOpen}>
+          <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+            <SheetHeader className="pr-8 text-left">
+              <SheetTitle>Business profile</SheetTitle>
+              <SheetDescription>
+                Keep the information your agent can use with customers in one place.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-8 space-y-7 text-sm">
+              <section>
+                <h2 className="font-medium text-foreground">How it works</h2>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  This information is used when the agent answers customer conversations. Review it
+                  regularly so prices, availability and policies stay current.
+                </p>
+              </section>
+              <section>
+                <h2 className="font-medium text-foreground">Profile</h2>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  Add your business name, category, description, contacts, locations and opening hours.
+                </p>
+              </section>
+              <section>
+                <h2 className="font-medium text-foreground">Products and services</h2>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  Add products with prices, stock and variants, or services with descriptions and prices.
+                  Pricing, availability and delivery details can be added alongside them.
+                </p>
+              </section>
+              <section>
+                <h2 className="font-medium text-foreground">FAQs and policies</h2>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  Add answers, returns, refunds, cancellations, warranties and other rules the agent
+                  should follow.
+                </p>
+              </section>
+              <section>
+                <h2 className="font-medium text-foreground">Website import</h2>
+                <p className="mt-2 leading-relaxed text-muted-foreground">
+                  Enter a public website address to draft these fields. Nothing is saved until you
+                  review the result and choose Save business details.
+                </p>
+              </section>
+            </div>
+          </SheetContent>
+        </Sheet>
 
         <nav
           className="mt-10 overflow-x-auto border-b border-border"
