@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Building2, LogOut, Menu, MessagesSquare, PanelLeft, Plus, Settings, Sprout, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -113,6 +113,7 @@ function SetupBanner() {
 export function AppShell({ email, children }: { email: string; children: ReactNode }) {
   const whatsapp = useWhatsApp();
   const navigate = useNavigate();
+  const location = useRouterState({ select: (state) => state.location });
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const status = whatsapp.phase === "ready" ? (whatsapp.snapshot?.status ?? null) : null;
@@ -121,6 +122,9 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const canStartConnection =
     whatsapp.phase === "ready" &&
     (status === "not_connected" || status === "disconnected" || status === "auth_expired");
+  const threadOpen =
+    location.pathname === "/inbox" &&
+    Object.prototype.hasOwnProperty.call(location.search, "chat");
 
   const startConnection = async () => {
     await navigate({ to: "/inbox" });
@@ -135,8 +139,8 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
 
   return (
     <div className="flex h-dvh flex-col bg-background md:flex-row">
-      {/* Phone: compact top bar */}
-      <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
+      {/* Phone: keep the conversation header as the top bar when a thread is open. */}
+      {!threadOpen && <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
         <Link to="/inbox" className="flex min-w-0 items-center gap-2">
           <LogoMark className="size-6 shrink-0" />
           <span className="truncate text-xs font-medium text-foreground">Relay</span>
@@ -174,7 +178,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             </div>
           </SheetContent>
         </Sheet>
-      </header>
+      </header>}
 
       {/* Desktop: sidebar */}
       <aside
