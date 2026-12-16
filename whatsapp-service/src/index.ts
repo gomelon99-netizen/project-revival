@@ -149,7 +149,8 @@ app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "12mb"
     });
 });
 
-app.use(express.json({ limit: "32kb" }));
+// Text messages are small, but media is sent as bounded base64 JSON from the dashboard.
+app.use(express.json({ limit: "12mb" }));
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
