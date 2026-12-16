@@ -59,14 +59,14 @@ function Hero() {
     <section data-reveal className="relative overflow-hidden border-b border-border bg-[#f7f8f4]">
       <div className="pointer-events-none absolute left-1/2 top-[-16rem] size-[42rem] -translate-x-1/2 rounded-full bg-accent/70 blur-3xl" aria-hidden="true" />
       <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
-        <p className="rise rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Your WhatsApp, with a proper place to work</p>
-        <h1 className="rise mt-7 max-w-4xl text-[2.8rem] font-medium leading-[0.98] tracking-[-0.05em] text-foreground sm:text-[4.9rem]" style={{ animationDelay: "80ms" }}>The conversations that run your business, finally in one place.</h1>
-        <p className="rise mt-7 max-w-2xl text-[17px] leading-relaxed text-muted-foreground sm:text-[18px]" style={{ animationDelay: "140ms" }}>relay brings your WhatsApp customers, context and next decisions into a calm workspace—so the routine keeps moving and you stay close to what matters.</p>
+        <p className="rise rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">The operating layer for your WhatsApp</p>
+        <h1 className="rise mt-7 max-w-4xl text-[2.8rem] font-medium leading-[0.98] tracking-[-0.05em] text-foreground sm:text-[4.9rem]" style={{ animationDelay: "80ms" }}>Your business already lives in WhatsApp. Run it like a business.</h1>
+        <p className="rise mt-7 max-w-2xl text-[17px] leading-relaxed text-muted-foreground sm:text-[18px]" style={{ animationDelay: "140ms" }}>relay gives your existing number a proper inbox, a memory and a set of rules. Keep selling in the chat your customers already use—without being the only person who can answer it.</p>
         <div className="rise mt-9 flex flex-wrap items-center justify-center gap-4" style={{ animationDelay: "200ms" }}>
-          <Button asChild size="lg" className="h-12 rounded-full px-7"><Link to="/auth">Open your inbox <ArrowRight className="size-4" /></Link></Button>
+          <Button asChild size="lg" className="h-12 rounded-full px-7"><Link to="/auth">Connect WhatsApp <ArrowRight className="size-4" /></Link></Button>
           <Link to="/how-it-works" className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">See how it works</Link>
         </div>
-        <p className="mt-5 text-xs text-muted-foreground">Keep your number. Start in about two minutes.</p>
+        <p className="mt-5 text-xs text-muted-foreground">Keep your number. Link it in about two minutes.</p>
 
         <div className="relative mt-16 w-full max-w-5xl sm:mt-20">
           <div className="absolute -inset-8 rounded-[3rem] bg-accent/50 blur-3xl" aria-hidden="true" />
