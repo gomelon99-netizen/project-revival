@@ -55,8 +55,6 @@ const SECTIONS = [
   { id: "identity", label: "Agent identity" },
   { id: "mode", label: "Operating mode" },
   { id: "personality", label: "Personality" },
-  { id: "hours", label: "Working hours" },
-  { id: "knowledge", label: "Knowledge base" },
   { id: "escalation", label: "Escalation" },
   { id: "assignment", label: "Assignment" },
   { id: "follow-ups", label: "Follow-ups" },
@@ -242,8 +240,8 @@ function AgentPage() {
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
           <h1 className="mt-2 text-3xl sm:text-4xl">Your assistant, on your terms.</h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            One assistant reads every chat. These settings decide how much it does on its own, what
-            it knows, and when a person takes over. You can change any single chat from its header.
+            One assistant reads every chat. These settings decide who it is, how it behaves, and
+            when a person takes over. Your business facts and knowledge live in the Business menu.
           </p>
         </header>
 
