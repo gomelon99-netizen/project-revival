@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Building2, LogOut, Menu, MessagesSquare, PanelLeft, Plus, Settings, Sprout } from "lucide-react";
+import { Building2, LogOut, Menu, MessagesSquare, PanelLeft, Plus, Settings, Sprout, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -43,8 +43,9 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
 
 function SetupBanner() {
   const settings = useQuery(agentSettingsQuery());
+  const [dismissed, setDismissed] = useState(false);
   const data = settings.data;
-  if (!data) return null;
+  if (!data || dismissed) return null;
   const pending = [
     !data.personality.name.trim() ? { label: "Agent identity", to: "/agent" as const } : null,
     !data.knowledge.business.trim() &&
@@ -63,7 +64,7 @@ function SetupBanner() {
   ].filter((item): item is { label: string; to: "/agent" | "/business" } => Boolean(item));
   if (pending.length === 0) return null;
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-primary/20 bg-white px-4 py-2.5 text-sm shadow-sm sm:px-6">
+    <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
       <p className="min-w-0 flex-1 truncate text-foreground">
         Complete your setup so your agent has the right identity and business answers.
       </p>
@@ -93,8 +94,18 @@ function SetupBanner() {
               </DialogClose>
             ))}
           </div>
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-8 shrink-0 rounded-full text-muted-foreground"
+        aria-label="Dismiss setup banner"
+        onClick={() => setDismissed(true)}
+      >
+        <X />
+      </Button>
     </div>
   );
 }
@@ -130,7 +141,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           <LogoMark className="size-6 shrink-0" />
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <StatusDot status={status} />
-            <span className="truncate">{phone ? `+${phone}` : label}</span>
+            <span className="truncate">Relay · {label}</span>
           </span>
         </Link>
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>

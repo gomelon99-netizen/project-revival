@@ -163,7 +163,6 @@ export function ChatWindow({
 
   const data = conversation.data;
   const name = displayName(data);
-  const phone = jidPhone(data.whatsapp_jid);
   const group = isGroupJid(data.whatsapp_jid);
   const mode = settings.data?.mode ?? "hybrid";
   const handling = (data.handling as Handling) ?? "default";
@@ -199,7 +198,7 @@ export function ChatWindow({
           <p className="truncate text-xs text-muted-foreground">
             {waiting && data.assigned_to
               ? `Waiting for ${data.assigned_to}`
-              : (phone ?? (group ? "Group chat" : "WhatsApp contact"))}
+              : (group ? "Group chat" : "Customer conversation")}
           </p>
         </div>
         {!group && <div className="shrink-0"><SummarySheet conversation={data} name={name} /></div>}
