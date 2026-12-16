@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Loader2, SlidersHorizontal } from "lucide-react";
+import { Loader2, MoreVertical, SlidersHorizontal } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -103,20 +103,35 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Who handles this chat"
+          className="inline-flex size-9 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Chat actions"
         >
-          <StateChip state={chatState(handling, mode)} />
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+          <MoreVertical className="size-5 text-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[22rem] space-y-4 p-4">
         <div>
-          <p className="font-display text-base text-foreground">Who handles this chat?</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-display text-base text-foreground">Chat actions</p>
+            <StateChip state={chatState(handling, mode)} />
+          </div>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             A choice here wins over your account-wide mode. It only affects this conversation.
           </p>
         </div>
+
+        {chatState(handling, mode) === "ai" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            disabled={busy}
+            onClick={() => void choose("human")}
+          >
+            Loop me in
+          </Button>
+        )}
 
         <div className="space-y-0.5" role="radiogroup" aria-label="Handling">
           {HANDLINGS.map((item) => {
