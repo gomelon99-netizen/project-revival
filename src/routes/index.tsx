@@ -59,7 +59,7 @@ const LEAD = "text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]";
 
 function Hero() {
   return (
-    <section className="border-b border-border">
+    <section data-reveal className="border-b border-border">
       <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-[1fr_0.96fr] lg:gap-20 lg:pb-28">
         <div className="rise lg:pl-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
@@ -87,7 +87,7 @@ function Hero() {
           <p className="mt-5 text-sm text-muted-foreground">Keep your number. Link it in about two minutes.</p>
         </div>
 
-        <div className="rise relative mx-auto w-full max-w-[31rem] lg:mt-4" style={{ animationDelay: "120ms" }}>
+        <div className="rise float-slow relative mx-auto w-full max-w-[31rem] lg:mt-4" style={{ animationDelay: "120ms" }}>
           <div className="absolute -inset-5 rounded-[2rem] bg-accent/45 blur-2xl" aria-hidden="true" />
           <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lift)]">
             <div className="flex items-center gap-3 border-b border-border bg-muted/45 px-4 py-3">
@@ -136,7 +136,7 @@ function Modes() {
   const order: AgentMode[] = ["copilot", "hybrid", "autonomous"];
 
   return (
-    <section id="modes" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+    <section data-reveal id="modes" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
       <div className="max-w-2xl">
         <h2 className={HEADING}>Choose how much relay does.</h2>
         <p className={cn(LEAD, "mt-4")}>
@@ -214,7 +214,7 @@ const INBOX_POINTS = [
 
 function Inbox() {
   return (
-    <section id="inbox" className="border-y border-border bg-secondary/60">
+    <section data-reveal id="inbox" className="border-y border-border bg-secondary/60">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="max-w-2xl">
           <h2 className={HEADING}>Your inbox, on the web.</h2>
@@ -279,7 +279,7 @@ const RULES = [
 
 function Control() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+    <section data-reveal className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
       <div className="max-w-2xl">
         <h2 className={HEADING}>You stay in control.</h2>
         <p className={cn(LEAD, "mt-4")}>
@@ -361,7 +361,7 @@ const SECURITY = [
 
 function Security() {
   return (
-    <section className="border-t border-border bg-secondary/60">
+    <section data-reveal className="border-t border-border bg-secondary/60">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-2xl">
@@ -423,7 +423,7 @@ const FAQ: FaqItem[] = [
 
 function Faq() {
   return (
-    <section id="faq" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+    <section data-reveal id="faq" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <h2 className={HEADING}>Questions</h2>
@@ -445,7 +445,7 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section className="border-t border-border bg-background">
+    <section data-reveal className="border-t border-border bg-background">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
         <div className="card-soft flex flex-col items-start gap-8 p-8 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
@@ -482,6 +482,20 @@ function Index() {
       if (data.session) void navigate({ to: "/inbox", replace: true });
     });
   }, [navigate]);
+
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sections.forEach((section) => section.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("is-visible")),
+      { threshold: 0.12 },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
