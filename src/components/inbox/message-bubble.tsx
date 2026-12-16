@@ -98,7 +98,11 @@ export function MessageBubble({
       sender={sender}
       footer={
         <>
-          {byAi && <span className="mr-0.5 font-medium text-primary/80">AI</span>}
+          {byAi && (
+            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+              AI sent
+            </span>
+          )}
           <time dateTime={message.sent_at}>{clockTime(message.sent_at)}</time>
           {outgoing && <DeliveryTicks status={message.delivery_status} />}
         </>

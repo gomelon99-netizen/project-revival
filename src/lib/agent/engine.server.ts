@@ -138,6 +138,9 @@ async function updateReply(
     action?: string | null;
     sentiment?: Sentiment | null;
     whatsapp_message_id?: string | null;
+    follow_up_required?: boolean;
+    follow_up_at?: string | null;
+    owner_nudge?: string | null;
   },
 ): Promise<void> {
   const { error } = await supabaseAdmin
@@ -359,8 +362,20 @@ async function handleMessage(
       status: "sent",
       reply_text: text,
       whatsapp_message_id: sent.id || null,
+      follow_up_required: output.followUpRequired,
+      follow_up_at: output.followUpRequired ? iso(new Date(Date.now() + HOUR_MS)) : null,
+      owner_nudge: output.followUpRequired
+        ? "The AI told the customer it would check this and follow up. Take over if you want to handle it yourself."
+        : null,
       ...base,
     });
+    if (output.followUpRequired) {
+      const { error: followUpError } = await supabaseAdmin
+        .from("conversations")
+        .update({ handling: "follow_up_pending", resolved_at: null })
+        .eq("id", conversation.id);
+      if (followUpError) console.error(`follow-up state update failed: ${followUpError.message}`);
+    }
     return { kind: "sent" };
   } catch (error) {
     await updateReply(replyId, { status: "failed", detail: errorText(error).slice(0, 300) });
@@ -498,6 +513,82 @@ interface SweepConversation {
 export async function runFollowUpSweep(
   now = new Date(),
 ): Promise<{ flagged: number; followedUp: number }> {
+  let followedUp = 0;
+  const due = await supabaseAdmin
+    .from("ai_replies")
+    .select("id, user_id, conversation_id, mode, follow_up_at")
+    .eq("kind", "reply")
+    .eq("status", "sent")
+    .eq("follow_up_required", true)
+    .lte("follow_up_at", iso(now))
+    .limit(FOLLOW_UP_PER_RUN);
+  if (due.error) throw new Error(due.error.message);
+  for (const item of due.data ?? []) {
+    const conversation = await supabaseAdmin
+      .from("conversations")
+      .select("id, user_id, whatsapp_jid, contact_name, handling, ai_instructions")
+      .eq("id", item.conversation_id)
+      .eq("handling", "follow_up_pending")
+      .maybeSingle();
+    if (conversation.error) throw new Error(conversation.error.message);
+    if (!conversation.data || isGroupJid(conversation.data.whatsapp_jid)) continue;
+    const settings = await loadSettings(item.user_id);
+    const transcript = await loadTranscript(item.conversation_id);
+    const written = await writeReply({
+      system: buildAgentSystemPrompt(settings),
+      prompt: buildFollowUpPrompt({
+        contactName: conversation.data.contact_name ?? "unknown",
+        transcript: buildTranscript(transcript),
+        settings,
+        instructions:
+          conversation.data.ai_instructions ??
+          "Please complete the check you promised and report back clearly.",
+      }),
+    });
+    const text = written.text ? cleanReply(written.text, 400) : null;
+    if (!text) continue;
+    const log = await supabaseAdmin
+      .from("ai_replies")
+      .insert({
+        user_id: item.user_id,
+        conversation_id: item.conversation_id,
+        kind: "follow_up",
+        status: "pending",
+        mode: item.mode,
+        reply_text: text,
+      })
+      .select("id")
+      .single();
+    if (log.error) continue;
+    const sent = await sendThroughLinkService({
+      userId: item.user_id,
+      jid: conversation.data.whatsapp_jid,
+      text,
+    });
+    await updateReply(
+      log.data.id,
+      sent.ok
+        ? { status: "sent", whatsapp_message_id: sent.id || null }
+        : { status: "failed", detail: sent.error.slice(0, 300) },
+    );
+    if (sent.ok) {
+      followedUp += 1;
+      await supabaseAdmin
+        .from("ai_replies")
+        .update({
+          follow_up_required: false,
+          follow_up_at: null,
+          owner_nudge: null,
+          updated_at: iso(now),
+        })
+        .eq("id", item.id);
+      await supabaseAdmin
+        .from("conversations")
+        .update({ handling: "default" })
+        .eq("id", item.conversation_id)
+        .eq("handling", "follow_up_pending");
+    }
+  }
   const { data: rows, error } = await supabaseAdmin
     .from("ai_agent_settings")
     .select("*")
@@ -505,7 +596,6 @@ export async function runFollowUpSweep(
     .limit(500);
   if (error) throw new Error(error.message);
   let flagged = 0;
-  let followedUp = 0;
 
   for (const row of (rows ?? []) as (AgentSettingsRow & { user_id: string })[]) {
     const settings = parseSettingsRow(row);

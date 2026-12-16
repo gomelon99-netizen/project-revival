@@ -60,7 +60,7 @@ export function aiSentIdsQuery(conversationId: string) {
   });
 }
 
-export type ChatState = "ai" | "assisted" | "you" | "waiting" | "done";
+export type ChatState = "ai" | "assisted" | "you" | "waiting" | "follow_up" | "done";
 
 export function chatState(handling: string, mode: AgentMode): ChatState {
   switch (handling as Handling) {
@@ -72,6 +72,8 @@ export function chatState(handling: string, mode: AgentMode): ChatState {
       return "you";
     case "waiting_human":
       return "waiting";
+    case "follow_up_pending":
+      return "follow_up";
     case "resolved":
       return "done";
     default:
@@ -84,6 +86,7 @@ export const CHAT_STATE_LABEL: Record<ChatState, string> = {
   assisted: "AI suggests",
   you: "You handle",
   waiting: "Waiting for you",
+  follow_up: "AI follow-up pending",
   done: "Resolved",
 };
 
@@ -99,6 +102,7 @@ export function matchesFilter(
   if (filter === "needs_you") {
     return (
       state === "waiting" ||
+      state === "follow_up" ||
       state === "assisted" ||
       (state === "ai" && conversation.sentiment === "negative")
     );

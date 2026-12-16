@@ -169,6 +169,7 @@ export function ChatWindow({
   const handling = (data.handling as Handling) ?? "default";
   const state = chatState(handling, mode);
   const waiting = state === "waiting";
+  const followUpPending = state === "follow_up";
   const cards = openReplies.data ?? [];
 
   return (
@@ -216,6 +217,27 @@ export function ChatWindow({
             </Button>
             <Button size="sm" onClick={() => void changeHandling("resolved")}>
               <Check /> Resolved
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {followUpPending && (
+        <div className="rise flex flex-wrap items-center gap-3 border-b border-border bg-primary/10 px-4 py-2.5 text-sm text-foreground">
+          <StateChip state="follow_up" />
+          <p className="min-w-0 flex-1 text-sm leading-snug">
+            The AI promised to check something and follow up with this customer.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => toast.success("The AI will follow up on schedule.")}
+            >
+              Let AI follow up
+            </Button>
+            <Button size="sm" onClick={() => void changeHandling("human")}>
+              Take over
             </Button>
           </div>
         </div>

@@ -58,6 +58,7 @@ export const HANDLINGS = [
   "ai_assisted",
   "human",
   "waiting_human",
+  "follow_up_pending",
   "resolved",
 ] as const;
 export type Handling = (typeof HANDLINGS)[number];
@@ -99,6 +100,12 @@ export const HANDLING_INFO: Record<Handling, HandlingInfo> = {
     label: "Waiting for human",
     short: "Waiting",
     description: "The AI has stepped back and a person needs to pick this up.",
+  },
+  follow_up_pending: {
+    key: "follow_up_pending",
+    label: "AI follow-up pending",
+    short: "Follow-up",
+    description: "The AI promised to check something and will follow up unless you take over.",
   },
   resolved: {
     key: "resolved",

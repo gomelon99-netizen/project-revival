@@ -25,6 +25,7 @@ export const STATE_STYLES: Record<ChatState, { dot: string; chip: string }> = {
   assisted: { dot: "bg-clay", chip: "bg-clay/15 text-foreground" },
   you: { dot: "bg-muted-foreground/50", chip: "bg-muted text-muted-foreground" },
   waiting: { dot: "bg-warning", chip: "bg-warning/20 text-foreground" },
+  follow_up: { dot: "bg-primary", chip: "bg-primary/15 text-foreground" },
   done: { dot: "bg-muted-foreground/30", chip: "bg-muted text-muted-foreground" },
 };
 
