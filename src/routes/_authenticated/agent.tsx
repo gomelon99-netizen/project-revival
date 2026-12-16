@@ -251,7 +251,7 @@ function AgentPage() {
   return (
     <div className="paper flex-1 overflow-y-auto">
       <div className="mx-auto max-w-6xl px-4 pb-40 pt-7 sm:px-8 sm:pt-10">
-        <header className="rise flex items-start justify-between gap-5 border-b border-border pb-7">
+        <header className="rise flex flex-col items-start justify-between gap-4 border-b border-border pb-7 sm:flex-row sm:gap-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
               <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10"><Bot className="size-4" /></span>

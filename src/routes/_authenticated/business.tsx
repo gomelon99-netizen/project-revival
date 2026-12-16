@@ -250,7 +250,7 @@ function BusinessPage() {
           <span>/</span>
           <span>Business</span>
         </div>
-        <header className="mt-8 flex max-w-3xl items-start justify-between gap-6">
+        <header className="mt-8 flex max-w-3xl flex-col items-start justify-between gap-4 sm:flex-row sm:gap-6">
           <div className="min-w-0">
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Business profile
