@@ -133,41 +133,25 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
           </Button>
         )}
 
-        <div className="space-y-0.5" role="radiogroup" aria-label="Handling">
-          {HANDLINGS.map((item) => {
-            const info = HANDLING_INFO[item];
-            const disabled = group && GROUP_BLOCKED.includes(item);
-            const active = handling === item;
-            return (
-              <button
-                key={item}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                disabled={busy || disabled}
-                onClick={() => void choose(item)}
-                className={cn(
-                  "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45",
-                  active && "bg-accent hover:bg-accent",
-                )}
-              >
-                <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border border-border">
-                  {active && <span className="size-2 rounded-full bg-primary" />}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-foreground">
-                    {item === "default" ? `Follow my mode (${modeLabel})` : info.label}
-                  </span>
-                  <span className="block text-xs leading-snug text-muted-foreground">
-                    {disabled ? "Group chats are never answered by the AI." : info.description}
-                  </span>
-                </span>
-                {busy && active && (
-                  <Loader2 className="ml-auto mt-0.5 size-3.5 animate-spin text-muted-foreground" />
-                )}
-              </button>
-            );
-          })}
+        <div className="space-y-1.5">
+          <label htmlFor="chat-handling" className="text-xs font-medium text-foreground">
+            Who handles this chat?
+          </label>
+          <select
+            id="chat-handling"
+            value={handling}
+            disabled={busy}
+            onChange={(event) => void choose(event.target.value as Handling)}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <option value="default">Follow my mode ({modeLabel})</option>
+            {HANDLINGS.filter((item) => !(group && GROUP_BLOCKED.includes(item))).map((item) => (
+              <option key={item} value={item}>
+                {HANDLING_INFO[item].label}
+              </option>
+            ))}
+          </select>
+          {group && <p className="text-xs text-muted-foreground">AI handling is unavailable for group chats.</p>}
         </div>
 
         {!group && (
