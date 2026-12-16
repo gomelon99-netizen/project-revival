@@ -247,14 +247,7 @@ function BusinessPage() {
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Business profile
           </p>
-          <h1 className="mt-2 text-2xl text-foreground sm:text-3xl">
-            Give your agent the real details.
-          </h1>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            This is the source of truth your AI uses in customer conversations. Add the facts once,
-            and keep them current. Relay will never invent a price, stock level or policy that is
-            not here.
-          </p>
+          <h1 className="mt-2 text-2xl text-foreground sm:text-3xl">Business details</h1>
           </div>
           <div className="flex shrink-0 gap-2">
             {editing && <Button type="button" variant="ghost" size="sm" onClick={cancelEditing}><X /> Cancel</Button>}
@@ -288,11 +281,6 @@ function BusinessPage() {
               <Globe className="mt-1 size-5 text-primary" />
               <div className="min-w-0 flex-1">
                 <Label htmlFor="business-website">Website</Label>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Relay will fetch the public site, refine it with your configured AI provider, and
-                  pre-fill every matching business field. Nothing is saved until you review and
-                  confirm.
-                </p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Input
                     id="business-website"
@@ -311,10 +299,6 @@ function BusinessPage() {
                     {fetching && <Loader2 className="animate-spin" />} Build profile with AI
                   </Button>
                 </div>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  After building, check Profile, Products & services, and FAQs & policies. The
-                  generated details remain unsaved until you click Save business details.
-                </p>
               </div>
             </div>
           </section>

@@ -68,18 +68,31 @@ export const fetchBusinessWebsite = createServerFn({ method: "POST" })
     }
   });
 
+const profileText = (max: number) =>
+  z.preprocess(
+    (value) =>
+      value == null
+        ? ""
+        : Array.isArray(value)
+          ? value.join("\n")
+          : typeof value === "string"
+            ? value
+            : String(value),
+    z.string().max(max).default(""),
+  );
+
 const businessProfileSchema = z.object({
-  business: z.string().max(20000).default(""),
-  contact: z.string().max(4000).default(""),
-  location: z.string().max(2000).default(""),
-  hours: z.string().max(4000).default(""),
-  products: z.string().max(20000).default(""),
-  services: z.string().max(20000).default(""),
-  pricing: z.string().max(20000).default(""),
-  availability: z.string().max(20000).default(""),
-  delivery: z.string().max(20000).default(""),
-  faq: z.string().max(20000).default(""),
-  policies: z.string().max(20000).default(""),
+  business: profileText(20000),
+  contact: profileText(4000),
+  location: profileText(2000),
+  hours: profileText(4000),
+  products: profileText(20000),
+  services: profileText(20000),
+  pricing: profileText(20000),
+  availability: profileText(20000),
+  delivery: profileText(20000),
+  faq: profileText(20000),
+  policies: profileText(20000),
 });
 
 /** Fetches a website and uses OpenRouter to turn it into editable business fields. */
@@ -114,13 +127,16 @@ export const buildBusinessProfile = createServerFn({ method: "POST" })
             "You are a careful business information editor. Extract only facts explicitly present in the supplied website text. Never invent missing prices, availability, contacts, policies or services. Return one JSON object with exactly these string fields: business, contact, location, hours, products, services, pricing, availability, delivery, faq, policies. Make each field useful and concise; use an empty string when the website does not provide that information. For faq, write clear question-and-answer pairs. For products and services, preserve names, prices and details exactly.",
           prompt: `Build an editable business profile from this public website text.\n\nWebsite: ${data.url}\n\nRAW WEBSITE TEXT:\n${raw}`,
         });
+        if (!written.text) {
+          return { ok: false, error: written.error ?? "The profile could not be built." };
+        }
         const parsed = written.text ? extractJson(written.text) : null;
         const profile = businessProfileSchema.safeParse(parsed);
         if (!profile.success)
           return {
             ok: false,
             error:
-              "The website was read, but its details could not be structured. Please try again or enter them manually.",
+              "The website was read, but the profile response was incomplete. Try again or enter the details manually.",
           };
         return { ok: true, profile: profile.data };
       } catch {
