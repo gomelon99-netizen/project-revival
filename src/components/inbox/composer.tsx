@@ -61,6 +61,7 @@ export function Composer({
 }) {
   const [text, setText] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [drafting, setDrafting] = useState(false);
@@ -156,11 +157,11 @@ export function Composer({
       >
         <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "image"); event.currentTarget.value = ""; }} />
         <input id="document-upload" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "document"); event.currentTarget.value = ""; }} />
-        <Popover>
+        <Popover open={attachOpen} onOpenChange={setAttachOpen}>
           <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Attach file" disabled={disabled || recording} className="shrink-0 rounded-full text-muted-foreground"><FileUp /></Button></PopoverTrigger>
           <PopoverContent align="start" side="top" className="w-44 p-1">
-            <button type="button" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={() => fileInput.current?.click()}> <span aria-hidden>▧</span> Image</button>
-            <label htmlFor="document-upload" className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><span aria-hidden>▤</span> Document</label>
+            <button type="button" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={() => { setAttachOpen(false); fileInput.current?.click(); }}> <span aria-hidden>▧</span> Image</button>
+            <label htmlFor="document-upload" onClick={() => setAttachOpen(false)} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><span aria-hidden>▤</span> Document</label>
           </PopoverContent>
         </Popover>
         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
