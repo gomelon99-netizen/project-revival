@@ -6,6 +6,7 @@ import { decidePolicy, ESCALATION_LABELS, type Decision, type EscalationReason }
 import {
   buildAgentSystemPrompt,
   buildAgentUserPrompt,
+  buildImmediateFollowUpPrompt,
   buildFollowUpPrompt,
   buildSummaryPrompt,
   buildTranscript,
@@ -148,6 +149,47 @@ async function updateReply(
     .update({ ...fields, updated_at: iso(new Date()) })
     .eq("id", replyId);
   if (error) console.error(`ai_reply update failed: ${error.message}`);
+}
+
+async function sendImmediateFollowUp(
+  userId: string,
+  conversation: ConversationRow,
+  settings: AgentSettings,
+): Promise<boolean> {
+  const written = await writeReply({
+    system: buildAgentSystemPrompt(settings),
+    prompt: buildImmediateFollowUpPrompt({
+      contactName: conversation.contact_name ?? "unknown",
+      transcript: buildTranscript(await loadTranscript(conversation.id)),
+      settings,
+    }),
+  });
+  const text = written.text ? cleanReply(written.text, 900) : null;
+  if (!text) return false;
+  const log = await supabaseAdmin
+    .from("ai_replies")
+    .insert({
+      user_id: userId,
+      conversation_id: conversation.id,
+      kind: "follow_up",
+      status: "pending",
+      mode: effectiveMode(settings.mode, conversation.handling),
+      reply_text: text,
+    })
+    .select("id")
+    .single();
+  if (log.error) {
+    console.error(`immediate follow-up log failed: ${log.error.message}`);
+    return false;
+  }
+  const sent = await sendThroughLinkService({ userId, jid: conversation.whatsapp_jid, text });
+  await updateReply(
+    log.data.id,
+    sent.ok
+      ? { status: "sent", whatsapp_message_id: sent.id || null }
+      : { status: "failed", detail: sent.error.slice(0, 300) },
+  );
+  return sent.ok;
 }
 
 async function setSentiment(
@@ -363,7 +405,7 @@ async function handleMessage(
       reply_text: text,
       whatsapp_message_id: sent.id || null,
       follow_up_required: output.followUpRequired,
-      follow_up_at: output.followUpRequired ? iso(new Date(Date.now() + HOUR_MS)) : null,
+      follow_up_at: output.followUpRequired ? iso(new Date()) : null,
       owner_nudge: output.followUpRequired
         ? "The AI told the customer it would check this and follow up. Take over if you want to handle it yourself."
         : null,
@@ -375,6 +417,20 @@ async function handleMessage(
         .update({ handling: "follow_up_pending", resolved_at: null })
         .eq("id", conversation.id);
       if (followUpError) console.error(`follow-up state update failed: ${followUpError.message}`);
+      const completed = await sendImmediateFollowUp(userId, conversation, settings);
+      if (completed) {
+        await updateReply(replyId, {
+          status: "sent",
+          follow_up_required: false,
+          follow_up_at: null,
+          owner_nudge: null,
+        });
+        await supabaseAdmin
+          .from("conversations")
+          .update({ handling: "default" })
+          .eq("id", conversation.id)
+          .eq("handling", "follow_up_pending");
+      }
     }
     return { kind: "sent" };
   } catch (error) {

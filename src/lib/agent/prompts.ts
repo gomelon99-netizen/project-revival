@@ -159,6 +159,23 @@ export function buildFollowUpPrompt(input: {
     .join("\n");
 }
 
+export function buildImmediateFollowUpPrompt(input: {
+  contactName: string;
+  transcript: string;
+  settings: AgentSettings;
+}): string {
+  return [
+    `Contact's name: ${input.contactName}`,
+    formatKnowledge(input.settings.knowledge)
+      ? `\nBusiness information:\n${formatKnowledge(input.settings.knowledge)}`
+      : "",
+    `\nConversation so far (oldest first):\n${input.transcript || "(no messages yet)"}`,
+    "\nYou just told the contact you would check this and get back to them. Resolve that promise now using only the verified business information above. Write one short WhatsApp message with the answer. If the information is not available, be honest that a team member must confirm it; do not promise another check or follow-up. Output only the message text.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
 const summarySchema = z.object({
   summary: z.string().min(1),
   sentiment: z.enum(SENTIMENTS as [Sentiment, ...Sentiment[]]),
