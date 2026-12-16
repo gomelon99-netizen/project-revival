@@ -257,6 +257,18 @@ function AuthPage() {
         )}
       </div>
 
+      <p className="mt-6 max-w-sm text-center text-[12.5px] leading-relaxed text-muted-foreground">
+        By continuing you agree to our{" "}
+        <Link to="/terms" className="font-medium text-primary underline-offset-4 hover:underline">
+          Terms of service
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" className="font-medium text-primary underline-offset-4 hover:underline">
+          Privacy policy
+        </Link>
+        .
+      </p>
+
       <Link
         to="/"
         className="mt-7 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground"
