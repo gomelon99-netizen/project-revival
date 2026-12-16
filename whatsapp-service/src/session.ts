@@ -1,4 +1,8 @@
 import { join } from "node:path";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { Boom } from "@hapi/boom";
 import makeWASocket, {
   Browsers,
@@ -21,6 +25,21 @@ import { jidToPhone, normalizePhoneNumber } from "./phone.ts";
 
 // The WhatsApp library logs key material at debug levels, so its logger stays silent.
 const silentLogger = pino({ level: "silent" });
+const runFile = promisify(execFile);
+
+async function convertVoiceNote(data: Buffer, mimeType: string): Promise<{ data: Buffer; mimeType: string }> {
+  if (mimeType.toLowerCase().includes("ogg")) return { data, mimeType: "audio/ogg; codecs=opus" };
+  const folder = await mkdtemp(join(tmpdir(), "relay-voice-"));
+  const input = join(folder, "input.webm");
+  const output = join(folder, "output.ogg");
+  try {
+    await writeFile(input, data);
+    await runFile("ffmpeg", ["-y", "-i", input, "-vn", "-c:a", "libopus", "-b:a", "32k", output], { timeout: 30_000 });
+    return { data: await readFile(output), mimeType: "audio/ogg; codecs=opus" };
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
 
 export interface SessionSnapshot {
   status: ConnectionStatus;
@@ -409,12 +428,23 @@ export class WhatsAppSession {
 
   async sendMedia(jid: string, input: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }): Promise<{ id: string; timestamp: number }> {
     const socket = this.connectedSocket();
-    const buffer = Buffer.from(input.data, "base64");
+    let buffer: Buffer<ArrayBufferLike> = Buffer.from(input.data, "base64");
+    let mimeType = input.mimeType;
+    if (input.type === "audio") {
+      try {
+        const converted = await convertVoiceNote(buffer, mimeType);
+        buffer = converted.data;
+        mimeType = converted.mimeType;
+      } catch (error) {
+        this.deps.log(`voice note conversion failed: ${errorText(error)}`);
+        throw new SessionError("send_failed", "The voice note could not be converted for WhatsApp. Please try again.");
+      }
+    }
     const content = input.type === "image"
-      ? { image: buffer, mimetype: input.mimeType, caption: input.caption?.slice(0, 1024) }
+      ? { image: buffer, mimetype: mimeType, caption: input.caption?.slice(0, 1024) }
       : input.type === "audio"
-        ? { audio: buffer, mimetype: input.mimeType, ptt: true }
-        : { document: buffer, mimetype: input.mimeType, fileName: (input.fileName || "document").slice(0, 180), caption: input.caption?.slice(0, 1024) };
+        ? { audio: buffer, mimetype: mimeType, ptt: true }
+        : { document: buffer, mimetype: mimeType, fileName: (input.fileName || "document").slice(0, 180), caption: input.caption?.slice(0, 1024) };
     let sent: WAMessage | undefined;
     try { sent = await socket.sendMessage(jid, content as any); }
     catch (error) { this.deps.log(`media send failed: ${errorText(error)}`); throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again."); }
@@ -422,7 +452,7 @@ export class WhatsAppSession {
     if (!sent || !id) throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again.");
     const mapped = await toIngestMessage(sent, this.ownJid(), this.resolveLid);
     const timestamp = mapped?.timestamp ?? Math.floor(Date.now() / 1000);
-    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: input.caption?.slice(0, 1024) ?? "", media: { dataUrl: `data:${input.mimeType};base64,${input.data}`, mimeType: input.mimeType, ...(input.fileName ? { fileName: input.fileName } : {}) }, timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
+    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: input.caption?.slice(0, 1024) ?? "", media: { dataUrl: `data:${mimeType};base64,${buffer.toString("base64")}`, mimeType, ...(input.fileName ? { fileName: input.fileName } : {}) }, timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
     catch (error) { this.deps.log(`recording sent media failed: ${errorText(error)}`); }
     this.deps.emit("messages", { jids: [jid] });
     return { id, timestamp };
