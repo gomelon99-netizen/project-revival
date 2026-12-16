@@ -2,12 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   Check,
-  CheckCheck,
   Clock3,
   KeyRound,
   Layers,
-  LockKeyhole,
-  MessageCircle,
   ShieldCheck,
   Sparkles,
   Users,
@@ -59,69 +56,23 @@ const LEAD = "text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]";
 
 function Hero() {
   return (
-    <section data-reveal className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-[1fr_0.96fr] lg:gap-20 lg:pb-28">
-        <div className="rise lg:pl-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            The operating layer for your WhatsApp
-          </p>
-          <h1 className={cn(HEADING, "mt-5 max-w-[32rem] text-[2.45rem] sm:text-[3.45rem]")}>Your business already lives in WhatsApp. Run it like a business.</h1>
-          <p className={cn(LEAD, "mt-6 max-w-[28rem]")}>
-            relay gives your existing number a proper inbox, a memory and a set of rules. Keep
-            selling in the chat your customers already use—without being the only person who can
-            answer it.
-          </p>
-          <div className="mt-9 flex items-center gap-5">
-            <Button asChild size="lg" className="h-11 rounded-full px-6">
-              <Link to="/auth">
-                Connect WhatsApp <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <Link
-              to="/how-it-works"
-              className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
-            >
-              See how it works
-            </Link>
-          </div>
-          <p className="mt-5 text-sm text-muted-foreground">Keep your number. Link it in about two minutes.</p>
+    <section data-reveal className="relative overflow-hidden border-b border-border bg-[#f7f8f4]">
+      <div className="pointer-events-none absolute left-1/2 top-[-16rem] size-[42rem] -translate-x-1/2 rounded-full bg-accent/70 blur-3xl" aria-hidden="true" />
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
+        <p className="rise rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Your WhatsApp, with a proper place to work</p>
+        <h1 className="rise mt-7 max-w-4xl text-[2.8rem] font-medium leading-[0.98] tracking-[-0.05em] text-foreground sm:text-[4.9rem]" style={{ animationDelay: "80ms" }}>The conversations that run your business, finally in one place.</h1>
+        <p className="rise mt-7 max-w-2xl text-[17px] leading-relaxed text-muted-foreground sm:text-[18px]" style={{ animationDelay: "140ms" }}>relay brings your WhatsApp customers, context and next decisions into a calm workspace—so the routine keeps moving and you stay close to what matters.</p>
+        <div className="rise mt-9 flex flex-wrap items-center justify-center gap-4" style={{ animationDelay: "200ms" }}>
+          <Button asChild size="lg" className="h-12 rounded-full px-7"><Link to="/auth">Open your inbox <ArrowRight className="size-4" /></Link></Button>
+          <Link to="/how-it-works" className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">See how it works</Link>
         </div>
+        <p className="mt-5 text-xs text-muted-foreground">Keep your number. Start in about two minutes.</p>
 
-        <div className="rise float-slow relative mx-auto w-full max-w-[31rem] lg:mt-4" style={{ animationDelay: "120ms" }}>
-          <div className="absolute -inset-5 rounded-[2rem] bg-accent/45 blur-2xl" aria-hidden="true" />
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lift)]">
-            <div className="flex items-center gap-3 border-b border-border bg-muted/45 px-4 py-3">
-              <div className="flex gap-1.5" aria-hidden="true">
-                <span className="size-2 rounded-full bg-clay/70" />
-                <span className="size-2 rounded-full bg-warning/70" />
-                <span className="size-2 rounded-full bg-success/70" />
-              </div>
-              <span className="text-[11px] font-medium text-muted-foreground">relay / inbox</span>
-              <span className="ml-auto flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className="size-1.5 rounded-full bg-success" /> 3 handled today</span>
-            </div>
-            <div className="grid md:grid-cols-[0.82fr_1.18fr]">
-              <div className="border-b border-border p-3 md:border-b-0 md:border-r">
-                <div className="mb-3 flex items-center justify-between px-1"><span className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Conversations</span><span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">5</span></div>
-                <div className="grid gap-1.5">
-                  {[["Amina Yusuf", "Delivery Saturday?", "AI"], ["Tomas Reyes", "Refund request", "You"], ["Fatuma Ali", "Walnut sofa stock", "AI"]].map(([name, preview, badge], index) => (
-                    <div key={name} className={cn("rounded-xl px-2.5 py-2.5", index === 0 ? "bg-accent" : "hover:bg-muted")}>
-                      <div className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-secondary text-[9px] font-semibold text-secondary-foreground">{name.split(" ").map((part) => part[0]).join("")}</span><span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium">{name}</span><span className="block truncate text-[10px] text-muted-foreground">{preview}</span></span><span className="rounded bg-background px-1.5 py-0.5 text-[8px] font-semibold text-muted-foreground">{badge}</span></div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="dotted p-3">
-                <div className="flex items-center gap-2 border-b border-border/70 pb-3"><span className="grid size-8 place-items-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">AY</span><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium">Amina Yusuf</span><span className="block text-[9px] text-muted-foreground">Customer · order #1042</span></span><span className="flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[9px] text-muted-foreground"><MessageCircle className="size-3" /> WhatsApp</span></div>
-                <div className="space-y-2.5 py-3">
-                  <div className="ml-auto max-w-[85%] rounded-xl rounded-br-sm bg-bubble-out px-3 py-2 text-[11px] leading-relaxed text-foreground">We do. Same-day if you order before 4pm.</div>
-                  <div className="max-w-[82%] rounded-xl rounded-bl-sm bg-bubble-in px-3 py-2 text-[11px] leading-relaxed text-foreground shadow-sm">Would Saturday delivery work? Also, can I get a discount?</div>
-                  <div className="rounded-xl border border-primary/25 bg-background/90 p-2.5 shadow-sm"><div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary"><Sparkles className="size-3" /> relay suggests</div><p className="mt-1.5 text-[11px] leading-relaxed">Saturday works. Discounts need your approval.</p><div className="mt-2 flex items-center gap-1.5"><span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[10px] font-medium text-primary-foreground">Use reply</span><span className="inline-flex h-6 items-center rounded-full border border-border px-2.5 text-[10px] text-muted-foreground">Edit</span><span className="ml-auto flex items-center gap-1 text-[9px] text-muted-foreground"><LockKeyhole className="size-3" /> approval rule</span></div></div>
-                </div>
-                <div className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-[10px] text-muted-foreground"><span className="flex-1">Message</span><CheckCheck className="size-3.5 text-primary" /></div>
-              </div>
-            </div>
-          </div>
-          <div className="relative mx-auto mt-4 flex max-w-[24rem] items-center justify-center gap-2 text-center text-[11px] text-muted-foreground"><LockKeyhole className="size-3.5 text-primary" /> The assistant follows your rules—not the other way around.</div>
+        <div className="relative mt-16 w-full max-w-5xl sm:mt-20">
+          <div className="absolute -inset-8 rounded-[3rem] bg-accent/50 blur-3xl" aria-hidden="true" />
+          <div className="float-slow relative"><InboxMock /></div>
+          <div className="absolute -bottom-5 -left-3 hidden rounded-full border border-border bg-background px-4 py-2 text-[11px] font-medium text-foreground shadow-[var(--shadow-soft)] sm:flex sm:items-center sm:gap-2"><span className="size-2 rounded-full bg-success" /> 3 conversations handled while you were away</div>
+          <div className="absolute -right-3 top-12 hidden max-w-[10rem] rotate-2 rounded-2xl border border-primary/20 bg-accent p-3 text-left text-[11px] leading-relaxed text-foreground shadow-[var(--shadow-soft)] lg:block"><Sparkles className="size-3.5 text-primary" /><span className="mt-2 block">Routine replies move. Important decisions wait.</span></div>
         </div>
       </div>
     </section>
