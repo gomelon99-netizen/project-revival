@@ -7,9 +7,20 @@ import { toast } from "sonner";
 import { Logo, LogoMark } from "@/components/logo";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { useSignOut } from "@/hooks/use-sign-out";
+import { agentSettingsQuery } from "@/lib/agent/queries";
 import { STATUS_LABELS } from "@/lib/whatsapp-api";
+import { useQuery } from "@tanstack/react-query";
 
 const NAV_LINK =
   "flex items-center gap-3 rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground";
@@ -19,6 +30,64 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
   if (phase === "rejected") return "Link service refused this app";
   if (phase === "unreachable") return "Link service unreachable";
   return label ?? "Checking…";
+}
+
+function SetupBanner() {
+  const settings = useQuery(agentSettingsQuery());
+  const data = settings.data;
+  if (!data) return null;
+  const pending = [
+    !data.personality.name.trim() ? { label: "Agent identity", to: "/agent" as const } : null,
+    !data.knowledge.business.trim() &&
+    !data.knowledge.contact.trim() &&
+    !data.knowledge.location.trim()
+      ? { label: "Business profile", to: "/business" as const }
+      : null,
+    !data.knowledge.products.trim() &&
+    !data.knowledge.services.trim() &&
+    !data.knowledge.pricing.trim()
+      ? { label: "Products and services", to: "/business" as const }
+      : null,
+    !data.knowledge.faq.trim() && !data.knowledge.policies.trim()
+      ? { label: "FAQs and policies", to: "/business" as const }
+      : null,
+  ].filter((item): item is { label: string; to: "/agent" | "/business" } => Boolean(item));
+  if (pending.length === 0) return null;
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-primary/20 bg-white px-4 py-2.5 text-sm shadow-sm sm:px-6">
+      <p className="min-w-0 flex-1 truncate text-foreground">
+        Complete your setup so your agent has the right identity and business answers.
+      </p>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button size="sm" variant="outline" className="shrink-0 bg-white">
+            Finish setup
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Finish your setup</DialogTitle>
+            <DialogDescription>
+              Choose a pending section. Your progress is saved in your account.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="divide-y divide-border border-y border-border">
+            {pending.map((item) => (
+              <DialogClose asChild key={item.label}>
+                <Link
+                  to={item.to}
+                  className="flex w-full items-center justify-between py-3 text-left text-sm hover:text-primary"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-xs text-muted-foreground">Open section →</span>
+                </Link>
+              </DialogClose>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
 export function AppShell({ email, children }: { email: string; children: ReactNode }) {
@@ -184,7 +253,10 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </div>
       </aside>
 
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <SetupBanner />
+        {children}
+      </main>
     </div>
   );
 }

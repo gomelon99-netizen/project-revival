@@ -238,7 +238,7 @@ function AgentPage() {
       <div className="mx-auto max-w-5xl px-4 pb-40 pt-10 sm:px-8">
         <header className="rise max-w-2xl">
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl">Your assistant, on your terms.</h1>
+          <h1 className="mt-2 text-2xl sm:text-3xl">Your assistant, on your terms.</h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             One assistant reads every chat. These settings decide who it is, how it behaves, and
             when a person takes over. Your business facts and knowledge live in the Business menu.

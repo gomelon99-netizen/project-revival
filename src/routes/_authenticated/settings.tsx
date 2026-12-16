@@ -89,7 +89,7 @@ function SettingsPage() {
   return (
     <div className="paper flex-1 overflow-y-auto px-4 py-10 sm:px-8">
       <div className="rise mx-auto max-w-2xl space-y-6">
-        <h1 className="text-3xl text-foreground">Settings</h1>
+        <h1 className="text-2xl text-foreground sm:text-3xl">Settings</h1>
 
         <section className="card-soft p-6">
           <h2 className="text-lg text-foreground">WhatsApp connection</h2>
