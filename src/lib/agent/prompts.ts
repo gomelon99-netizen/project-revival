@@ -93,10 +93,11 @@ export function buildAgentSystemPrompt(settings: AgentSettings): string {
     permissionLines(settings),
     watchWords ? `Flag for a person when the customer mentions: ${watchWords}.` : "",
     "Never say you are an AI, a bot or an assistant. You are a helpful person from the business.",
+    "Set followUpRequired to true only when you tell the customer you will check, verify, confirm, investigate, or get back to them later. Otherwise set it to false.",
     "",
     "Answer with ONE JSON object and nothing else, shaped exactly like this:",
     '{"reply": "the message to send, or empty if nothing should be sent", "sentiment": "positive" | "neutral" | "negative", "intent": one of ' +
-      `${JSON.stringify(ACTION_KEYS)} or null, "escalate": true | false, "escalateReason": "short reason, empty when escalate is false"}`,
+      `${JSON.stringify(ACTION_KEYS)} or null, "escalate": true | false, "escalateReason": "short reason, empty when escalate is false", "followUpRequired": true | false}`,
   ]
     .filter((line) => line !== "")
     .join("\n");
@@ -173,6 +174,7 @@ const agentOutputSchema = z.object({
   intent: z.enum(ACTION_KEYS).nullable().default(null),
   escalate: z.boolean().default(false),
   escalateReason: z.string().max(200).default(""),
+  followUpRequired: z.boolean().default(false),
 });
 
 export interface AgentOutput {
@@ -181,6 +183,7 @@ export interface AgentOutput {
   intent: ActionKey | null;
   escalate: boolean;
   escalateReason: string;
+  followUpRequired: boolean;
 }
 
 /** Reads the model's JSON answer; if it wrote plain text instead, that becomes the reply. */
@@ -191,7 +194,14 @@ export function parseAgentOutput(raw: string): AgentOutput {
     const result = agentOutputSchema.safeParse(parsed);
     if (result.success) return result.data;
   }
-  return { reply: text, sentiment: "neutral", intent: null, escalate: false, escalateReason: "" };
+  return {
+    reply: text,
+    sentiment: "neutral",
+    intent: null,
+    escalate: false,
+    escalateReason: "",
+    followUpRequired: false,
+  };
 }
 
 /** Finds the first complete JSON object in a string, tolerating prose or code fences around it. */

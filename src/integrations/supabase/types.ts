@@ -14,6 +14,8 @@ export type Database = {
           conversation_id: string;
           created_at: string;
           detail: string | null;
+          follow_up_at: string | null;
+          follow_up_required: boolean;
           id: string;
           kind: string;
           message_id: string | null;
@@ -24,6 +26,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
           whatsapp_message_id: string | null;
+          owner_nudge: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -31,6 +34,8 @@ export type Database = {
           conversation_id: string;
           created_at?: string;
           detail?: string | null;
+          follow_up_at?: string | null;
+          follow_up_required?: boolean;
           id?: string;
           kind?: string;
           message_id?: string | null;
@@ -41,12 +46,15 @@ export type Database = {
           updated_at?: string;
           user_id: string;
           whatsapp_message_id?: string | null;
+          owner_nudge?: string | null;
         };
         Update: {
           action?: string | null;
           conversation_id?: string;
           created_at?: string;
           detail?: string | null;
+          follow_up_at?: string | null;
+          follow_up_required?: boolean;
           id?: string;
           kind?: string;
           message_id?: string | null;
@@ -57,6 +65,7 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           whatsapp_message_id?: string | null;
+          owner_nudge?: string | null;
         };
         Relationships: [];
       };
