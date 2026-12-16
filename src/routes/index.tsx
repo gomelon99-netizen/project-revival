@@ -1,8 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock3, KeyRound, Layers, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CheckCheck,
+  Clock3,
+  KeyRound,
+  Layers,
+  LockKeyhole,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { DayDivider, Incoming, Outgoing, PhoneFrame, Typing } from "@/components/marketing/chat";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { InboxMock } from "@/components/marketing/inbox-mock";
 import { ModePhone } from "@/components/marketing/mode-preview";
@@ -47,25 +58,23 @@ const HEADING =
 const LEAD = "text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]";
 
 function Hero() {
-  const delays = [200, 700, 1500, 1800, 2300];
-
   return (
     <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-[1fr_0.9fr] lg:gap-20 lg:pb-28">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-[1fr_0.96fr] lg:gap-20 lg:pb-28">
         <div className="rise lg:pl-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-            WhatsApp for businesses that care about the reply
+            The operating layer for your WhatsApp
           </p>
-          <h1 className={cn(HEADING, "mt-5 max-w-[31rem] text-[2.45rem] sm:text-[3.45rem]")}>Never leave a customer waiting on WhatsApp.</h1>
+          <h1 className={cn(HEADING, "mt-5 max-w-[32rem] text-[2.45rem] sm:text-[3.45rem]")}>Your business already lives in WhatsApp. Run it like a business.</h1>
           <p className={cn(LEAD, "mt-6 max-w-[28rem]")}>
-            relay turns your existing number into a calmer, more capable inbox. Routine questions
-            get answered, every conversation keeps its context, and the decisions that need you come
-            back to you.
+            relay gives your existing number a proper inbox, a memory and a set of rules. Keep
+            selling in the chat your customers already use—without being the only person who can
+            answer it.
           </p>
           <div className="mt-9 flex items-center gap-5">
             <Button asChild size="lg" className="h-11 rounded-full px-6">
               <Link to="/auth">
-                Open your inbox <ArrowRight className="size-4" />
+                Connect WhatsApp <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Link
@@ -75,36 +84,44 @@ function Hero() {
               See how it works
             </Link>
           </div>
-          <p className="mt-5 text-sm text-muted-foreground">
-            Keep your number. Link it in about two minutes.
-          </p>
+          <p className="mt-5 text-sm text-muted-foreground">Keep your number. Link it in about two minutes.</p>
         </div>
 
-        <div className="flex items-center justify-center">
-          <PhoneFrame title="Elena Morris" subtitle="online" initials="EM">
-            <div className="seq flex flex-col gap-1.5">
-              <div style={{ animationDelay: `${delays[0]}ms` }}>
-                <DayDivider>Today</DayDivider>
+        <div className="rise relative mx-auto w-full max-w-[31rem] lg:mt-4" style={{ animationDelay: "120ms" }}>
+          <div className="absolute -inset-5 rounded-[2rem] bg-accent/45 blur-2xl" aria-hidden="true" />
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lift)]">
+            <div className="flex items-center gap-3 border-b border-border bg-muted/45 px-4 py-3">
+              <div className="flex gap-1.5" aria-hidden="true">
+                <span className="size-2 rounded-full bg-clay/70" />
+                <span className="size-2 rounded-full bg-warning/70" />
+                <span className="size-2 rounded-full bg-success/70" />
               </div>
-              <div style={{ animationDelay: `${delays[1]}ms` }}>
-                <Incoming time="08:41">
-                  Hi! Do you still have the 60cm tiles? I need about 40.
-                </Incoming>
+              <span className="text-[11px] font-medium text-muted-foreground">relay / inbox</span>
+              <span className="ml-auto flex items-center gap-1.5 text-[10px] text-muted-foreground"><span className="size-1.5 rounded-full bg-success" /> 3 handled today</span>
+            </div>
+            <div className="grid md:grid-cols-[0.82fr_1.18fr]">
+              <div className="border-b border-border p-3 md:border-b-0 md:border-r">
+                <div className="mb-3 flex items-center justify-between px-1"><span className="text-[10px] font-semibold uppercase tracking-[0.13em] text-muted-foreground">Conversations</span><span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">5</span></div>
+                <div className="grid gap-1.5">
+                  {[["Amina Yusuf", "Delivery Saturday?", "AI"], ["Tomas Reyes", "Refund request", "You"], ["Fatuma Ali", "Walnut sofa stock", "AI"]].map(([name, preview, badge], index) => (
+                    <div key={name} className={cn("rounded-xl px-2.5 py-2.5", index === 0 ? "bg-accent" : "hover:bg-muted")}>
+                      <div className="flex items-center gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-secondary text-[9px] font-semibold text-secondary-foreground">{name.split(" ").map((part) => part[0]).join("")}</span><span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium">{name}</span><span className="block truncate text-[10px] text-muted-foreground">{preview}</span></span><span className="rounded bg-background px-1.5 py-0.5 text-[8px] font-semibold text-muted-foreground">{badge}</span></div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div style={{ animationDelay: `${delays[2]}ms` }} className="pl-1">
-                <Typing label="relay is drafting" />
-              </div>
-              <div style={{ animationDelay: `${delays[3]}ms` }}>
-                <Outgoing time="08:41" tick="read">
-                  Hi Elena, yes, 120 in stock at KSh 950 each. I can reserve 40 for you, collection
-                  today or delivery tomorrow.
-                </Outgoing>
-              </div>
-              <div style={{ animationDelay: `${delays[4]}ms` }}>
-                <Incoming time="08:43">Delivery tomorrow please. Any discount?</Incoming>
+              <div className="dotted p-3">
+                <div className="flex items-center gap-2 border-b border-border/70 pb-3"><span className="grid size-8 place-items-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">AY</span><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium">Amina Yusuf</span><span className="block text-[9px] text-muted-foreground">Customer · order #1042</span></span><span className="flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[9px] text-muted-foreground"><MessageCircle className="size-3" /> WhatsApp</span></div>
+                <div className="space-y-2.5 py-3">
+                  <div className="ml-auto max-w-[85%] rounded-xl rounded-br-sm bg-bubble-out px-3 py-2 text-[11px] leading-relaxed text-foreground">We do. Same-day if you order before 4pm.</div>
+                  <div className="max-w-[82%] rounded-xl rounded-bl-sm bg-bubble-in px-3 py-2 text-[11px] leading-relaxed text-foreground shadow-sm">Would Saturday delivery work? Also, can I get a discount?</div>
+                  <div className="rounded-xl border border-primary/25 bg-background/90 p-2.5 shadow-sm"><div className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary"><Sparkles className="size-3" /> relay suggests</div><p className="mt-1.5 text-[11px] leading-relaxed">Saturday works. Discounts need your approval.</p><div className="mt-2 flex items-center gap-1.5"><span className="inline-flex h-6 items-center rounded-full bg-primary px-2.5 text-[10px] font-medium text-primary-foreground">Use reply</span><span className="inline-flex h-6 items-center rounded-full border border-border px-2.5 text-[10px] text-muted-foreground">Edit</span><span className="ml-auto flex items-center gap-1 text-[9px] text-muted-foreground"><LockKeyhole className="size-3" /> approval rule</span></div></div>
+                </div>
+                <div className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-[10px] text-muted-foreground"><span className="flex-1">Message</span><CheckCheck className="size-3.5 text-primary" /></div>
               </div>
             </div>
-          </PhoneFrame>
+          </div>
+          <div className="relative mx-auto mt-4 flex max-w-[24rem] items-center justify-center gap-2 text-center text-[11px] text-muted-foreground"><LockKeyhole className="size-3.5 text-primary" /> The assistant follows your rules—not the other way around.</div>
         </div>
       </div>
     </section>
