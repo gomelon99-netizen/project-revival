@@ -120,7 +120,7 @@ export function ChatWindow({
     void queryClient.invalidateQueries({ queryKey: ["ai-replies"] });
   };
 
-  const sendMedia = (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string }) => {
+  const sendMedia = (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }) => {
     if (!jid) return;
     whatsapp.sendMedia(jid, media)
       .then(() => Promise.all([

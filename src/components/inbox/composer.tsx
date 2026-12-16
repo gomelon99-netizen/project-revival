@@ -52,7 +52,7 @@ export function Composer({
   disabled: boolean;
   disabledReason: string | null;
   onSend: (text: string) => void;
-  onSendMedia: (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string }) => void;
+  onSendMedia: (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }) => void;
   /** Asks the assistant for a reply; the result lands in the message box, nothing is sent. */
   onDraft: (instructions: string) => Promise<string>;
   /** Text placed into the box from outside (a used suggestion). */
@@ -66,6 +66,8 @@ export function Composer({
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const [mediaDraft, setMediaDraft] = useState<{ type: "image" | "document"; data: string; mimeType: string; fileName?: string } | null>(null);
+  const [mediaCaption, setMediaCaption] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -106,8 +108,15 @@ export function Composer({
   const readFile = (file: File, type: "image" | "document") => {
     if (file.size > 6 * 1024 * 1024) return;
     const reader = new FileReader();
-    reader.onload = () => { const value = String(reader.result ?? ""); const comma = value.indexOf(","); if (comma >= 0) onSendMedia({ type, data: value.slice(comma + 1), mimeType: file.type || "application/octet-stream", fileName: file.name }); };
+    reader.onload = () => { const value = String(reader.result ?? ""); const comma = value.indexOf(","); if (comma >= 0) { setMediaDraft({ type, data: value.slice(comma + 1), mimeType: file.type || "application/octet-stream", fileName: file.name }); setMediaCaption(""); } };
     reader.readAsDataURL(file);
+  };
+
+  const sendMedia = () => {
+    if (!mediaDraft || disabled) return;
+    onSendMedia({ ...mediaDraft, ...(mediaCaption.trim() ? { caption: mediaCaption.trim() } : {}) });
+    setMediaDraft(null);
+    setMediaCaption("");
   };
 
   const toggleRecording = async () => {
@@ -128,6 +137,16 @@ export function Composer({
           {disabledReason}
         </p>
       )}
+      {mediaDraft && (
+        <div className="mx-auto mb-2 flex max-w-3xl items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-soft">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-foreground">{mediaDraft.fileName || (mediaDraft.type === "image" ? "Image" : "Document")}</p>
+            <Textarea aria-label="Media caption" placeholder="Add a caption…" rows={1} maxLength={1024} value={mediaCaption} onChange={(event) => setMediaCaption(event.target.value)} className="mt-1 min-h-8 resize-none border-0 bg-transparent px-0 py-1 text-sm shadow-none focus-visible:ring-0" />
+          </div>
+          <Button type="button" size="sm" onClick={sendMedia}>Send</Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Remove attachment" onClick={() => { setMediaDraft(null); setMediaCaption(""); }}><span aria-hidden>×</span></Button>
+        </div>
+      )}
       <form
         className="mx-auto flex max-w-3xl items-end gap-0.5 rounded-[20px] border border-border bg-card py-1 pl-1 pr-1.5 shadow-soft transition-colors focus-within:border-primary/40 sm:gap-1 sm:rounded-[22px] sm:py-1.5 sm:pl-1.5 sm:pr-2"
         onSubmit={(event) => {
@@ -135,8 +154,15 @@ export function Composer({
           send();
         }}
       >
-        <input ref={fileInput} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, file.type.startsWith("image/") ? "image" : "document"); event.currentTarget.value = ""; }} />
-        <Button type="button" variant="ghost" size="icon" aria-label="Attach image or document" disabled={disabled || recording} className="shrink-0 rounded-full text-muted-foreground" onClick={() => fileInput.current?.click()}><FileUp /></Button>
+        <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "image"); event.currentTarget.value = ""; }} />
+        <input id="document-upload" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "document"); event.currentTarget.value = ""; }} />
+        <Popover>
+          <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Attach file" disabled={disabled || recording} className="shrink-0 rounded-full text-muted-foreground"><FileUp /></Button></PopoverTrigger>
+          <PopoverContent align="start" side="top" className="w-44 p-1">
+            <button type="button" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={() => fileInput.current?.click()}> <span aria-hidden>▧</span> Image</button>
+            <label htmlFor="document-upload" className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><span aria-hidden>▤</span> Document</label>
+          </PopoverContent>
+        </Popover>
         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -237,7 +263,7 @@ export function Composer({
           type="submit"
           size="icon"
           aria-label="Send"
-          disabled={!canSend}
+          disabled={!canSend || Boolean(mediaDraft)}
           className="shrink-0 rounded-full"
         >
           <SendHorizontal />
