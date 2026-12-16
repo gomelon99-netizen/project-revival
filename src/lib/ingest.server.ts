@@ -14,8 +14,9 @@ const connectionStatus = z.enum([
 ]);
 const deliveryStatus = z.enum(["failed", "pending", "sent", "delivered", "read"]);
 const jid = z.string().min(3).max(120);
+type MediaPayload = { dataUrl: string; mimeType: string; fileName?: string };
 
-const message = z.object({
+const messageSchema = z.object({
   jid,
   id: z.string().min(1).max(200),
   fromMe: z.boolean(),
@@ -35,7 +36,7 @@ const event = z.discriminatedUnion("type", [
     phoneNumber: z.string().regex(/^\d{5,20}$/).nullable(),
     detail: z.string().max(300).nullable(),
   }),
-  z.object({ type: z.literal("messages"), countUnread: z.boolean(), messages: z.array(message).max(500) }),
+  z.object({ type: z.literal("messages"), countUnread: z.boolean(), messages: z.array(messageSchema).max(500) }),
   z.object({
     type: z.literal("statuses"),
     updates: z.array(z.object({ id: z.string().min(1).max(200), status: deliveryStatus })).max(1000),
@@ -53,6 +54,32 @@ const event = z.discriminatedUnion("type", [
       .max(1000),
   }),
 ]);
+
+async function persistMediaMessage(message: z.infer<typeof messageSchema>): Promise<z.infer<typeof messageSchema>> {
+  let media = message.media;
+  let caption = message.content;
+  if (!media) {
+    try {
+      const parsed = JSON.parse(message.content) as { media?: MediaPayload; caption?: string };
+      if (parsed.media?.dataUrl) { media = parsed.media; caption = parsed.caption ?? ""; }
+    } catch { /* ordinary text or legacy media label */ }
+  }
+  if (!media?.dataUrl?.startsWith("data:")) return message;
+  const match = media.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) return message;
+  try {
+    await supabaseAdmin.storage.createBucket("message-media", { public: false });
+  } catch { /* bucket already exists */ }
+  const extension = media.fileName?.split(".").pop()?.replace(/[^a-z0-9]/gi, "") || (media.mimeType.split("/")[1] || "bin");
+  const path = `${message.jid}/${message.id}.${extension}`;
+  const bytes = Buffer.from(match[2]!, "base64");
+  const upload = await supabaseAdmin.storage.from("message-media").upload(path, bytes, { contentType: media.mimeType, upsert: true });
+  if (upload.error) return message;
+  const signed = await supabaseAdmin.storage.from("message-media").createSignedUrl(path, 60 * 60 * 24 * 365);
+  if (signed.error || !signed.data?.signedUrl) return message;
+  const { media: _discarded, ...withoutMedia } = message;
+  return { ...withoutMedia, content: JSON.stringify({ media: { ...media, dataUrl: signed.data.signedUrl }, caption }) };
+}
 
 export const ingestPayload = z.object({ userId: z.string().uuid(), events: z.array(event).max(50) });
 export type IngestPayload = z.infer<typeof ingestPayload>;
@@ -100,9 +127,7 @@ export async function applyIngest(payload: IngestPayload): Promise<void> {
       item.type === "messages"
         ? await supabaseAdmin.rpc("ingest_whatsapp_messages", {
             p_user_id: payload.userId,
-            p_messages: item.messages.map((message) => message.media
-              ? { ...message, content: JSON.stringify({ media: message.media, caption: message.content }) }
-              : message),
+            p_messages: await Promise.all(item.messages.map((message) => persistMediaMessage(message))),
             p_count_unread: item.countUnread,
           })
         : item.type === "statuses"
