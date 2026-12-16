@@ -1,4 +1,4 @@
-import { Loader2, PenLine, SendHorizontal, Smile } from "lucide-react";
+import { FileUp, Loader2, Mic, PenLine, SendHorizontal, Smile, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ export function Composer({
   disabled,
   disabledReason,
   onSend,
+  onSendMedia,
   onDraft,
   inserted,
   placeholder = "Write a message",
@@ -51,6 +52,7 @@ export function Composer({
   disabled: boolean;
   disabledReason: string | null;
   onSend: (text: string) => void;
+  onSendMedia: (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string }) => void;
   /** Asks the assistant for a reply; the result lands in the message box, nothing is sent. */
   onDraft: (instructions: string) => Promise<string>;
   /** Text placed into the box from outside (a used suggestion). */
@@ -63,6 +65,10 @@ export function Composer({
   const [instructions, setInstructions] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const canSend = !disabled && text.trim().length > 0 && text.length <= 4096;
 
@@ -97,6 +103,24 @@ export function Composer({
       .finally(() => setDrafting(false));
   };
 
+  const readFile = (file: File, type: "image" | "document") => {
+    if (file.size > 6 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => { const value = String(reader.result ?? ""); const comma = value.indexOf(","); if (comma >= 0) onSendMedia({ type, data: value.slice(comma + 1), mimeType: file.type || "application/octet-stream", fileName: file.name }); };
+    reader.readAsDataURL(file);
+  };
+
+  const toggleRecording = async () => {
+    if (recording && recorder.current) { recorder.current.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const next = new MediaRecorder(stream);
+    chunks.current = [];
+    next.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
+    next.onstop = () => { stream.getTracks().forEach((track) => track.stop()); const blob = new Blob(chunks.current, { type: next.mimeType || "audio/ogg" }); const reader = new FileReader(); reader.onload = () => { const value = String(reader.result ?? ""); onSendMedia({ type: "audio", data: value.slice(value.indexOf(",") + 1), mimeType: blob.type }); }; reader.readAsDataURL(blob); setRecording(false); recorder.current = null; };
+    recorder.current = next; next.start(); setRecording(true);
+  };
+
   return (
     <div className="border-t border-border bg-chat px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5">
       {disabledReason && (
@@ -111,6 +135,8 @@ export function Composer({
           send();
         }}
       >
+        <input ref={fileInput} type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, file.type.startsWith("image/") ? "image" : "document"); event.currentTarget.value = ""; }} />
+        <Button type="button" variant="ghost" size="icon" aria-label="Attach image or document" disabled={disabled || recording} className="shrink-0 rounded-full text-muted-foreground" onClick={() => fileInput.current?.click()}><FileUp /></Button>
         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -204,6 +230,8 @@ export function Composer({
             </Button>
           </PopoverContent>
         </Popover>
+
+        <Button type="button" variant={recording ? "secondary" : "ghost"} size="icon" aria-label={recording ? "Stop recording" : "Record voice note"} disabled={disabled} className="shrink-0 rounded-full text-muted-foreground" onClick={() => void toggleRecording()}>{recording ? <Square /> : <Mic />}</Button>
 
         <Button
           type="submit"

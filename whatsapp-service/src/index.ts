@@ -96,7 +96,7 @@ app.use((req, res, next) => {
 });
 // Called only by the app's server, for messages it sends on a user's behalf (AI replies and nudges).
 // It carries no user ticket, so the whole body must be signed with the shared key.
-app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "32kb" }), (req, res) => {
+app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "12mb" }), (req, res) => {
   const raw: unknown = req.body;
   const body = typeof raw === "string" ? raw : "";
   const genuine = verifyAppRequest({
@@ -118,15 +118,15 @@ app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "32kb"
   const userId = field(parsed, "userId");
   const jid = field(parsed, "jid");
   const text = field(parsed, "text");
-  if (
-    typeof userId !== "string" ||
-    !isUuid(userId) ||
-    typeof jid !== "string" ||
-    !isSendableJid(jid) ||
-    typeof text !== "string" ||
-    text.trim().length === 0 ||
-    text.length > 4096
-  ) {
+  const mediaType = field(parsed, "type");
+  const data = field(parsed, "data");
+  const mimeType = field(parsed, "mimeType");
+  const fileName = field(parsed, "fileName");
+  const caption = field(parsed, "caption");
+  const isMedia = mediaType === "image" || mediaType === "audio" || mediaType === "document";
+  if (typeof userId !== "string" || !isUuid(userId) || typeof jid !== "string" || !isSendableJid(jid) ||
+    (!isMedia && (typeof text !== "string" || text.trim().length === 0 || text.length > 4096)) ||
+    (isMedia && (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string"))) {
     res.status(400).json({ error: "invalid_request", message: "Invalid message." });
     return;
   }
@@ -134,9 +134,10 @@ app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "32kb"
     res.status(429).json({ error: "rate_limited", message: "Too many automatic messages. Try again shortly." });
     return;
   }
-  sessions
-    .get(userId)
-    .sendText(jid, text)
+  Promise.resolve()
+    .then(() => isMedia
+      ? sessions.get(userId).sendMedia(jid, { type: mediaType as "image" | "audio" | "document", data: data as string, mimeType: mimeType as string, fileName: typeof fileName === "string" ? fileName : undefined, caption: typeof caption === "string" ? caption : undefined })
+      : sessions.get(userId).sendText(jid, text as string))
     .then((sent) => res.json(sent))
     .catch((error: unknown) => {
       if (error instanceof SessionError) {
@@ -184,15 +185,18 @@ app.post(
   route(async (userId, req) => {
     const jid = field(req.body, "jid");
     const text = field(req.body, "text");
-    if (typeof jid !== "string" || !isSendableJid(jid)) {
-      throw new HttpError(400, "invalid_recipient", "That conversation can't receive messages.");
+    const type = field(req.body, "type");
+    const data = field(req.body, "data");
+    const mimeType = field(req.body, "mimeType");
+    const fileName = field(req.body, "fileName");
+    const caption = field(req.body, "caption");
+    if (typeof jid !== "string" || !isSendableJid(jid)) throw new HttpError(400, "invalid_recipient", "That conversation can't receive messages.");
+    if (!sendLimiter.allow(userId)) throw new HttpError(429, "rate_limited", "You're sending messages too quickly. Wait a moment and try again.");
+    if (type === "image" || type === "audio" || type === "document") {
+      if (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string") throw new HttpError(400, "invalid_media", "That media file is too large or unsupported.");
+      return sessions.get(userId).sendMedia(jid, { type, data, mimeType, fileName: typeof fileName === "string" ? fileName : undefined, caption: typeof caption === "string" ? caption : undefined });
     }
-    if (typeof text !== "string" || text.trim().length === 0 || text.length > 4096) {
-      throw new HttpError(400, "invalid_message", "Messages must be between 1 and 4096 characters.");
-    }
-    if (!sendLimiter.allow(userId)) {
-      throw new HttpError(429, "rate_limited", "You're sending messages too quickly. Wait a moment and try again.");
-    }
+    if (typeof text !== "string" || text.trim().length === 0 || text.length > 4096) throw new HttpError(400, "invalid_message", "Messages must be between 1 and 4096 characters.");
     return sessions.get(userId).sendText(jid, text);
   }),
 );

@@ -32,6 +32,7 @@ interface WhatsAppContextValue {
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   sendMessage: (jid: string, text: string) => Promise<void>;
+  sendMedia: (jid: string, media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }) => Promise<void>;
   startChat: (phone: string) => Promise<string>;
   refreshContact: (jid: string) => Promise<void>;
 }
@@ -188,6 +189,9 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       disconnect: async () => applySnapshot(await call("/api/whatsapp/disconnect", {})),
       sendMessage: async (jid, text) => {
         await call("/api/whatsapp/send-message", { jid, text });
+      },
+      sendMedia: async (jid, media) => {
+        await call("/api/whatsapp/send-message", { jid, ...media });
       },
       startChat: async (phone) => {
         const jid = readJid(await call("/api/whatsapp/start-chat", { phone }));

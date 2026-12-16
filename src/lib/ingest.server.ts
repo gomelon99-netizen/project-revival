@@ -25,6 +25,7 @@ const message = z.object({
   timestamp: z.number().positive(),
   status: deliveryStatus,
   contactName: z.string().max(120).nullable(),
+  media: z.object({ dataUrl: z.string().max(8_000_000), mimeType: z.string().max(120), fileName: z.string().max(180).optional() }).optional(),
 });
 
 const event = z.discriminatedUnion("type", [
@@ -99,7 +100,9 @@ export async function applyIngest(payload: IngestPayload): Promise<void> {
       item.type === "messages"
         ? await supabaseAdmin.rpc("ingest_whatsapp_messages", {
             p_user_id: payload.userId,
-            p_messages: item.messages,
+            p_messages: item.messages.map((message) => message.media
+              ? { ...message, content: JSON.stringify({ media: message.media, caption: message.content }) }
+              : message),
             p_count_unread: item.countUnread,
           })
         : item.type === "statuses"

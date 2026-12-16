@@ -87,6 +87,14 @@ export function MessageBubble({
   const Icon = TYPE_ICONS[message.message_type];
   const isText = message.message_type === "text";
   const label = MESSAGE_TYPE_LABELS[message.message_type] ?? MESSAGE_TYPE_LABELS["unsupported"];
+  type MediaPreview = { dataUrl: string; mimeType?: string; fileName?: string; caption?: string };
+  let media: MediaPreview | null = null;
+  try {
+    const parsed = JSON.parse(message.message_content || "null") as { media?: Omit<MediaPreview, "caption">; caption?: string };
+    if (parsed?.media?.dataUrl) media = { ...parsed.media, ...(parsed.caption ? { caption: parsed.caption } : {}) };
+  } catch {
+    // Older records use plain text labels.
+  }
   const sender =
     showSender && !outgoing && message.sender_jid
       ? (jidPhone(message.sender_jid) ?? "Member")
@@ -108,13 +116,24 @@ export function MessageBubble({
         </>
       }
     >
-      {!isText && (
+      {!isText && media?.dataUrl && message.message_type === "image" && (
+        <img src={media.dataUrl} alt={media.caption || "Image attachment"} className="mb-1 max-h-64 max-w-full rounded-xl object-contain" />
+      )}
+      {!isText && media?.dataUrl && message.message_type === "audio" && (
+        <audio controls src={media.dataUrl} className="max-w-full" aria-label="Voice note" />
+      )}
+      {!isText && media?.dataUrl && message.message_type === "document" && (
+        <a href={media.dataUrl} download={media.fileName || "document"} className="mb-1 flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:underline">
+          <FileText className="size-4 shrink-0" /> <span className="truncate">{media.fileName || "Download document"}</span>
+        </a>
+      )}
+      {!isText && !media?.dataUrl && (
         <span className="flex items-center gap-1.5 text-muted-foreground">
           {Icon && <Icon className="size-4 shrink-0" />}
           <span className="italic">{label}</span>
         </span>
       )}
-      {message.message_content && <span>{message.message_content}</span>}
+      {message.message_content && (isText || media?.caption) && <span>{media?.caption || message.message_content}</span>}
     </Bubble>
   );
 }

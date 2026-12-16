@@ -22,6 +22,8 @@ export interface IngestMessage {
   timestamp: number;
   status: DeliveryStatus;
   contactName: string | null;
+  /** Optional compact data URL for media previews. Kept bounded by the bridge. */
+  media?: { dataUrl: string; mimeType: string; fileName?: string };
 }
 
 export interface IngestContact {

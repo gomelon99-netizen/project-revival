@@ -59,12 +59,17 @@ All routes need `Authorization: Bearer <ticket>`.
 | `POST /api/whatsapp/connect` | Start linking (or resume a saved link) |
 | `GET /api/whatsapp/status` | Current state, including the QR code while one is waiting |
 | `GET /api/whatsapp/connection-info` | State, phone number, last connected time |
-| `POST /api/whatsapp/send-message` | `{ jid, text }` |
+| `POST /api/whatsapp/send-message` | Text: `{ jid, text }`; media: `{ jid, type: "image" | "audio" | "document", data: base64, mimeType, fileName?, caption? }` |
 | `POST /api/whatsapp/start-chat` | `{ phone }` → checks the number is on WhatsApp |
 | `POST /api/whatsapp/refresh-contact` | `{ jid }` → refresh name and picture |
 | `POST /api/whatsapp/disconnect` | Unlink and delete the saved login |
 
 Conversations and messages are read by the dashboard straight from the app's database, where
 access rules limit each person to their own rows.
+
+Media uploads are validated by type and limited to 6 MB in the dashboard (8 MB encoded request
+guard on the bridge). Small inbound media is included as a bounded data URL so the inbox can show
+image previews, play voice notes, and download documents. Larger inbound media remains available
+as a WhatsApp message label without a preview.
 
 Live updates use Socket.IO events: `status`, `messages`, `conversations`.

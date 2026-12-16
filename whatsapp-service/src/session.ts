@@ -407,6 +407,27 @@ export class WhatsAppSession {
     return { id, timestamp };
   }
 
+  async sendMedia(jid: string, input: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }): Promise<{ id: string; timestamp: number }> {
+    const socket = this.connectedSocket();
+    const buffer = Buffer.from(input.data, "base64");
+    const content = input.type === "image"
+      ? { image: buffer, mimetype: input.mimeType, caption: input.caption?.slice(0, 1024) }
+      : input.type === "audio"
+        ? { audio: buffer, mimetype: input.mimeType, ptt: true }
+        : { document: buffer, mimetype: input.mimeType, fileName: (input.fileName || "document").slice(0, 180), caption: input.caption?.slice(0, 1024) };
+    let sent: WAMessage | undefined;
+    try { sent = await socket.sendMessage(jid, content as any); }
+    catch (error) { this.deps.log(`media send failed: ${errorText(error)}`); throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again."); }
+    const id = sent?.key.id;
+    if (!sent || !id) throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again.");
+    const mapped = await toIngestMessage(sent, this.ownJid(), this.resolveLid);
+    const timestamp = mapped?.timestamp ?? Math.floor(Date.now() / 1000);
+    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: JSON.stringify({ media: { dataUrl: `data:${input.mimeType};base64,${input.data}`, mimeType: input.mimeType, fileName: input.fileName }, caption: input.caption || "" }), timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
+    catch (error) { this.deps.log(`recording sent media failed: ${errorText(error)}`); }
+    this.deps.emit("messages", { jids: [jid] });
+    return { id, timestamp };
+  }
+
   /** Checks a phone number is on WhatsApp and opens a conversation with it. */
   async startChat(phone: string): Promise<{ jid: string }> {
     const socket = this.connectedSocket();

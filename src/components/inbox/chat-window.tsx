@@ -120,6 +120,16 @@ export function ChatWindow({
     void queryClient.invalidateQueries({ queryKey: ["ai-replies"] });
   };
 
+  const sendMedia = (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string }) => {
+    if (!jid) return;
+    whatsapp.sendMedia(jid, media)
+      .then(() => Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }),
+        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+      ]))
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "The media could not be sent."));
+  };
+
   const retry = (item: PendingMessage) => {
     if (!jid) return;
     setPending((current) =>
@@ -344,6 +354,7 @@ export function ChatWindow({
         }
         inserted={inserted}
         onSend={send}
+        onSendMedia={sendMedia}
         onDraft={async (instructions) => {
           const result = await askAi({ data: { conversationId, instructions, store: false } });
           if (result.error !== null || !result.text)
