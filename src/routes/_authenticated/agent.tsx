@@ -1,6 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Loader2, Minus, Plus, X } from "lucide-react";
+import {
+  BellRing,
+  Bot,
+  Clock3,
+  Loader2,
+  MessageCircle,
+  Minus,
+  Plus,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -52,13 +65,13 @@ export const Route = createFileRoute("/_authenticated/agent")({
 });
 
 const SECTIONS = [
-  { id: "identity", label: "Agent identity" },
-  { id: "mode", label: "Operating mode" },
-  { id: "personality", label: "Personality" },
-  { id: "escalation", label: "Escalation" },
-  { id: "assignment", label: "Assignment" },
-  { id: "follow-ups", label: "Follow-ups" },
-  { id: "permissions", label: "Permissions" },
+  { id: "identity", label: "Identity", note: "Who customers meet", icon: UserRound },
+  { id: "mode", label: "How it works", note: "When it can reply", icon: Bot },
+  { id: "personality", label: "Voice", note: "How it sounds", icon: MessageCircle },
+  { id: "escalation", label: "Handover", note: "When a person steps in", icon: ShieldCheck },
+  { id: "assignment", label: "Your team", note: "Who receives handovers", icon: Users },
+  { id: "follow-ups", label: "Follow-ups", note: "Keep conversations moving", icon: BellRing },
+  { id: "permissions", label: "Guardrails", note: "What it may do", icon: SlidersHorizontal },
 ];
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -237,14 +250,16 @@ function AgentPage() {
 
   return (
     <div className="paper flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-5xl px-4 pb-40 pt-10 sm:px-8">
-        <header className="rise flex max-w-3xl items-start justify-between gap-6">
+      <div className="mx-auto max-w-6xl px-4 pb-40 pt-7 sm:px-8 sm:pt-10">
+        <header className="rise flex items-start justify-between gap-5 border-b border-border pb-7">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
-            <h1 className="mt-2 text-2xl sm:text-3xl">Your assistant, on your terms.</h1>
-            <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-              One assistant reads every chat. These settings decide who it is, how it behaves, and
-              when a person takes over. Your business facts and knowledge live in the Business menu.
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10"><Bot className="size-4" /></span>
+              Agent workspace
+            </div>
+            <h1 className="mt-4 text-2xl font-medium tracking-tight text-foreground sm:text-3xl">Shape how your team shows up.</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Set the person behind your replies, the moments it can handle alone, and the moments it should bring someone in.
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -253,27 +268,54 @@ function AgentPage() {
           </div>
         </header>
 
-        <div className="mt-10">
-          <nav aria-label="AI agent sections" className="overflow-x-auto border-b border-border">
-            <ul className="flex min-w-max gap-1">
+        <div className="mt-7 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+          <aside className="lg:sticky lg:top-6">
+            <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+              <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Configure</p>
+              <nav aria-label="AI agent sections">
+                <ul className="space-y-1">
               {SECTIONS.map((section) => (
                 <li key={section.id}>
                   <button
                     type="button"
                     onClick={() => jump(section.id)}
                     className={cn(
-                      "border-b-2 border-transparent px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:text-foreground",
-                      active === section.id && "border-primary text-foreground",
+                      "group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
+                      active === section.id && "bg-primary/8 text-foreground shadow-sm",
                     )}
                   >
-                    {section.label}
+                    <section.icon className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground", active === section.id && "text-primary")} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{section.label}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{section.note}</span>
+                    </span>
                   </button>
                 </li>
               ))}
-            </ul>
-          </nav>
+                </ul>
+              </nav>
+            </div>
+            <div className="mt-3 hidden rounded-2xl border border-border bg-muted/35 p-4 lg:block">
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground"><Clock3 className="size-3.5 text-primary" /> Current setup</div>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Business facts live in Business. This page controls the person and the guardrails.</p>
+              <Button asChild type="button" variant="link" size="sm" className="mt-1 h-auto px-0 text-xs"><Link to="/business">Open Business</Link></Button>
+            </div>
+          </aside>
 
-          <fieldset disabled={!editing} className="min-w-0">
+          <main className="min-w-0">
+            <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Now editing</p>
+                <p className="mt-1 text-lg font-medium text-foreground">{SECTIONS.find((section) => section.id === active)?.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{SECTIONS.find((section) => section.id === active)?.note}</p>
+              </div>
+              <div className="rounded-2xl border border-primary/15 bg-primary/5 px-5 py-4 sm:min-w-48">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary/75">Operating mode</p>
+                <p className="mt-1 text-lg font-medium text-foreground">{modeInfo.label}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{modeInfo.tagline}</p>
+              </div>
+            </div>
+          <fieldset disabled={!editing} className="min-w-0 rounded-2xl border border-border bg-card px-5 shadow-sm sm:px-8">
           <ActiveSectionContext.Provider value={active}>
             <div>
               <Section
@@ -938,6 +980,7 @@ function AgentPage() {
             </div>
           </ActiveSectionContext.Provider>
           </fieldset>
+          </main>
         </div>
       </div>
 
