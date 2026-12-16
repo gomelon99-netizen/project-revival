@@ -1,4 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +21,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
+import { agentSettingsQuery } from "@/lib/agent/queries";
+import { MODES } from "@/lib/agent/types";
 import { STATUS_LABELS } from "@/lib/whatsapp-api";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -38,6 +42,24 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words text-foreground">{children}</dd>
     </div>
+  );
+}
+
+function AgentCard() {
+  const settings = useQuery(agentSettingsQuery());
+  const mode = MODES.find((item) => item.key === (settings.data?.mode ?? "hybrid")) ?? MODES[1]!;
+  return (
+    <Link
+      to="/agent"
+      className="card-soft group flex items-center gap-4 p-6 transition-colors hover:border-primary/30"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">AI agent</p>
+        <h2 className="mt-1 text-lg text-foreground">{mode.label} mode</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{mode.description}</p>
+      </div>
+      <ArrowRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+    </Link>
   );
 }
 
@@ -65,12 +87,12 @@ function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Settings</h1>
+    <div className="paper flex-1 overflow-y-auto px-4 py-10 sm:px-8">
+      <div className="rise mx-auto max-w-2xl space-y-6">
+        <h1 className="text-3xl text-foreground">Settings</h1>
 
-        <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold text-foreground">WhatsApp connection</h2>
+        <section className="card-soft p-6">
+          <h2 className="text-lg text-foreground">WhatsApp connection</h2>
           <dl className="mt-2 divide-y divide-border">
             <Row label="Status">
               <span className="inline-flex items-center gap-2">
@@ -122,8 +144,10 @@ function SettingsPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold text-foreground">Account</h2>
+        <AgentCard />
+
+        <section className="card-soft p-6">
+          <h2 className="text-lg text-foreground">Account</h2>
           <dl className="mt-2">
             <Row label="Email">{user.email}</Row>
           </dl>

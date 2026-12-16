@@ -14,9 +14,13 @@
 - Set Watch Paths to `whatsapp-service/**` so app-only changes pushed to GitHub don't restart the service.
 - Not yet checked by the agent: sending a message from the inbox, and staying linked across a restart.
 
-## AI assistant
-- Done: "Draft a reply with AI" in the message box (reads the open conversation plus the user's instructions; nothing is sent until the user presses Send).
-- Open, waits on the main project (a draft can't change the database): assign a conversation to the AI so it replies automatically. Needs saved per-conversation settings (assigned on/off, standing instructions), a record of AI-sent replies, and the ingest route to answer new incoming messages through the link service.
-- Open, waits on the same database change: AI nudges. The owner chose both kinds: a WhatsApp follow-up to contacts who go quiet, and an inbox flag on chats that need the owner. Needs a schedule and a saved quiet period.
-- Done ahead of the database change: the link service accepts signed automatic sends from the app (`/api/internal/send-message`, 10 a minute per user), and the reply and nudge rules are written and tested. Not wired to anything yet; the Railway service needs a redeploy to get the new route.
-- Not checked: the draft button on screen while signed in (no test account available to the agent).
+## AI agent
+- Done: three operating modes (Autonomous, Hybrid, Copilot), Hybrid by default, switchable at any time without losing any saved setting. One engine, one policy layer (`src/lib/agent/policy.ts`).
+- Done: AI Agent Settings page (Operating mode, Working hours, Knowledge base, Response personality, Escalation rules, Assignment rules, Follow-up rules, Permissions), stored per account in `ai_agent_settings`.
+- Done: conversation-level controls in the chat header (AI handling, AI assisted, Human handling, Waiting for human, Resolved) that win over the account setting; per-chat instructions; hand back to AI or resolve.
+- Done: AI autonomy permissions per action (answer questions, check stock, quotes, orders, payment confirmation, refunds, delivery promises): allowed, only when verified, ask a human, or blocked.
+- Done: the ingest route answers live incoming texts after saving them, records every decision in `ai_replies`, sends through `sendThroughLinkService`, and re-opens a resolved chat when the contact writes again.
+- Done: follow-up sweeps via `POST /api/public/cron/follow-ups` (needs `CRON_SECRET` and a schedule).
+- Done: Supabase SQL applied to project `udidetbpuxzveoyupiej` (tables `ai_agent_settings`, `ai_replies`, new conversation columns); `pg_cron` + `pg_net` installed, job `relay_follow_up_sweep` runs hourly at :15 and reads `relay_app_url` / `relay_cron_secret` from Vault (the secret is stored; the app URL is still missing).
+- Waiting on user: save `CRON_SECRET` in the app's hosting secrets (same value as the Vault secret) and give the agent the published app URL; Railway redeploy of `whatsapp-service` for `/api/internal/send-message`; GitHub push.
+- Not checked by the agent: a real automatic reply end to end (needs a linked phone and the migration applied).

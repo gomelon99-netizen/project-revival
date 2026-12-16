@@ -1,5 +1,5 @@
-import { Loader2, SendHorizontal, Smile, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { Loader2, PenLine, SendHorizontal, Smile } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -7,27 +7,21 @@ import { Textarea } from "@/components/ui/textarea";
 
 const EMOJIS = [
   "😀",
-  "😂",
-  "🥲",
+  "🙂",
   "😊",
   "😍",
-  "😘",
   "😎",
   "🤔",
   "😅",
-  "😭",
-  "😡",
+  "😢",
   "🥳",
   "👍",
-  "👎",
   "🙏",
   "👏",
   "💪",
   "🤝",
   "👋",
   "✌️",
-  "🙌",
-  "🤞",
   "👀",
   "💯",
   "❤️",
@@ -35,35 +29,48 @@ const EMOJIS = [
   "✨",
   "🎉",
   "✅",
-  "❌",
   "⭐",
   "⏰",
   "📍",
   "📞",
-  "📎",
-  "☕",
 ];
+
+export interface InsertedText {
+  key: number;
+  text: string;
+}
 
 export function Composer({
   disabled,
   disabledReason,
   onSend,
   onDraft,
+  inserted,
+  placeholder = "Write a message",
 }: {
   disabled: boolean;
   disabledReason: string | null;
   onSend: (text: string) => void;
-  /** Asks the assistant for a reply that follows the given instructions; the result lands in the message box. */
+  /** Asks the assistant for a reply; the result lands in the message box, nothing is sent. */
   onDraft: (instructions: string) => Promise<string>;
+  /** Text placed into the box from outside (a used suggestion). */
+  inserted?: InsertedText | null;
+  placeholder?: string;
 }) {
   const [text, setText] = useState("");
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const [draftOpen, setDraftOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const canSend = !disabled && text.trim().length > 0 && text.length <= 4096;
+
+  useEffect(() => {
+    if (!inserted) return;
+    setText(inserted.text);
+    input.current?.focus();
+  }, [inserted]);
 
   const send = () => {
     if (!canSend) return;
@@ -79,24 +86,26 @@ export function Composer({
     onDraft(instructions.trim())
       .then((reply) => {
         setText(reply);
-        setDraftOpen(false);
+        setAskOpen(false);
         input.current?.focus();
       })
       .catch((error: unknown) => {
         setDraftError(
-          error instanceof Error ? error.message : "The assistant couldn't draft a reply.",
+          error instanceof Error ? error.message : "The assistant couldn't write a reply.",
         );
       })
       .finally(() => setDrafting(false));
   };
 
   return (
-    <div className="border-t border-border bg-card px-3 py-3">
+    <div className="border-t border-border bg-chat px-3 pb-3 pt-2.5">
       {disabledReason && (
-        <p className="mb-2 px-1 text-xs text-muted-foreground">{disabledReason}</p>
+        <p className="mx-auto mb-2 max-w-3xl px-2 text-xs text-muted-foreground">
+          {disabledReason}
+        </p>
       )}
       <form
-        className="flex items-end gap-2"
+        className="mx-auto flex max-w-3xl items-end gap-1 rounded-[22px] border border-border bg-card py-1.5 pl-1.5 pr-2 shadow-soft transition-colors focus-within:border-primary/40"
         onSubmit={(event) => {
           event.preventDefault();
           send();
@@ -108,9 +117,9 @@ export function Composer({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label="Add emoji"
+              aria-label="Add an emoji"
               disabled={disabled}
-              className="shrink-0"
+              className="shrink-0 rounded-full text-muted-foreground"
             >
               <Smile />
             </Button>
@@ -134,56 +143,11 @@ export function Composer({
             </div>
           </PopoverContent>
         </Popover>
-        <Popover open={draftOpen} onOpenChange={setDraftOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Draft a reply with AI"
-              className="shrink-0"
-            >
-              <Sparkles />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" side="top" className="w-80 space-y-3">
-            <div>
-              <p className="text-sm font-medium text-foreground">Draft a reply with AI</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                The assistant reads this conversation and writes a reply for you to check. Nothing
-                is sent until you press Send.
-              </p>
-            </div>
-            <Textarea
-              aria-label="Reply instructions"
-              placeholder="Optional: say what the reply should do, e.g. “Confirm Friday at 3pm, keep it friendly”"
-              rows={3}
-              maxLength={1000}
-              value={instructions}
-              disabled={drafting}
-              onChange={(event) => setInstructions(event.target.value)}
-              className="resize-none"
-            />
-            {draftError && (
-              <p role="alert" className="text-xs text-destructive">
-                {draftError}
-              </p>
-            )}
-            {text.trim().length > 0 && !drafting && (
-              <p className="text-xs text-muted-foreground">
-                This replaces what's in the message box.
-              </p>
-            )}
-            <Button type="button" size="sm" className="w-full" disabled={drafting} onClick={draft}>
-              {drafting ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              {drafting ? "Writing…" : "Write draft"}
-            </Button>
-          </PopoverContent>
-        </Popover>
+
         <Textarea
           ref={input}
           aria-label="Message"
-          placeholder="Type a message"
+          placeholder={placeholder}
           rows={1}
           value={text}
           disabled={disabled}
@@ -196,8 +160,51 @@ export function Composer({
               send();
             }
           }}
-          className="max-h-40 min-h-9 flex-1 resize-none rounded-2xl bg-muted [field-sizing:content]"
+          className="max-h-40 min-h-9 flex-1 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0 [field-sizing:content]"
         />
+
+        <Popover open={askOpen} onOpenChange={setAskOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Ask the AI for a reply"
+              className="shrink-0 rounded-full text-muted-foreground"
+            >
+              <PenLine />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" side="top" className="w-80 space-y-3">
+            <div>
+              <p className="font-display text-base text-foreground">Ask the AI for a reply</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                It reads this conversation and writes a reply for you to check. Nothing is sent
+                until you press send.
+              </p>
+            </div>
+            <Textarea
+              aria-label="What should the reply do"
+              placeholder="Optional: e.g. “Confirm Friday at 3pm and keep it friendly”"
+              rows={3}
+              maxLength={500}
+              value={instructions}
+              disabled={drafting}
+              onChange={(event) => setInstructions(event.target.value)}
+              className="resize-none text-sm"
+            />
+            {draftError && (
+              <p role="alert" className="text-xs text-destructive">
+                {draftError}
+              </p>
+            )}
+            <Button type="button" size="sm" className="w-full" disabled={drafting} onClick={draft}>
+              {drafting && <Loader2 className="animate-spin" />}
+              {drafting ? "Writing…" : "Write a reply"}
+            </Button>
+          </PopoverContent>
+        </Popover>
+
         <Button
           type="submit"
           size="icon"

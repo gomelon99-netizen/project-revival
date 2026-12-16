@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, MessagesSquare, Plus, Settings } from "lucide-react";
+import { LogOut, MessagesSquare, Plus, Settings, Sprout } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +11,7 @@ import { useSignOut } from "@/hooks/use-sign-out";
 import { STATUS_LABELS } from "@/lib/whatsapp-api";
 
 const NAV_LINK =
-  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground";
+  "flex items-center gap-3 rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground";
 
 function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: string | null): string {
   if (phase === "unconfigured") return "Link service not set up";
@@ -46,19 +46,42 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       {/* Phone: compact top bar */}
       <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
         <Link to="/inbox" className="flex min-w-0 items-center gap-2">
-          <LogoMark className="size-7 shrink-0" />
+          <LogoMark className="size-6 shrink-0" />
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <StatusDot status={status} />
             <span className="truncate">{phone ? `+${phone}` : label}</span>
           </span>
         </Link>
-        <nav className="flex shrink-0 items-center gap-1">
-          <Button asChild variant="ghost" size="icon" aria-label="Conversations">
+        <nav className="flex shrink-0 items-center gap-0.5">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label="Conversations"
+            className="rounded-full"
+          >
             <Link to="/inbox">
               <MessagesSquare />
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="icon" aria-label="Settings">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label="AI agent"
+            className="rounded-full"
+          >
+            <Link to="/agent">
+              <Sprout />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            aria-label="Settings"
+            className="rounded-full"
+          >
             <Link to="/settings">
               <Settings />
             </Link>
@@ -67,27 +90,30 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       </header>
 
       {/* Desktop: sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 md:flex">
+      <aside className="paper hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-4 py-5 md:flex">
         <Logo />
 
-        <div className="mt-6 rounded-xl border border-sidebar-border bg-card p-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <div className="mt-8">
+          <p className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
             <StatusDot status={status} />
             <span className="truncate">{label}</span>
           </p>
-          <p className="mt-1 truncate text-xs text-muted-foreground">
+          <p className="mt-0.5 truncate px-3 text-xs text-muted-foreground/80">
             {phone ? `+${phone}` : "No WhatsApp number linked"}
           </p>
           {canStartConnection && (
-            <Button size="sm" className="mt-3 w-full" onClick={startConnection}>
-              <Plus /> New connection
+            <Button size="sm" className="mt-3 ml-1 rounded-full" onClick={startConnection}>
+              <Plus /> Connect WhatsApp
             </Button>
           )}
         </div>
 
-        <nav className="mt-6 flex flex-col gap-1">
+        <nav className="mt-8 flex flex-col gap-0.5">
           <Link to="/inbox" className={NAV_LINK}>
             <MessagesSquare className="size-4" /> Conversations
+          </Link>
+          <Link to="/agent" className={NAV_LINK}>
+            <Sprout className="size-4" /> AI agent
           </Link>
           <Link to="/settings" className={NAV_LINK}>
             <Settings className="size-4" /> Settings
@@ -95,10 +121,15 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </nav>
 
         <div className="mt-auto border-t border-sidebar-border pt-3">
-          <p className="truncate px-1 text-xs text-muted-foreground" title={email}>
+          <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
             {email}
           </p>
-          <Button variant="ghost" size="sm" className="mt-1 w-full justify-start" onClick={signOut}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-1 w-full justify-start rounded-full"
+            onClick={signOut}
+          >
             <LogOut /> Sign out
           </Button>
         </div>

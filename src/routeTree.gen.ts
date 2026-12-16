@@ -13,8 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/agent'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiPublicCronFollowUpsRouteImport } from './routes/api/public/cron/follow-ups'
 import { Route as ApiPublicWhatsappIngestRouteImport } from './routes/api/public/whatsapp/ingest'
 
 const IndexRoute = IndexRouteImport.update({
@@ -36,6 +38,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAgentRoute = AuthenticatedAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
@@ -45,6 +52,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicCronFollowUpsRoute = ApiPublicCronFollowUpsRouteImport.update({
+  id: '/api/public/cron/follow-ups',
+  path: '/api/public/cron/follow-ups',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicWhatsappIngestRoute = ApiPublicWhatsappIngestRouteImport.update({
   id: '/api/public/whatsapp/ingest',
@@ -56,16 +68,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/agent': typeof AuthenticatedAgentRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/agent': typeof AuthenticatedAgentRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
 export interface FileRoutesById {
@@ -74,8 +90,10 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/agent': typeof AuthenticatedAgentRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/cron/follow-ups': typeof ApiPublicCronFollowUpsRoute
   '/api/public/whatsapp/ingest': typeof ApiPublicWhatsappIngestRoute
 }
 export interface FileRouteTypes {
@@ -84,16 +102,20 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/agent'
     | '/inbox'
     | '/settings'
+    | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/agent'
     | '/inbox'
     | '/settings'
+    | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   id:
     | '__root__'
@@ -101,8 +123,10 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/agent'
     | '/_authenticated/inbox'
     | '/_authenticated/settings'
+    | '/api/public/cron/follow-ups'
     | '/api/public/whatsapp/ingest'
   fileRoutesById: FileRoutesById
 }
@@ -111,6 +135,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicCronFollowUpsRoute: typeof ApiPublicCronFollowUpsRoute
   ApiPublicWhatsappIngestRoute: typeof ApiPublicWhatsappIngestRoute
 }
 
@@ -144,6 +169,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/agent': {
+      id: '/_authenticated/agent'
+      path: '/agent'
+      fullPath: '/agent'
+      preLoaderRoute: typeof AuthenticatedAgentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inbox': {
       id: '/_authenticated/inbox'
       path: '/inbox'
@@ -158,6 +190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/cron/follow-ups': {
+      id: '/api/public/cron/follow-ups'
+      path: '/api/public/cron/follow-ups'
+      fullPath: '/api/public/cron/follow-ups'
+      preLoaderRoute: typeof ApiPublicCronFollowUpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/ingest': {
       id: '/api/public/whatsapp/ingest'
       path: '/api/public/whatsapp/ingest'
@@ -169,11 +208,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAgentRoute: typeof AuthenticatedAgentRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAgentRoute: AuthenticatedAgentRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }
@@ -186,6 +227,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicCronFollowUpsRoute: ApiPublicCronFollowUpsRoute,
   ApiPublicWhatsappIngestRoute: ApiPublicWhatsappIngestRoute,
 }
 export const routeTree = rootRouteImport

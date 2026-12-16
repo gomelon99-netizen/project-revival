@@ -1,0 +1,305 @@
+/** How the AI is allowed to act across the account. One engine, three policies. */
+export const AGENT_MODES = ["autonomous", "hybrid", "copilot"] as const;
+export type AgentMode = (typeof AGENT_MODES)[number];
+
+export interface ModeInfo {
+  key: AgentMode;
+  label: string;
+  tagline: string;
+  description: string;
+  points: string[];
+}
+
+export const MODES: ModeInfo[] = [
+  {
+    key: "autonomous",
+    label: "Autonomous",
+    tagline: "Fully automated",
+    description:
+      "The AI handles customer conversations on its own, answers questions and escalates when it should.",
+    points: [
+      "Replies are sent straight away",
+      "Handles routine enquiries",
+      "Escalates when necessary",
+      "Follows your business rules",
+    ],
+  },
+  {
+    key: "hybrid",
+    label: "Hybrid",
+    tagline: "Working together",
+    description:
+      "The AI answers the easy things; you step in for the sensitive or complicated ones.",
+    points: [
+      "Automatic replies to routine messages",
+      "Hand-off to you when needed",
+      "AI help while you reply",
+      "Assigns a person when it escalates",
+    ],
+  },
+  {
+    key: "copilot",
+    label: "Copilot",
+    tagline: "You stay in control",
+    description: "The AI watches the conversation and helps, but never sends a message by itself.",
+    points: [
+      "Suggests replies",
+      "Summarises conversations",
+      "Spots mood and urgency",
+      "You approve every message",
+    ],
+  },
+];
+
+/** What is happening with one conversation. `default` follows the account mode; anything else wins. */
+export const HANDLINGS = [
+  "default",
+  "ai",
+  "ai_assisted",
+  "human",
+  "waiting_human",
+  "resolved",
+] as const;
+export type Handling = (typeof HANDLINGS)[number];
+
+export interface HandlingInfo {
+  key: Handling;
+  label: string;
+  short: string;
+  description: string;
+}
+
+export const HANDLING_INFO: Record<Handling, HandlingInfo> = {
+  default: {
+    key: "default",
+    label: "Follow my mode",
+    short: "Auto",
+    description: "This chat follows whatever your AI agent is set to.",
+  },
+  ai: {
+    key: "ai",
+    label: "AI handling",
+    short: "AI",
+    description: "The AI answers this chat on its own.",
+  },
+  ai_assisted: {
+    key: "ai_assisted",
+    label: "AI assisted",
+    short: "Assisted",
+    description: "The AI suggests replies; you decide what to send.",
+  },
+  human: {
+    key: "human",
+    label: "Human handling",
+    short: "You",
+    description: "The AI stays out of this chat. Only you reply.",
+  },
+  waiting_human: {
+    key: "waiting_human",
+    label: "Waiting for human",
+    short: "Waiting",
+    description: "The AI has stepped back and a person needs to pick this up.",
+  },
+  resolved: {
+    key: "resolved",
+    label: "Resolved",
+    short: "Resolved",
+    description: "Done. A new message from the contact reopens it.",
+  },
+};
+
+/** What the AI may do, as set per action on the Permissions section. */
+export const PERMISSION_LEVELS = [
+  "allowed",
+  "verified_only",
+  "verification",
+  "human_approval",
+  "blocked",
+] as const;
+export type PermissionLevel = (typeof PERMISSION_LEVELS)[number];
+
+export const PERMISSION_INFO: Record<
+  PermissionLevel,
+  { label: string; short: string; description: string }
+> = {
+  allowed: { label: "Allowed", short: "Allowed", description: "The AI can do this on its own." },
+  verified_only: {
+    label: "Verified info only",
+    short: "Verified only",
+    description:
+      "The AI may do this using only facts from your business information, never guesses.",
+  },
+  verification: {
+    label: "Requires verification",
+    short: "Verify first",
+    description: "The AI can start it, but a person checks the details before it is confirmed.",
+  },
+  human_approval: {
+    label: "Human approval",
+    short: "Approval",
+    description: "The AI drafts the reply, but you approve it before it is sent.",
+  },
+  blocked: {
+    label: "Not allowed",
+    short: "Blocked",
+    description: "The AI must not do this and hands the chat to a person instead.",
+  },
+};
+
+export const ACTION_KEYS = [
+  "answer_questions",
+  "check_stock",
+  "generate_quotes",
+  "create_orders",
+  "confirm_payments",
+  "issue_refunds",
+  "delivery_promises",
+] as const;
+export type ActionKey = (typeof ACTION_KEYS)[number];
+
+export interface ActionInfo {
+  key: ActionKey;
+  label: string;
+  description: string;
+}
+
+export const ACTIONS: ActionInfo[] = [
+  {
+    key: "answer_questions",
+    label: "Answer product questions",
+    description: "Explain products, services, opening hours and policies.",
+  },
+  {
+    key: "check_stock",
+    label: "Check stock",
+    description: "Tell customers whether something is available.",
+  },
+  {
+    key: "generate_quotes",
+    label: "Generate quotations",
+    description: "Give prices and quotes from your price list.",
+  },
+  {
+    key: "create_orders",
+    label: "Create orders",
+    description: "Take an order or booking from the customer.",
+  },
+  {
+    key: "confirm_payments",
+    label: "Confirm payments",
+    description: "Confirm that a payment has been received.",
+  },
+  { key: "issue_refunds", label: "Issue refunds", description: "Agree or promise refunds." },
+  {
+    key: "delivery_promises",
+    label: "Make delivery promises",
+    description: "Give delivery dates and arrival times.",
+  },
+];
+
+/** How the AI should sound. */
+export const TONES = [
+  "friendly",
+  "warm",
+  "professional",
+  "concise",
+  "playful",
+  "empathetic",
+] as const;
+export type Tone = (typeof TONES)[number];
+
+export const TONE_INFO: Record<Tone, { label: string; guidance: string }> = {
+  friendly: {
+    label: "Friendly",
+    guidance: "Friendly and easy-going, like a helpful colleague. Plain words, contractions.",
+  },
+  warm: {
+    label: "Warm",
+    guidance: "Warm and personal. A little kindness, no small talk that gets in the way.",
+  },
+  professional: {
+    label: "Professional",
+    guidance: "Professional and clear. Polite, tidy sentences, no slang.",
+  },
+  concise: {
+    label: "Short and direct",
+    guidance: "Short and direct. One or two sentences unless asked for detail. No filler.",
+  },
+  playful: {
+    label: "Playful",
+    guidance:
+      "Playful and light, with a little personality, while staying respectful and never silly about problems.",
+  },
+  empathetic: {
+    label: "Caring",
+    guidance: "Caring and patient. Acknowledge how the customer feels before answering.",
+  },
+};
+
+export type Sentiment = "positive" | "neutral" | "negative";
+export const SENTIMENTS: readonly Sentiment[] = ["positive", "neutral", "negative"];
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  contact: string;
+}
+
+export interface AgentSettings {
+  mode: AgentMode;
+  personality: { tone: Tone; custom: string; signature: string };
+  workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
+  knowledge: { business: string; products: string; faq: string; policies: string };
+  escalation: {
+    keywords: string;
+    maxAiReplies: number;
+    onNegative: boolean;
+    onUnsure: boolean;
+    afterHours: "hold" | "wait";
+    holdingMessage: string;
+  };
+  assignment: { strategy: "round_robin" | "first"; members: TeamMember[] };
+  assignmentCursor: number;
+  followUp: { enabled: boolean; afterHours: number; maxFollowUps: number; instructions: string };
+  permissions: Record<ActionKey, PermissionLevel>;
+}
+
+export const DEFAULT_SETTINGS: AgentSettings = {
+  mode: "hybrid",
+  personality: { tone: "friendly", custom: "", signature: "" },
+  workingHours: {
+    enabled: false,
+    days: [1, 2, 3, 4, 5, 6],
+    start: "09:00",
+    end: "18:00",
+    timezone: "",
+  },
+  knowledge: { business: "", products: "", faq: "", policies: "" },
+  escalation: {
+    keywords: "refund, complaint, cancel, lawyer, manager",
+    maxAiReplies: 4,
+    onNegative: true,
+    onUnsure: true,
+    afterHours: "hold",
+    holdingMessage: "Thanks for your message! Someone from our team will reply shortly.",
+  },
+  assignment: { strategy: "round_robin", members: [] },
+  assignmentCursor: 0,
+  followUp: { enabled: false, afterHours: 24, maxFollowUps: 1, instructions: "" },
+  permissions: {
+    answer_questions: "allowed",
+    check_stock: "allowed",
+    generate_quotes: "allowed",
+    create_orders: "allowed",
+    confirm_payments: "verification",
+    issue_refunds: "human_approval",
+    delivery_promises: "verified_only",
+  },
+};
+
+/** The mode a chat actually uses: its own override first, otherwise the account mode. */
+export function effectiveMode(mode: AgentMode, handling: Handling): AgentMode {
+  if (handling === "ai") return "autonomous";
+  if (handling === "ai_assisted") return "copilot";
+  return mode;
+}
