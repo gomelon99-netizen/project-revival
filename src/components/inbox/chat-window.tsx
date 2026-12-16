@@ -1,18 +1,28 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Loader2, MessagesSquare } from "lucide-react";
+import { ArrowLeft, Check, Loader2, MessagesSquare } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Composer } from "@/components/inbox/composer";
+import { AiReplyCard, SentimentDot } from "@/components/agent/ai-cards";
+import { HandlingMenu, StateChip } from "@/components/agent/handling-menu";
+import { SummarySheet } from "@/components/agent/summary-sheet";
+import { Composer, type InsertedText } from "@/components/inbox/composer";
 import { ContactAvatar } from "@/components/inbox/contact-avatar";
 import { Bubble, DeliveryTicks, MessageBubble } from "@/components/inbox/message-bubble";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
+import { askForSuggestion, setConversationHandling } from "@/lib/agent/functions";
+import {
+  agentSettingsQuery,
+  aiSentIdsQuery,
+  chatState,
+  openRepliesQuery,
+} from "@/lib/agent/queries";
+import type { Handling } from "@/lib/agent/types";
 import { dayLabel, displayName, isGroupJid, jidPhone } from "@/lib/format";
 import { conversationQuery, markConversationRead, messagesQuery } from "@/lib/inbox-queries";
-import { draftReply } from "@/lib/reply-draft.functions";
 
 interface PendingMessage {
   key: number;
@@ -26,9 +36,9 @@ export function EmptyChat() {
       <div className="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
         <MessagesSquare className="size-6" />
       </div>
-      <p className="mt-4 text-base font-medium text-foreground">Select a conversation</p>
-      <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-        Pick a chat on the left to read it and reply from here.
+      <p className="mt-4 font-display text-lg text-foreground">Pick a conversation</p>
+      <p className="mt-1 max-w-xs text-sm leading-relaxed text-muted-foreground">
+        Choose a chat on the left to read it and write back.
       </p>
     </div>
   );
@@ -44,10 +54,15 @@ export function ChatWindow({
   const whatsapp = useWhatsApp();
   const queryClient = useQueryClient();
   const now = useNow();
-  const requestDraft = useServerFn(draftReply);
+  const askAi = useServerFn(askForSuggestion);
+  const setHandling = useServerFn(setConversationHandling);
   const conversation = useQuery(conversationQuery(conversationId));
   const history = useInfiniteQuery(messagesQuery(conversationId));
+  const openReplies = useQuery(openRepliesQuery(conversationId));
+  const aiSent = useQuery(aiSentIdsQuery(conversationId));
+  const settings = useQuery(agentSettingsQuery());
   const [pending, setPending] = useState<PendingMessage[]>([]);
+  const [inserted, setInserted] = useState<InsertedText | null>(null);
   const nextKey = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -77,7 +92,7 @@ export function ChatWindow({
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
-  }, [newestId, pending.length, conversationId]);
+  }, [newestId, pending.length, conversationId, openReplies.data?.length]);
 
   const deliver = (key: number, text: string, recipient: string) => {
     whatsapp
@@ -101,6 +116,8 @@ export function ChatWindow({
     const key = nextKey.current;
     setPending((current) => [...current, { key, text, failed: false }]);
     deliver(key, text, jid);
+    // Open suggestions are stale once you answer yourself; refresh them.
+    void queryClient.invalidateQueries({ queryKey: ["ai-replies"] });
   };
 
   const retry = (item: PendingMessage) => {
@@ -109,6 +126,17 @@ export function ChatWindow({
       current.map((entry) => (entry.key === item.key ? { ...entry, failed: false } : entry)),
     );
     deliver(item.key, item.text, jid);
+  };
+
+  const changeHandling = async (handling: Handling) => {
+    const result = await setHandling({ data: { conversationId, handling } });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey });
+    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    toast.success(handling === "resolved" ? "Marked as resolved." : "Updated.");
   };
 
   if (conversation.isPending) {
@@ -133,37 +161,67 @@ export function ChatWindow({
     );
   }
 
-  const name = displayName(conversation.data);
-  const phone = jidPhone(conversation.data.whatsapp_jid);
-  const group = isGroupJid(conversation.data.whatsapp_jid);
+  const data = conversation.data;
+  const name = displayName(data);
+  const phone = jidPhone(data.whatsapp_jid);
+  const group = isGroupJid(data.whatsapp_jid);
+  const mode = settings.data?.mode ?? "hybrid";
+  const handling = (data.handling as Handling) ?? "default";
+  const state = chatState(handling, mode);
+  const waiting = state === "waiting";
+  const cards = openReplies.data ?? [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 border-b border-border bg-card px-3 py-2.5">
+    <div className="flex h-full min-h-0 flex-col bg-chat">
+      <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-2.5">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Back to conversations"
           onClick={onBack}
-          className="md:hidden"
+          className="rounded-full md:hidden"
         >
           <ArrowLeft />
         </Button>
         <ContactAvatar
           name={name}
-          jid={conversation.data.whatsapp_jid}
-          pictureUrl={conversation.data.profile_picture_url}
-          className="size-10 md:col-start-1"
+          jid={data.whatsapp_jid}
+          pictureUrl={data.profile_picture_url}
+          className="size-10"
         />
-        <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold text-foreground">{name}</h2>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-sm font-semibold text-foreground">{name}</h2>
+            {data.sentiment === "negative" && <SentimentDot sentiment="negative" />}
+          </div>
           <p className="truncate text-xs text-muted-foreground">
-            {phone ?? (group ? "Group chat" : "WhatsApp contact")}
+            {waiting && data.assigned_to
+              ? `Waiting for ${data.assigned_to}`
+              : (phone ?? (group ? "Group chat" : "WhatsApp contact"))}
           </p>
         </div>
+        {!group && <SummarySheet conversation={data} name={name} />}
+        <HandlingMenu conversation={data} />
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto bg-chat px-3 py-4 sm:px-6">
+      {waiting && (
+        <div className="rise flex flex-wrap items-center gap-3 border-b border-border bg-warning/15 px-4 py-2.5 text-sm text-foreground">
+          <StateChip state="waiting" />
+          <p className="min-w-0 flex-1 text-sm leading-snug">
+            The AI has stepped back. A person needs to pick this chat up.
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => void changeHandling("default")}>
+              Let the AI continue
+            </Button>
+            <Button size="sm" onClick={() => void changeHandling("resolved")}>
+              <Check /> Resolved
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
         {history.isPending && (
           <div className="flex justify-center py-10">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -207,12 +265,16 @@ export function ChatWindow({
               <Fragment key={message.id}>
                 {newDay && now && (
                   <div className="my-2 flex justify-center">
-                    <span className="rounded-full bg-card px-3 py-1 text-xs text-muted-foreground shadow-xs">
+                    <span className="rounded-full bg-card px-3 py-1 text-xs text-muted-foreground">
                       {dayLabel(message.sent_at, now)}
                     </span>
                   </div>
                 )}
-                <MessageBubble message={message} showSender={group} />
+                <MessageBubble
+                  message={message}
+                  showSender={group}
+                  byAi={aiSent.data?.has(message.whatsapp_message_id) ?? false}
+                />
               </Fragment>
             );
           })}
@@ -241,16 +303,30 @@ export function ChatWindow({
         <div ref={bottom} />
       </div>
 
+      {cards.length > 0 && (
+        <div className="space-y-2 px-3 pb-1 pt-3 sm:px-6">
+          {cards.map((reply) => (
+            <AiReplyCard
+              key={reply.id}
+              reply={reply}
+              onUse={(text) => setInserted({ key: Date.now(), text })}
+            />
+          ))}
+        </div>
+      )}
+
       <Composer
         disabled={!connected}
         disabledReason={
           connected ? null : "WhatsApp isn't connected, so messages can't be sent right now."
         }
+        inserted={inserted}
         onSend={send}
         onDraft={async (instructions) => {
-          const result = await requestDraft({ data: { conversationId, instructions } });
-          if (result.error !== null) throw new Error(result.error);
-          return result.draft;
+          const result = await askAi({ data: { conversationId, instructions, store: false } });
+          if (result.error !== null || !result.text)
+            throw new Error(result.error ?? "The assistant couldn't write a reply.");
+          return result.text;
         }}
       />
     </div>

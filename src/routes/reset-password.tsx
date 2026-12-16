@@ -12,8 +12,11 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Choose a new password — Relay" },
-      { name: "description", content: "Set a new password for your Relay account." },
+      { title: "Choose a new password — relay" },
+      {
+        name: "description",
+        content: "Set a new password for your relay account and return to your inbox.",
+      },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -53,34 +56,49 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
-      <Link to="/" aria-label="Relay home">
+    <div className="paper flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10 sm:px-6">
+      <Link to="/" aria-label="relay home" className="rounded-lg">
         <Logo />
       </Link>
-      <div className="mt-8 w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="rise card-soft mt-8 w-full max-w-md p-6 sm:p-9">
         {ready === null && (
-          <div className="flex justify-center py-6">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <div role="status" className="flex flex-col items-center py-6 text-center">
+            <Loader2 aria-hidden="true" className="size-5 animate-spin text-muted-foreground" />
+            <h1 className="mt-4 text-3xl text-foreground">Checking your link</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Just a moment while we get your account ready.
+            </p>
           </div>
         )}
         {ready === false && (
           <div className="text-center">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">This link has expired</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Request a new password reset link from the sign-in page.</p>
-            <Button asChild variant="outline" className="mt-5 w-full">
+            <h1 className="text-3xl text-foreground">This link has expired</h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Request a new password reset link from the sign-in page.
+            </p>
+            <Button
+              asChild
+              variant="outline"
+              className="mt-6 h-10 w-full rounded-full border-border bg-transparent shadow-none hover:bg-accent"
+            >
               <Link to="/auth">Back to sign in</Link>
             </Button>
           </div>
         )}
         {ready && (
           <form
-            className="space-y-4"
+            className="space-y-5"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">Choose a new password</h1>
+            <div>
+              <h1 className="text-3xl text-foreground sm:text-4xl">Choose a new password</h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                A fresh start. Your conversations will be waiting when you sign back in.
+              </p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="new-password">New password</Label>
               <Input
@@ -91,20 +109,36 @@ function ResetPasswordPage() {
                 minLength={8}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                className="h-11 rounded-xl border-border bg-background shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
               />
               <p className="text-xs text-muted-foreground">At least 8 characters.</p>
             </div>
             {error && (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+              >
                 {error}
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy && <Loader2 className="animate-spin" />} Save password
+            <Button
+              type="submit"
+              className="h-11 w-full rounded-full shadow-none"
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy && <Loader2 className="animate-spin" aria-hidden="true" />} Save password
             </Button>
           </form>
         )}
       </div>
+
+      <Link
+        to="/"
+        className="mt-7 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Back to relay
+      </Link>
     </div>
   );
 }

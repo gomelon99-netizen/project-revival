@@ -1,0 +1,140 @@
+import { z } from "zod";
+
+import {
+  ACTION_KEYS,
+  AGENT_MODES,
+  DEFAULT_SETTINGS,
+  PERMISSION_LEVELS,
+  SENTIMENTS,
+  TONES,
+  type ActionKey,
+  type AgentMode,
+  type AgentSettings,
+  type PermissionLevel,
+  type Sentiment,
+  type Tone,
+} from "./types";
+
+export const KNOWLEDGE_SECTION_MAX = 20000;
+export const PERSONALITY_CUSTOM_MAX = 600;
+export const SIGNATURE_MAX = 80;
+export const HOLDING_MESSAGE_MAX = 300;
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
+const text = (max: number) => z.string().max(max);
+
+const modeSchema = z.enum(AGENT_MODES);
+const personalitySchema = z.object({
+  tone: z.enum(TONES),
+  custom: text(PERSONALITY_CUSTOM_MAX),
+  signature: text(SIGNATURE_MAX),
+});
+const workingHoursSchema = z.object({
+  enabled: z.boolean(),
+  days: z.array(z.number().int().min(0).max(6)).max(7),
+  start: time,
+  end: time,
+  timezone: text(64),
+});
+const knowledgeSchema = z.object({
+  business: text(KNOWLEDGE_SECTION_MAX),
+  products: text(KNOWLEDGE_SECTION_MAX),
+  faq: text(KNOWLEDGE_SECTION_MAX),
+  policies: text(KNOWLEDGE_SECTION_MAX),
+});
+const escalationSchema = z.object({
+  keywords: text(300),
+  maxAiReplies: z.number().int().min(1).max(20),
+  onNegative: z.boolean(),
+  onUnsure: z.boolean(),
+  afterHours: z.enum(["hold", "wait"]),
+  holdingMessage: text(HOLDING_MESSAGE_MAX),
+});
+const assignmentSchema = z.object({
+  strategy: z.enum(["round_robin", "first"]),
+  members: z
+    .array(z.object({ id: text(40).min(1), name: text(60).min(1), contact: text(120) }))
+    .max(20),
+});
+const followUpSchema = z.object({
+  enabled: z.boolean(),
+  afterHours: z
+    .number()
+    .min(1)
+    .max(24 * 14),
+  maxFollowUps: z.number().int().min(1).max(3),
+  instructions: text(500),
+});
+const permissionsSchema = z
+  .partialRecord(z.enum(ACTION_KEYS), z.enum(PERMISSION_LEVELS))
+  .transform(
+    (value) =>
+      ({ ...DEFAULT_SETTINGS.permissions, ...value }) as Record<ActionKey, PermissionLevel>,
+  );
+
+/** Everything a person can change on the AI agent page, validated before it is saved. */
+export const agentSettingsInput = z.object({
+  mode: modeSchema,
+  personality: personalitySchema,
+  workingHours: workingHoursSchema,
+  knowledge: knowledgeSchema,
+  escalation: escalationSchema,
+  assignment: assignmentSchema,
+  followUp: followUpSchema,
+  permissions: permissionsSchema,
+});
+export type AgentSettingsInput = z.infer<typeof agentSettingsInput>;
+
+/** The agent settings table row, as PostgREST returns it. */
+export interface AgentSettingsRow {
+  mode: string;
+  personality: unknown;
+  working_hours: unknown;
+  knowledge: unknown;
+  escalation: unknown;
+  assignment: unknown;
+  assignment_cursor: number | null;
+  follow_up: unknown;
+  permissions: unknown;
+}
+
+/** Merges every saved section over the defaults; a broken section falls back to its default. */
+export function parseSettingsRow(row: AgentSettingsRow | null): AgentSettings {
+  const d = DEFAULT_SETTINGS;
+  if (!row) return structuredClone(d);
+  const mode = modeSchema.catch(d.mode).parse(row.mode);
+  const cursor =
+    typeof row.assignment_cursor === "number" && row.assignment_cursor >= 0
+      ? Math.floor(row.assignment_cursor)
+      : 0;
+  return {
+    mode,
+    personality: personalitySchema.catch(d.personality).parse(row.personality),
+    workingHours: workingHoursSchema.catch(d.workingHours).parse(row.working_hours),
+    knowledge: knowledgeSchema.catch(d.knowledge).parse(row.knowledge),
+    escalation: escalationSchema.catch(d.escalation).parse(row.escalation),
+    assignment: assignmentSchema.catch(d.assignment).parse(row.assignment),
+    assignmentCursor: cursor,
+    followUp: followUpSchema.catch(d.followUp).parse(row.follow_up),
+    permissions: permissionsSchema.catch(d.permissions).parse(row.permissions),
+  };
+}
+
+/** The column values to save for a validated settings object. */
+export function settingsToRow(userId: string, input: AgentSettingsInput) {
+  return {
+    user_id: userId,
+    mode: input.mode,
+    personality: input.personality,
+    working_hours: input.workingHours,
+    knowledge: input.knowledge,
+    escalation: input.escalation,
+    assignment: input.assignment,
+    follow_up: input.followUp,
+    permissions: input.permissions,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export { z as _z };
+export type { ActionKey, AgentMode, PermissionLevel, Sentiment, Tone };

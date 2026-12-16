@@ -57,10 +57,10 @@ export function Bubble({
     <div className={cn("flex", outgoing ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-xs sm:max-w-[70%]",
+          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-soft sm:max-w-[70%]",
           outgoing
             ? "rounded-br-md bg-bubble-out text-foreground"
-            : "rounded-bl-md border border-border bg-bubble-in text-foreground",
+            : "rounded-bl-md bg-bubble-in text-foreground",
         )}
       >
         {sender && <p className="mb-0.5 text-xs font-medium text-primary">{sender}</p>}
@@ -73,12 +73,24 @@ export function Bubble({
   );
 }
 
-export function MessageBubble({ message, showSender }: { message: Message; showSender: boolean }) {
+export function MessageBubble({
+  message,
+  showSender,
+  byAi = false,
+}: {
+  message: Message;
+  showSender: boolean;
+  /** True when the AI sent this message, so the owner can tell. */
+  byAi?: boolean;
+}) {
   const outgoing = message.direction === "outgoing";
   const Icon = TYPE_ICONS[message.message_type];
   const isText = message.message_type === "text";
   const label = MESSAGE_TYPE_LABELS[message.message_type] ?? MESSAGE_TYPE_LABELS["unsupported"];
-  const sender = showSender && !outgoing && message.sender_jid ? (jidPhone(message.sender_jid) ?? "Member") : null;
+  const sender =
+    showSender && !outgoing && message.sender_jid
+      ? (jidPhone(message.sender_jid) ?? "Member")
+      : null;
 
   return (
     <Bubble
@@ -86,6 +98,7 @@ export function MessageBubble({ message, showSender }: { message: Message; showS
       sender={sender}
       footer={
         <>
+          {byAi && <span className="mr-0.5 font-medium text-primary/80">AI</span>}
           <time dateTime={message.sent_at}>{clockTime(message.sent_at)}</time>
           {outgoing && <DeliveryTicks status={message.delivery_status} />}
         </>

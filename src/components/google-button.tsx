@@ -1,18 +1,23 @@
 import { cn } from "@/lib/utils";
 
-/** Google's sign-in button, in the light theme its branding guidelines define. */
+/** Google's sign-in button, using its branded mark and a quiet, theme-aligned button. */
 export function GoogleButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      style={{ backgroundColor: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}
       className={cn(
-        "flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border px-3 text-sm font-medium leading-5 transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+        "flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-card px-3 text-sm font-medium leading-5 text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60",
       )}
     >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        aria-hidden="true"
+      >
         <path
           fill="#4285F4"
           d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"

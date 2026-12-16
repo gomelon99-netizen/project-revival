@@ -12,10 +12,18 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Relay" },
-      { name: "description", content: "Sign in or create a Relay account to link your WhatsApp." },
-      { property: "og:title", content: "Sign in — Relay" },
-      { property: "og:description", content: "Sign in or create a Relay account to link your WhatsApp." },
+      { title: "Sign in — relay" },
+      {
+        name: "description",
+        content:
+          "Sign in or create your relay account to connect your WhatsApp and open your web inbox.",
+      },
+      { property: "og:title", content: "Sign in — relay" },
+      {
+        property: "og:description",
+        content:
+          "Sign in or create your relay account to connect your WhatsApp and open your web inbox.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -26,10 +34,27 @@ export const Route = createFileRoute("/auth")({
 type Mode = "sign-in" | "sign-up" | "forgot";
 
 const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = {
-  "sign-in": { title: "Welcome back", subtitle: "Sign in to open your inbox.", submit: "Sign in" },
-  "sign-up": { title: "Create your account", subtitle: "Then link WhatsApp with a QR code.", submit: "Create account" },
-  forgot: { title: "Reset your password", subtitle: "We'll email you a link to choose a new one.", submit: "Send reset link" },
+  "sign-in": {
+    title: "Welcome back",
+    subtitle: "Pick up where your conversations left off.",
+    submit: "Sign in",
+  },
+  "sign-up": {
+    title: "Make yourself at home",
+    subtitle: "Create an account, then connect your WhatsApp.",
+    submit: "Create account",
+  },
+  forgot: {
+    title: "Reset your password",
+    subtitle: "We'll email you a link to choose a new one.",
+    submit: "Send reset link",
+  },
 };
+
+const inputClass =
+  "h-11 rounded-xl border-border bg-background shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+const primaryClass = "h-11 rounded-full shadow-none";
+const secondaryClass = "h-10 rounded-full border-border bg-transparent shadow-none hover:bg-accent";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -79,7 +104,9 @@ function AuthPage() {
         await navigate({ to: "/inbox", replace: true });
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      setError(
+        caught instanceof Error ? caught.message : "Something went wrong. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -102,34 +129,41 @@ function AuthPage() {
   const copy = COPY[mode];
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
-      <Link to="/" aria-label="Relay home">
+    <div className="paper flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10 sm:px-6">
+      <Link to="/" aria-label="relay home" className="rounded-lg">
         <Logo />
       </Link>
 
-      <div className="mt-8 w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-xs">
+      <div className="rise card-soft mt-8 w-full max-w-md p-6 sm:p-9">
         {sentTo ? (
           <div className="text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+            <div
+              aria-hidden="true"
+              className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary"
+            >
               <MailCheck className="size-5" />
             </div>
-            <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">Check your email</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <h1 className="mt-5 text-3xl text-foreground">Check your email</h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               {sentTo.kind === "confirm"
                 ? `We sent a confirmation link to ${sentTo.email}. Open it to finish creating your account, then sign in.`
                 : `If an account exists for ${sentTo.email}, a link to reset the password is on its way.`}
             </p>
-            <Button variant="outline" className="mt-5 w-full" onClick={() => switchMode("sign-in")}>
+            <Button
+              variant="outline"
+              className={`${secondaryClass} mt-6 w-full`}
+              onClick={() => switchMode("sign-in")}
+            >
               Back to sign in
             </Button>
           </div>
         ) : (
           <>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">{copy.title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{copy.subtitle}</p>
+            <h1 className="text-3xl text-foreground sm:text-4xl">{copy.title}</h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{copy.subtitle}</p>
 
             <form
-              className="mt-5 space-y-4"
+              className="mt-7 space-y-5"
               onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
@@ -144,16 +178,17 @@ function AuthPage() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+                  className={inputClass}
                 />
               </div>
               {mode !== "forgot" && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label htmlFor="password">Password</Label>
                     {mode === "sign-in" && (
                       <button
                         type="button"
-                        className="text-xs font-medium text-primary hover:underline"
+                        className="rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline"
                         onClick={() => switchMode("forgot")}
                       >
                         Forgot password?
@@ -168,42 +203,66 @@ function AuthPage() {
                     minLength={8}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
+                    className={inputClass}
                   />
-                  {mode === "sign-up" && <p className="text-xs text-muted-foreground">At least 8 characters.</p>}
+                  {mode === "sign-up" && (
+                    <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+                  )}
                 </div>
               )}
               {error && (
-                <p role="alert" className="text-sm text-destructive">
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+                >
                   {error}
                 </p>
               )}
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy && <Loader2 className="animate-spin" />} {copy.submit}
+              <Button
+                type="submit"
+                className={`${primaryClass} w-full`}
+                disabled={busy}
+                aria-busy={busy}
+              >
+                {busy && <Loader2 className="animate-spin" aria-hidden="true" />} {copy.submit}
               </Button>
             </form>
 
             {mode !== "forgot" && (
               <>
-                <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+                <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                  <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                  <span>or</span>
+                  <span aria-hidden="true" className="h-px flex-1 bg-border" />
                 </div>
                 <GoogleButton onClick={google} disabled={busy} />
               </>
             )}
 
-            <p className="mt-5 text-center text-sm text-muted-foreground">
-              {mode === "sign-in" ? "New to Relay? " : "Already have an account? "}
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              {mode === "sign-in"
+                ? "No account yet? "
+                : mode === "sign-up"
+                  ? "Already have an account? "
+                  : "Remembered your password? "}
               <button
                 type="button"
-                className="font-medium text-primary hover:underline"
+                className="rounded-md font-medium text-primary underline-offset-4 hover:underline"
                 onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")}
               >
-                {mode === "sign-in" ? "Create an account" : "Sign in"}
+                {mode === "sign-in" ? "Create one" : "Sign in"}
               </button>
             </p>
           </>
         )}
       </div>
+
+      <Link
+        to="/"
+        className="mt-7 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Back to relay
+      </Link>
     </div>
   );
 }
