@@ -51,45 +51,36 @@ function Hero() {
 
   return (
     <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pb-24">
-        <div className="rise">
-          <p className="text-sm font-medium text-primary">For businesses that sell through WhatsApp</p>
-          <h1 className={cn(HEADING, "mt-4 max-w-[35rem]")}>Stop losing customers in your WhatsApp inbox.</h1>
-          <p className={cn(LEAD, "mt-5 max-w-[32rem]")}>
-            Messages arrive while you are serving customers, driving or asleep. relay keeps every
-            conversation moving: it answers the repeat questions, remembers the context and brings
-            anything important to you before it goes cold.
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24 lg:grid-cols-[1fr_0.9fr] lg:gap-20 lg:pb-28">
+        <div className="rise lg:pl-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            WhatsApp for businesses that care about the reply
           </p>
-          <div className="mt-6 grid max-w-[32rem] gap-2 text-sm text-muted-foreground sm:grid-cols-3 sm:gap-3">
-            {[
-              ["Missed enquiries", "answered"],
-              ["Repeated questions", "handled"],
-              ["Sensitive decisions", "escalated"],
-            ].map(([pain, outcome]) => (
-              <div key={pain} className="flex items-center gap-2 sm:block">
-                <Check className="size-4 shrink-0 text-primary sm:mb-1.5" />
-                <span>
-                  <span className="text-foreground">{pain}</span> {outcome}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <h1 className={cn(HEADING, "mt-5 max-w-[31rem] text-[2.45rem] sm:text-[3.45rem]")}>Never leave a customer waiting on WhatsApp.</h1>
+          <p className={cn(LEAD, "mt-6 max-w-[28rem]")}>
+            relay turns your existing number into a calmer, more capable inbox. Routine questions
+            get answered, every conversation keeps its context, and the decisions that need you come
+            back to you.
+          </p>
+          <div className="mt-9 flex items-center gap-5">
             <Button asChild size="lg" className="h-11 rounded-full px-6">
               <Link to="/auth">
-                Get your inbox under control <ArrowRight className="size-4" />
+                Open your inbox <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
-              <Link to="/how-it-works">How it works</Link>
-            </Button>
+            <Link
+              to="/how-it-works"
+              className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+            >
+              See how it works
+            </Link>
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">
-            Keep your existing number. Link it in about two minutes. Your phone keeps working as usual.
+          <p className="mt-5 text-sm text-muted-foreground">
+            Keep your number. Link it in about two minutes.
           </p>
         </div>
 
-        <div className="flex flex-col items-center gap-5">
+        <div className="flex items-center justify-center">
           <PhoneFrame title="Elena Morris" subtitle="online" initials="EM">
             <div className="seq flex flex-col gap-1.5">
               <div style={{ animationDelay: `${delays[0]}ms` }}>
@@ -114,22 +105,6 @@ function Hero() {
               </div>
             </div>
           </PhoneFrame>
-
-          <div className="card-soft w-full max-w-[19rem] p-4">
-            <p className="text-xs font-medium text-primary">Waiting for you</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-foreground">
-              Elena asked for a discount on a KSh 38,000 order. Discounts are set to “your
-              approval”.
-            </p>
-            <div className="mt-3 flex gap-2">
-              <span className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground">
-                Approve
-              </span>
-              <span className="inline-flex h-8 items-center rounded-full border border-border px-3.5 text-xs font-medium">
-                Edit
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </section>
