@@ -18,6 +18,8 @@ import {
 export const KNOWLEDGE_SECTION_MAX = 20000;
 export const PERSONALITY_CUSTOM_MAX = 600;
 export const SIGNATURE_MAX = 80;
+export const IDENTITY_FIELD_MAX = 120;
+export const PERSONA_MAX = 1000;
 export const HOLDING_MESSAGE_MAX = 300;
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
@@ -25,6 +27,10 @@ const text = (max: number) => z.string().max(max);
 
 const modeSchema = z.enum(AGENT_MODES);
 const personalitySchema = z.object({
+  name: text(IDENTITY_FIELD_MAX),
+  gender: text(IDENTITY_FIELD_MAX),
+  role: text(IDENTITY_FIELD_MAX),
+  persona: text(PERSONA_MAX),
   tone: z.enum(TONES),
   custom: text(PERSONALITY_CUSTOM_MAX),
   signature: text(SIGNATURE_MAX),
@@ -38,7 +44,15 @@ const workingHoursSchema = z.object({
 });
 const knowledgeSchema = z.object({
   business: text(KNOWLEDGE_SECTION_MAX),
+  website: text(500),
+  contact: text(4000),
+  location: text(2000),
+  hours: text(4000),
   products: text(KNOWLEDGE_SECTION_MAX),
+  services: text(KNOWLEDGE_SECTION_MAX),
+  pricing: text(KNOWLEDGE_SECTION_MAX),
+  availability: text(KNOWLEDGE_SECTION_MAX),
+  delivery: text(KNOWLEDGE_SECTION_MAX),
   faq: text(KNOWLEDGE_SECTION_MAX),
   policies: text(KNOWLEDGE_SECTION_MAX),
 });
@@ -107,11 +121,17 @@ export function parseSettingsRow(row: AgentSettingsRow | null): AgentSettings {
     typeof row.assignment_cursor === "number" && row.assignment_cursor >= 0
       ? Math.floor(row.assignment_cursor)
       : 0;
+  const savedPersonality = personalitySchema.partial().catch({}).parse(row.personality) as Partial<
+    AgentSettings["personality"]
+  >;
+  const savedKnowledge = knowledgeSchema.partial().catch({}).parse(row.knowledge) as Partial<
+    AgentSettings["knowledge"]
+  >;
   return {
     mode,
-    personality: personalitySchema.catch(d.personality).parse(row.personality),
+    personality: { ...d.personality, ...savedPersonality },
     workingHours: workingHoursSchema.catch(d.workingHours).parse(row.working_hours),
-    knowledge: knowledgeSchema.catch(d.knowledge).parse(row.knowledge),
+    knowledge: { ...d.knowledge, ...savedKnowledge },
     escalation: escalationSchema.catch(d.escalation).parse(row.escalation),
     assignment: assignmentSchema.catch(d.assignment).parse(row.assignment),
     assignmentCursor: cursor,

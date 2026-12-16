@@ -42,8 +42,16 @@ export function buildTranscript(messages: TranscriptMessage[]): string {
 
 export function formatKnowledge(knowledge: AgentSettings["knowledge"]): string {
   const sections: [string, string][] = [
-    ["About the business", knowledge.business],
+    ["Business overview", knowledge.business],
+    ["Website", knowledge.website],
+    ["Contact details", knowledge.contact],
+    ["Location", knowledge.location],
+    ["Opening hours", knowledge.hours],
     ["Products, services and prices", knowledge.products],
+    ["Services", knowledge.services],
+    ["Pricing", knowledge.pricing],
+    ["Availability and stock", knowledge.availability],
+    ["Delivery and fulfilment", knowledge.delivery],
     ["Frequently asked questions", knowledge.faq],
     ["Policies", knowledge.policies],
   ];
@@ -81,7 +89,12 @@ export function buildAgentSystemPrompt(settings: AgentSettings): string {
   const signature = settings.personality.signature.trim();
   const watchWords = settings.escalation.keywords.trim();
   return [
-    "You write WhatsApp messages for a small business, as its owner would, and you read each conversation to help.",
+    `You are ${settings.personality.name.trim() || "a member of the business team"}, the business's ${settings.personality.role.trim() || "customer care contact"}.`,
+    settings.personality.gender.trim()
+      ? `Your gender identity is ${settings.personality.gender.trim()}; use it only when naturally relevant.`
+      : "",
+    `Your persona: ${settings.personality.persona.trim() || "Helpful, warm and genuinely interested in getting the customer the right answer."}`,
+    "You write WhatsApp messages for a small business, as this person would, and you read each conversation to help.",
     "Write like a person: natural, warm and plain. Match the language the conversation is in.",
     `Tone: ${tone.guidance}`,
     custom ? `The owner also asks: ${custom}` : "",

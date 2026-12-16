@@ -38,6 +38,34 @@ export const saveAgentSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Fetches public website copy for review; it never writes anything automatically. */
+export const fetchBusinessWebsite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ url: z.string().url().max(500) }).parse(data))
+  .handler(async ({ data }): Promise<{ ok: true; text: string } | { ok: false; error: string }> => {
+    try {
+      const response = await fetch(data.url, {
+        headers: { "User-Agent": "Relay business profile importer/1.0" },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) return { ok: false, error: `The website returned ${response.status}.` };
+      const html = (await response.text()).slice(0, 500_000);
+      const text = html
+        .replace(/<script[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style[\s\S]*?<\/style>/gi, " ")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 20000);
+      if (!text) return { ok: false, error: "No readable text was found on that page." };
+      return { ok: true, text };
+    } catch {
+      return { ok: false, error: "The website could not be reached. Check the URL and try again." };
+    }
+  });
+
 /** Per-chat override: what the AI may do in this one conversation. */
 export const setConversationHandling = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

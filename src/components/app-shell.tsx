@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, MessagesSquare, Plus, Settings, Sprout } from "lucide-react";
+import { Building2, LogOut, MessagesSquare, Plus, Settings, Sprout } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -79,6 +79,17 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             asChild
             variant="ghost"
             size="icon"
+            aria-label="Business"
+            className="rounded-full"
+          >
+            <Link to="/business">
+              <Building2 />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
             aria-label="Settings"
             className="rounded-full"
           >
@@ -114,6 +125,9 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           </Link>
           <Link to="/agent" className={NAV_LINK}>
             <Sprout className="size-4" /> AI agent
+          </Link>
+          <Link to="/business" className={NAV_LINK}>
+            <Building2 className="size-4" /> Business
           </Link>
           <Link to="/settings" className={NAV_LINK}>
             <Settings className="size-4" /> Settings

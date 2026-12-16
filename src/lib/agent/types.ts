@@ -254,9 +254,30 @@ export interface TeamMember {
 
 export interface AgentSettings {
   mode: AgentMode;
-  personality: { tone: Tone; custom: string; signature: string };
+  personality: {
+    name: string;
+    gender: string;
+    role: string;
+    persona: string;
+    tone: Tone;
+    custom: string;
+    signature: string;
+  };
   workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
-  knowledge: { business: string; products: string; faq: string; policies: string };
+  knowledge: {
+    business: string;
+    website: string;
+    contact: string;
+    location: string;
+    hours: string;
+    products: string;
+    services: string;
+    pricing: string;
+    availability: string;
+    delivery: string;
+    faq: string;
+    policies: string;
+  };
   escalation: {
     keywords: string;
     maxAiReplies: number;
@@ -273,7 +294,15 @@ export interface AgentSettings {
 
 export const DEFAULT_SETTINGS: AgentSettings = {
   mode: "hybrid",
-  personality: { tone: "friendly", custom: "", signature: "" },
+  personality: {
+    name: "",
+    gender: "",
+    role: "customer care",
+    persona: "Helpful, warm and genuinely interested in getting the customer the right answer.",
+    tone: "friendly",
+    custom: "",
+    signature: "",
+  },
   workingHours: {
     enabled: false,
     days: [1, 2, 3, 4, 5, 6],
@@ -281,7 +310,20 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     end: "18:00",
     timezone: "",
   },
-  knowledge: { business: "", products: "", faq: "", policies: "" },
+  knowledge: {
+    business: "",
+    website: "",
+    contact: "",
+    location: "",
+    hours: "",
+    products: "",
+    services: "",
+    pricing: "",
+    availability: "",
+    delivery: "",
+    faq: "",
+    policies: "",
+  },
   escalation: {
     keywords: "refund, complaint, cancel, lawyer, manager",
     maxAiReplies: 4,

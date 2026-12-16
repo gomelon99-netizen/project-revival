@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -52,6 +52,7 @@ export const Route = createFileRoute("/_authenticated/agent")({
 });
 
 const SECTIONS = [
+  { id: "identity", label: "Agent identity" },
   { id: "mode", label: "Operating mode" },
   { id: "personality", label: "Personality" },
   { id: "hours", label: "Working hours" },
@@ -86,7 +87,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="card-soft scroll-mt-24 p-5 sm:p-7">
+    <section id={id} className="scroll-mt-24 border-b border-border py-8 first:pt-0 sm:py-10">
       <h2 className="text-xl text-foreground">{title}</h2>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{intro}</p>
       <div className="mt-6 space-y-6">{children}</div>
@@ -267,6 +268,81 @@ function AgentPage() {
           </nav>
 
           <div className="space-y-6">
+            <Section
+              id="identity"
+              title="Agent identity"
+              intro="Give the person customers are speaking to a consistent identity. These details guide the AI's voice and self-reference; it will never claim to be a bot."
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Name"
+                  hint="What should customers call this person?"
+                  htmlFor="identity-name"
+                >
+                  <Input
+                    id="identity-name"
+                    maxLength={120}
+                    value={draft.personality.name}
+                    onChange={(event) => update("personality", { name: event.target.value })}
+                    placeholder="e.g. Amina"
+                  />
+                </Field>
+                <Field
+                  label="Role"
+                  hint="How should they introduce their role?"
+                  htmlFor="identity-role"
+                >
+                  <Input
+                    id="identity-role"
+                    maxLength={120}
+                    value={draft.personality.role}
+                    onChange={(event) => update("personality", { role: event.target.value })}
+                    placeholder="e.g. customer care specialist"
+                  />
+                </Field>
+                <Field
+                  label="Gender identity"
+                  hint="Optional; only relevant when natural in the conversation."
+                  htmlFor="identity-gender"
+                >
+                  <Input
+                    id="identity-gender"
+                    maxLength={120}
+                    value={draft.personality.gender}
+                    onChange={(event) => update("personality", { gender: event.target.value })}
+                    placeholder="Optional"
+                  />
+                </Field>
+              </div>
+              <Field
+                label="Persona"
+                hint={`${draft.personality.persona.length}/1,000`}
+                htmlFor="identity-persona"
+              >
+                <Textarea
+                  id="identity-persona"
+                  rows={4}
+                  maxLength={1000}
+                  value={draft.personality.persona}
+                  onChange={(event) => update("personality", { persona: event.target.value })}
+                  placeholder="Describe how this person thinks, speaks and treats customers."
+                  className="resize-y"
+                />
+              </Field>
+              <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Business knowledge</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Products, pricing, availability, delivery, FAQs and policies live in one
+                    dedicated source of truth.
+                  </p>
+                </div>
+                <Button asChild type="button" variant="outline" size="sm">
+                  <Link to="/business">Open Business</Link>
+                </Button>
+              </div>
+            </Section>
+
             {/* 1. Operating mode */}
             <Section
               id="mode"
@@ -274,7 +350,7 @@ function AgentPage() {
               intro="How much should the AI do by itself? Hybrid is a good place to start: it answers the easy messages and hands the hard ones to you."
             >
               <div
-                className="grid gap-3 sm:grid-cols-3"
+                className="divide-y divide-border border-y border-border"
                 role="radiogroup"
                 aria-label="Operating mode"
               >
@@ -288,10 +364,8 @@ function AgentPage() {
                       aria-checked={selected}
                       onClick={() => setDraft((current) => ({ ...current, mode: mode.key }))}
                       className={cn(
-                        "flex flex-col rounded-xl border p-4 text-left transition-all",
-                        selected
-                          ? "border-primary bg-accent/60 shadow-soft"
-                          : "border-border bg-card hover:border-foreground/20",
+                        "flex w-full flex-col py-4 text-left transition-colors hover:bg-muted/40 sm:px-2",
+                        selected && "text-foreground",
                       )}
                     >
                       <span className="flex items-center justify-between">
@@ -518,56 +592,23 @@ function AgentPage() {
             {/* 4. Knowledge base */}
             <Section
               id="knowledge"
-              title="Knowledge base"
-              intro="Facts the AI may use. It won't invent prices, stock or dates that aren't written here."
+              title="Business knowledge"
+              intro="Keep every fact in one place so the AI can answer consistently across WhatsApp conversations."
             >
-              {(
-                [
-                  [
-                    "business",
-                    "About your business",
-                    "Who you are, what you sell, where you are, how to reach you.",
-                    6,
-                  ],
-                  [
-                    "products",
-                    "Products, services and prices",
-                    "Names, short descriptions, prices, sizes, delivery fees. One per line works well.",
-                    10,
-                  ],
-                  ["faq", "Frequently asked questions", "Question: answer, one per line.", 6],
-                  [
-                    "policies",
-                    "Policies",
-                    "Returns, refunds, cancellations, delivery, payment methods.",
-                    4,
-                  ],
-                ] as const
-              ).map(([key, label, hint, rows]) => (
-                <Field
-                  key={key}
-                  label={label}
-                  hint={`${draft.knowledge[key].length.toLocaleString()}/20,000`}
-                  htmlFor={`kb-${key}`}
-                >
-                  <p className="-mt-1 text-xs text-muted-foreground">{hint}</p>
-                  <Textarea
-                    id={`kb-${key}`}
-                    rows={rows}
-                    maxLength={20000}
-                    value={draft.knowledge[key]}
-                    onChange={(event) => update("knowledge", { [key]: event.target.value })}
-                    placeholder={
-                      key === "faq"
-                        ? "Do you deliver on Sundays?\nYes, between 10:00 and 14:00."
-                        : key === "products"
-                          ? "Espresso beans 250g — €9.50\nCeramic mug — €18"
-                          : ""
-                    }
-                    className="resize-y text-sm leading-relaxed"
-                  />
-                </Field>
-              ))}
+              <div className="flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    Products, services, prices, availability, delivery, contacts and FAQs
+                  </p>
+                  <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                    Open Business to add, review or import everything the agent is allowed to say
+                    about your company.
+                  </p>
+                </div>
+                <Button asChild type="button" variant="outline">
+                  <Link to="/business">Manage business details</Link>
+                </Button>
+              </div>
             </Section>
 
             {/* 5. Escalation */}
