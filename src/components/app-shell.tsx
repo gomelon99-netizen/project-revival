@@ -139,10 +139,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
         <Link to="/inbox" className="flex min-w-0 items-center gap-2">
           <LogoMark className="size-6 shrink-0" />
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <StatusDot status={status} />
-            <span className="truncate">Relay · {label}</span>
-          </span>
+          <span className="truncate text-xs font-medium text-foreground">Relay</span>
         </Link>
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>

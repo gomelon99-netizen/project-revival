@@ -198,7 +198,7 @@ export function ChatWindow({
           <p className="truncate text-xs text-muted-foreground">
             {waiting && data.assigned_to
               ? `Waiting for ${data.assigned_to}`
-              : (group ? "Group chat" : "Customer conversation")}
+              : (group ? "Group chat" : "Business Account")}
           </p>
         </div>
         {!group && <div className="shrink-0"><SummarySheet conversation={data} name={name} /></div>}
