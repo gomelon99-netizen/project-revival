@@ -270,7 +270,7 @@ function AgentPage() {
 
         <div className="mt-7 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
           <aside className="lg:sticky lg:top-6">
-            <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+            <div className="border-y border-border py-3">
               <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Configure</p>
               <nav aria-label="AI agent sections">
                 <ul className="space-y-1">
@@ -295,7 +295,7 @@ function AgentPage() {
                 </ul>
               </nav>
             </div>
-            <div className="mt-3 hidden rounded-2xl border border-border bg-muted/35 p-4 lg:block">
+            <div className="mt-6 hidden border-t border-border pt-4 lg:block">
               <div className="flex items-center gap-2 text-xs font-medium text-foreground"><Clock3 className="size-3.5 text-primary" /> Current setup</div>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Business facts live in Business. This page controls the person and the guardrails.</p>
               <Button asChild type="button" variant="link" size="sm" className="mt-1 h-auto px-0 text-xs"><Link to="/business">Open Business</Link></Button>
@@ -304,18 +304,18 @@ function AgentPage() {
 
           <main className="min-w-0">
             <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto]">
-              <div className="rounded-2xl border border-border bg-card px-5 py-4 shadow-sm">
+              <div className="border-y border-border px-1 py-4">
                 <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Now editing</p>
                 <p className="mt-1 text-lg font-medium text-foreground">{SECTIONS.find((section) => section.id === active)?.label}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{SECTIONS.find((section) => section.id === active)?.note}</p>
               </div>
-              <div className="rounded-2xl border border-primary/15 bg-primary/5 px-5 py-4 sm:min-w-48">
+              <div className="border-y border-primary/20 px-1 py-4 sm:min-w-48">
                 <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary/75">Operating mode</p>
                 <p className="mt-1 text-lg font-medium text-foreground">{modeInfo.label}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{modeInfo.tagline}</p>
               </div>
             </div>
-          <fieldset disabled={!editing} className="min-w-0 rounded-2xl border border-border bg-card px-5 shadow-sm sm:px-8">
+          <fieldset disabled={!editing} className="min-w-0 px-1 sm:px-3">
           <ActiveSectionContext.Provider value={active}>
             <div>
               <Section
