@@ -175,7 +175,7 @@ export function ChatWindow({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-chat">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-2.5">
+      <header className="flex min-w-0 items-center gap-2 border-b border-border bg-card px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
         <Button
           variant="ghost"
           size="icon"
@@ -189,7 +189,7 @@ export function ChatWindow({
           name={name}
           jid={data.whatsapp_jid}
           pictureUrl={data.profile_picture_url}
-          className="size-10"
+          className="size-9 shrink-0 sm:size-10"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -202,8 +202,8 @@ export function ChatWindow({
               : (phone ?? (group ? "Group chat" : "WhatsApp contact"))}
           </p>
         </div>
-        {!group && <SummarySheet conversation={data} name={name} />}
-        <HandlingMenu conversation={data} />
+        {!group && <div className="shrink-0"><SummarySheet conversation={data} name={name} /></div>}
+        <div className="shrink-0"><HandlingMenu conversation={data} /></div>
       </header>
 
       {aiHandling && (
@@ -259,7 +259,7 @@ export function ChatWindow({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3 sm:px-6 sm:py-4">
         {history.isPending && (
           <div className="flex justify-center py-10">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -342,7 +342,7 @@ export function ChatWindow({
       </div>
 
       {cards.length > 0 && (
-        <div className="space-y-2 px-3 pb-1 pt-3 sm:px-6">
+        <div className="space-y-2 px-2.5 pb-1 pt-2 sm:px-6 sm:pt-3">
           {cards.map((reply) => (
             <AiReplyCard
               key={reply.id}

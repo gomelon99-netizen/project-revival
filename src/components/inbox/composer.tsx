@@ -98,14 +98,14 @@ export function Composer({
   };
 
   return (
-    <div className="border-t border-border bg-chat px-3 pb-3 pt-2.5">
+    <div className="border-t border-border bg-chat px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5">
       {disabledReason && (
         <p className="mx-auto mb-2 max-w-3xl px-2 text-xs text-muted-foreground">
           {disabledReason}
         </p>
       )}
       <form
-        className="mx-auto flex max-w-3xl items-end gap-1 rounded-[22px] border border-border bg-card py-1.5 pl-1.5 pr-2 shadow-soft transition-colors focus-within:border-primary/40"
+        className="mx-auto flex max-w-3xl items-end gap-0.5 rounded-[20px] border border-border bg-card py-1 pl-1 pr-1.5 shadow-soft transition-colors focus-within:border-primary/40 sm:gap-1 sm:rounded-[22px] sm:py-1.5 sm:pl-1.5 sm:pr-2"
         onSubmit={(event) => {
           event.preventDefault();
           send();
@@ -175,7 +175,7 @@ export function Composer({
               <PenLine />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-80 space-y-3">
+          <PopoverContent align="end" side="top" className="w-[calc(100vw-1.5rem)] max-w-80 space-y-3">
             <div>
               <p className="font-display text-base text-foreground">Ask the AI for a reply</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
