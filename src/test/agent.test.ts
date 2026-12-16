@@ -268,6 +268,11 @@ describe("prompts and model output", () => {
         '{"reply":"I\'ll check the rates and get back to you shortly.","followUpRequired":false}',
       ).followUpRequired,
     ).toBe(true);
+    expect(
+      parseAgentOutput(
+        `{"reply":"I'm still checking on the price. I'll update you as soon as I have the info!","followUpRequired":false}`,
+      ).followUpRequired,
+    ).toBe(true);
     expect(extractJson('{"a":{"b":"}"}}')).toEqual({ a: { b: "}" } });
     expect(extractJson("no json here")).toBeNull();
   });
