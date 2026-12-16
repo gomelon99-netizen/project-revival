@@ -123,9 +123,14 @@ export function MessageBubble({
         <audio controls src={media.dataUrl} className="max-w-full" aria-label="Voice note" />
       )}
       {!isText && media?.dataUrl && message.message_type === "document" && (
-        <a href={media.dataUrl} download={media.fileName || "document"} className="mb-1 flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:underline">
-          <FileText className="size-4 shrink-0" /> <span className="truncate">{media.fileName || "Download document"}</span>
-        </a>
+        <div className="mb-1 min-w-56 max-w-full space-y-2">
+          {media.mimeType === "application/pdf" && (
+            <iframe title={media.fileName || "Document preview"} src={media.dataUrl} className="h-64 w-full rounded-lg border border-black/10 bg-white" />
+          )}
+          <a href={media.dataUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:bg-black/10 hover:underline">
+            <FileText className="size-4 shrink-0" /> <span className="truncate">Open {media.fileName || "document"}</span>
+          </a>
+        </div>
       )}
       {!isText && !media?.dataUrl && (
         <span className="flex items-center gap-1.5 text-muted-foreground">
