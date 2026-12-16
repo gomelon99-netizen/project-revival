@@ -329,6 +329,14 @@ describe("live incoming texts", () => {
         { type: "messages", countUnread: true, messages: [message({ id: "I", type: "image" })] },
         { type: "statuses" },
       ]),
-    ).toEqual([]);
+    ).toEqual([
+      {
+        jid: "447911123456@s.whatsapp.net",
+        whatsappMessageId: "ABC",
+        type: "text",
+        content: "hi",
+        sentAtMs: 1_800_000_000_000,
+      },
+    ]);
   });
 });
