@@ -193,6 +193,11 @@ const agentOutputSchema = z.object({
   followUpRequired: z.boolean().default(false),
 });
 
+/** Safety fallback for a model that writes the promise correctly but omits or misstates the flag. */
+export function containsFollowUpPromise(text: string): boolean {
+  return /\b(?:i(?:'|’)ll|let me|i can|we(?:'|’)ll|we can|i am|we are|i’m|we’re)\s+(?:check|look into|verify|confirm|investigate|review)|\b(?:checking|looking into|verifying|confirming|investigating)\b[\s\S]{0,160}\b(?:get back|follow up|let you know)|\b(?:get back|follow up)\b[\s\S]{0,100}\b(?:shortly|soon|later|once)\b/i.test(text);
+}
+
 export interface AgentOutput {
   reply: string;
   sentiment: Sentiment;
@@ -208,7 +213,12 @@ export function parseAgentOutput(raw: string): AgentOutput {
   const parsed = extractJson(text);
   if (parsed !== null) {
     const result = agentOutputSchema.safeParse(parsed);
-    if (result.success) return result.data;
+    if (result.success) {
+      return {
+        ...result.data,
+        followUpRequired: result.data.followUpRequired || containsFollowUpPromise(result.data.reply),
+      };
+    }
   }
   return {
     reply: text,
@@ -216,7 +226,7 @@ export function parseAgentOutput(raw: string): AgentOutput {
     intent: null,
     escalate: false,
     escalateReason: "",
-    followUpRequired: false,
+    followUpRequired: containsFollowUpPromise(text),
   };
 }
 

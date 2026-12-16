@@ -263,6 +263,11 @@ describe("prompts and model output", () => {
       sentiment: "neutral",
       intent: null,
     });
+    expect(
+      parseAgentOutput(
+        '{"reply":"I\'ll check the rates and get back to you shortly.","followUpRequired":false}',
+      ).followUpRequired,
+    ).toBe(true);
     expect(extractJson('{"a":{"b":"}"}}')).toEqual({ a: { b: "}" } });
     expect(extractJson("no json here")).toBeNull();
   });
