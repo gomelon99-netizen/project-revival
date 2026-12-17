@@ -8,6 +8,7 @@ import {
   Plus,
   Settings,
   Sprout,
+  Store,
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -29,6 +30,7 @@ import {
 import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { agentSettingsQuery } from "@/lib/agent/queries";
+import { resolveOfferingMode } from "@/lib/commerce/catalog";
 import { STATUS_LABELS } from "@/lib/whatsapp-api";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -65,13 +67,23 @@ function SetupBanner() {
       : null,
     !data.knowledge.products.trim() &&
     !data.knowledge.services.trim() &&
-    !data.knowledge.pricing.trim()
-      ? { label: "Products and services", to: "/business" as const }
+    !data.knowledge.pricing.trim() &&
+    !data.knowledge.productsStructured.some((item) => item.name.trim()) &&
+    !data.knowledge.servicesStructured.some((item) => item.name.trim())
+      ? {
+          label:
+            resolveOfferingMode(data.knowledge) === "services"
+              ? "Services catalog"
+              : "Products catalog",
+          to: "/commerce" as const,
+        }
       : null,
     !data.knowledge.faq.trim() && !data.knowledge.policies.trim()
       ? { label: "FAQs and policies", to: "/business" as const }
       : null,
-  ].filter((item): item is { label: string; to: "/agent" | "/business" } => Boolean(item));
+  ].filter((item): item is { label: string; to: "/agent" | "/business" | "/commerce" } =>
+    Boolean(item),
+  );
   if (pending.length === 0) return null;
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
@@ -178,6 +190,11 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
+                  <Link to="/commerce" className={NAV_LINK}>
+                    <Store className="size-4" /> Commerce
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
                   <Link to="/agent" className={NAV_LINK}>
                     <Sprout className="size-4" /> AI agent
                   </Link>
@@ -256,6 +273,13 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           >
             <MessagesSquare className="size-4" />{" "}
             <span className={collapsed ? "hidden" : ""}>Conversations</span>
+          </Link>
+          <Link
+            to="/commerce"
+            aria-label="Commerce"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <Store className="size-4" /> <span className={collapsed ? "hidden" : ""}>Commerce</span>
           </Link>
           <Link
             to="/agent"

@@ -28,6 +28,11 @@ import type {
   BusinessProductVariant,
   BusinessService,
 } from "@/lib/agent/types";
+import {
+  isPopulatedProduct,
+  isPopulatedService,
+  SERVICE_BUSINESS_CATEGORIES,
+} from "@/lib/commerce/catalog";
 import { useServerFn } from "@tanstack/react-start";
 
 export const Route = createFileRoute("/_authenticated/business")({
@@ -454,12 +459,36 @@ function BusinessPage() {
                     id="business-category"
                     value={draft.knowledge.category}
                     disabled={!editing}
-                    onChange={(e) =>
-                      setDraft((current) => ({
-                        ...current,
-                        knowledge: { ...current.knowledge, category: e.target.value },
-                      }))
-                    }
+                    onChange={(e) => {
+                      const nextCategory = e.target.value;
+                      const isServiceCat = SERVICE_BUSINESS_CATEGORIES.has(
+                        nextCategory.trim().toLowerCase(),
+                      );
+                      setDraft((current) => {
+                        const hasProducts =
+                          current.knowledge.productsStructured.some(isPopulatedProduct) ||
+                          Boolean(current.knowledge.products.trim());
+                        const hasServices =
+                          current.knowledge.servicesStructured.some(isPopulatedService) ||
+                          Boolean(current.knowledge.services.trim());
+                        let nextOfferingType = current.knowledge.offeringType;
+                        if (isServiceCat && !hasProducts) nextOfferingType = "services";
+                        else if (
+                          (nextCategory === "Retail" || nextCategory === "Food and drink") &&
+                          !hasServices
+                        ) {
+                          nextOfferingType = "products";
+                        }
+                        return {
+                          ...current,
+                          knowledge: {
+                            ...current.knowledge,
+                            category: nextCategory,
+                            offeringType: nextOfferingType,
+                          },
+                        };
+                      });
+                    }}
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="">Select a category</option>

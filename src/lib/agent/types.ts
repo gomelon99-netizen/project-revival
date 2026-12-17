@@ -277,20 +277,85 @@ export interface BusinessProductVariant {
   name: string;
   price: string;
   stock: string;
+  sku?: string | undefined;
 }
 
 export interface BusinessProduct {
+  id?: string | undefined;
   name: string;
   description: string;
   stock: string;
   price: string;
+  sku?: string | undefined;
+  category?: string | undefined;
+  status?: "active" | "draft" | "archived" | undefined;
+  lowStockThreshold?: number | undefined;
   variants: BusinessProductVariant[];
 }
 
 export interface BusinessService {
+  id?: string | undefined;
   name: string;
   description: string;
   price: string;
+  duration?: string | undefined;
+  category?: string | undefined;
+  status?: "active" | "paused" | undefined;
+}
+
+export const ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "fulfilled",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const PAYMENT_STATUSES = ["unpaid", "pending_verification", "paid", "refunded"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export interface OrderItem {
+  itemId?: string | undefined;
+  itemType: "product" | "service";
+  name: string;
+  variant?: string | undefined;
+  quantity: number;
+  unitPrice: string;
+}
+
+export interface CommerceOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerId?: string | undefined;
+  conversationId?: string | undefined;
+  whatsappJid?: string | undefined;
+  items: OrderItem[];
+  total: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  source: "manual" | "ai_agent";
+  stockDeducted?: boolean | undefined;
+  deliveryAddress?: string | undefined;
+  notes?: string | undefined;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommerceCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string | undefined;
+  whatsappJid?: string | undefined;
+  conversationId?: string | undefined;
+  address?: string | undefined;
+  tags?: string[] | undefined;
+  notes?: string | undefined;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BusinessFaqEntry {
@@ -325,6 +390,8 @@ export interface AgentSettings {
     openingHours: BusinessOpeningHour[];
     productsStructured: BusinessProduct[];
     servicesStructured: BusinessService[];
+    orders: CommerceOrder[];
+    customers: CommerceCustomer[];
     products: string;
     services: string;
     pricing: string;
@@ -394,6 +461,8 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     ],
     productsStructured: [{ name: "", description: "", stock: "", price: "", variants: [] }],
     servicesStructured: [{ name: "", description: "", price: "" }],
+    orders: [],
+    customers: [],
     products: "",
     services: "",
     pricing: "",

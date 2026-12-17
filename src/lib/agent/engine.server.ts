@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
 
 import { writeReply } from "../ai-gateway-reply.server";
 import { sendThroughLinkService } from "../relay-send.server";
@@ -18,9 +19,11 @@ import {
   parseSummary,
   type ConversationSummary,
   type AgentOutput,
+  type OrderDraft,
 } from "./prompts";
 import { parseSettingsRow, type AgentSettingsRow } from "./settings";
-import type { AgentSettings, Handling, Sentiment } from "./types";
+import { createOrderInKnowledge, phoneFromJid } from "../commerce/catalog";
+import type { AgentSettings, CommerceOrder, Handling, OrderStatus, Sentiment } from "./types";
 import { effectiveMode } from "./types";
 import { isGroupJid } from "../format";
 import type { IncomingCandidate } from "./incoming";
@@ -75,6 +78,96 @@ async function loadConversation(userId: string, jid: string): Promise<Conversati
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as ConversationRow | null) ?? null;
+}
+
+function buildCustomerContext(
+  conversation: { id: string; whatsapp_jid: string },
+  settings: AgentSettings,
+): string {
+  const phone = phoneFromJid(conversation.whatsapp_jid);
+  const customer = (settings.knowledge.customers ?? []).find(
+    (entry) =>
+      entry.whatsappJid === conversation.whatsapp_jid ||
+      entry.conversationId === conversation.id ||
+      (phone && entry.phone === phone),
+  );
+  const orders = (settings.knowledge.orders ?? [])
+    .filter(
+      (order) =>
+        order.whatsappJid === conversation.whatsapp_jid ||
+        order.conversationId === conversation.id ||
+        (phone && order.customerPhone === phone),
+    )
+    .slice(0, 5);
+
+  const lines: string[] = [];
+  if (customer) {
+    lines.push(
+      `Saved customer: ${customer.name}${customer.address ? ` | Address: ${customer.address}` : ""}${customer.notes ? ` | Notes: ${customer.notes}` : ""}`,
+    );
+  }
+  if (orders.length > 0) {
+    lines.push(
+      ...orders.map(
+        (order) =>
+          `Order ${order.orderNumber} (${order.status}, payment: ${order.paymentStatus}, total: ${order.total}): ${order.items.map((item) => `${item.quantity}x ${item.name}${item.variant ? ` (${item.variant})` : ""}`).join(", ")}`,
+      ),
+    );
+  }
+  return lines.join("\n");
+}
+
+async function recordAiOrder(input: {
+  userId: string;
+  conversation: { id: string; whatsapp_jid: string; contact_name: string | null };
+  settings: AgentSettings;
+  orderDraft: OrderDraft;
+  status: OrderStatus;
+}): Promise<CommerceOrder | null> {
+  try {
+    // Re-read latest knowledge right before mutating so concurrent edits aren't overwritten.
+    const latest = await loadSettings(input.userId);
+    const created = createOrderInKnowledge(latest.knowledge, {
+      customerName:
+        input.orderDraft.customerName?.trim() ||
+        input.conversation.contact_name ||
+        phoneFromJid(input.conversation.whatsapp_jid) ||
+        "WhatsApp customer",
+      customerPhone: phoneFromJid(input.conversation.whatsapp_jid),
+      conversationId: input.conversation.id,
+      whatsappJid: input.conversation.whatsapp_jid,
+      deliveryAddress: input.orderDraft.deliveryAddress,
+      notes:
+        input.orderDraft.notes ||
+        (input.status === "pending"
+          ? "Captured by AI agent — pending confirmation"
+          : "Created by AI agent"),
+      status: input.status,
+      paymentStatus: "unpaid",
+      source: "ai_agent",
+      items: input.orderDraft.items.map((item) => ({
+        name: item.name,
+        variant: item.variant,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      })),
+    });
+    const { error } = await supabaseAdmin
+      .from("ai_agent_settings")
+      .update({
+        knowledge: created.knowledge as unknown as NonNullable<Json>,
+        updated_at: iso(new Date()),
+      })
+      .eq("user_id", input.userId);
+    if (error) {
+      console.error(`AI order save failed: ${error.message}`);
+      return null;
+    }
+    return created.order;
+  } catch (err) {
+    console.error(`AI order creation failed: ${errorText(err)}`);
+    return null;
+  }
 }
 
 async function loadTranscript(conversationId: string) {
@@ -292,6 +385,7 @@ async function handleMessage(
 
   try {
     const transcript = await loadTranscript(conversation.id);
+    const customerContext = buildCustomerContext(conversation, settings);
     const written = await writeReply({
       system: buildAgentSystemPrompt(settings),
       prompt: buildAgentUserPrompt({
@@ -299,6 +393,7 @@ async function handleMessage(
         transcript: buildTranscript(transcript),
         settings,
         instructions: conversation.ai_instructions ?? "",
+        customerContext,
         now: new Date(),
       }),
     });
@@ -339,20 +434,44 @@ async function handleMessage(
     }
 
     if (decision.action === "suggest") {
+      let detail = "Waiting for you to use it";
+      if (output.orderDraft && settings.permissions.create_orders !== "blocked") {
+        const createdOrder = await recordAiOrder({
+          userId,
+          conversation,
+          settings,
+          orderDraft: output.orderDraft,
+          status: "pending",
+        });
+        if (createdOrder)
+          detail = `Order ${createdOrder.orderNumber} drafted (${createdOrder.total})`;
+      }
       await updateReply(replyId, {
         status: "suggested",
         reply_text: text,
-        detail: "Waiting for you to use it",
+        detail,
         ...base,
       });
       return { kind: "suggested" };
     }
 
     if (decision.action === "approve") {
+      let detail = ESCALATION_LABELS[decision.reason];
+      if (output.orderDraft && settings.permissions.create_orders !== "blocked") {
+        const createdOrder = await recordAiOrder({
+          userId,
+          conversation,
+          settings,
+          orderDraft: output.orderDraft,
+          status: "pending",
+        });
+        if (createdOrder)
+          detail = `Order ${createdOrder.orderNumber} (${createdOrder.total}) · ${detail}`;
+      }
       await updateReply(replyId, {
         status: "awaiting_approval",
         reply_text: text,
-        detail: ESCALATION_LABELS[decision.reason],
+        detail: detail.slice(0, 300),
         ...base,
       });
       await handToHuman(userId, conversation.id, settings, decision.reason);
@@ -406,9 +525,23 @@ async function handleMessage(
       });
       return { kind: "failed", detail: sent.error };
     }
+    let sentDetail: string | null = null;
+    if (output.orderDraft && settings.permissions.create_orders !== "blocked") {
+      const createdOrder = await recordAiOrder({
+        userId,
+        conversation,
+        settings,
+        orderDraft: output.orderDraft,
+        status: "confirmed",
+      });
+      if (createdOrder) {
+        sentDetail = `Order ${createdOrder.orderNumber} created (${createdOrder.total})`;
+      }
+    }
     await updateReply(replyId, {
       status: "sent",
       reply_text: text,
+      detail: sentDetail,
       whatsapp_message_id: sent.id || null,
       follow_up_required: output.followUpRequired,
       follow_up_at: output.followUpRequired ? iso(new Date()) : null,
@@ -489,6 +622,10 @@ export async function createSuggestion(
   if (!conversation.data) return null;
   const settings = await loadSettings(userId);
   const transcript = await loadTranscript(conversationId);
+  const customerContext = buildCustomerContext(
+    { id: conversation.data.id, whatsapp_jid: conversation.data.whatsapp_jid },
+    settings,
+  );
   const written = await writeReply({
     system: buildAgentSystemPrompt(settings),
     prompt: buildAgentUserPrompt({
@@ -496,6 +633,7 @@ export async function createSuggestion(
       transcript: buildTranscript(transcript),
       settings,
       instructions: [conversation.data.ai_instructions, instructions].filter(Boolean).join("\n"),
+      customerContext,
       now: new Date(),
     }),
   });

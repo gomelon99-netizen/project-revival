@@ -4,6 +4,8 @@ import {
   ACTION_KEYS,
   AGENT_MODES,
   DEFAULT_SETTINGS,
+  ORDER_STATUSES,
+  PAYMENT_STATUSES,
   PERMISSION_LEVELS,
   SENTIMENTS,
   TONES,
@@ -59,15 +61,73 @@ const openingHourSchema = z.object({
   open: time,
   close: time,
 });
-const productVariantSchema = z.object({ name: text(160), price: text(80), stock: text(80) });
+const productVariantSchema = z.object({
+  name: text(160),
+  price: text(80),
+  stock: text(80),
+  sku: text(64).optional(),
+});
 const productSchema = z.object({
+  id: text(64).optional(),
   name: text(160),
   description: text(2000),
   stock: text(80),
   price: text(80),
+  sku: text(64).optional(),
+  category: text(80).optional(),
+  status: z.enum(["active", "draft", "archived"]).optional(),
+  lowStockThreshold: z.number().int().min(0).max(10000).optional(),
   variants: z.array(productVariantSchema).max(30),
 });
-const serviceSchema = z.object({ name: text(160), description: text(2000), price: text(80) });
+const serviceSchema = z.object({
+  id: text(64).optional(),
+  name: text(160),
+  description: text(2000),
+  price: text(80),
+  duration: text(80).optional(),
+  category: text(80).optional(),
+  status: z.enum(["active", "paused"]).optional(),
+});
+const orderItemSchema = z.object({
+  itemId: text(64).optional(),
+  itemType: z.enum(["product", "service"]),
+  name: text(160).min(1),
+  variant: text(160).optional(),
+  quantity: z.number().int().min(1).max(10000),
+  unitPrice: text(80),
+});
+const orderSchema = z.object({
+  id: text(64).min(1),
+  orderNumber: text(32).min(1),
+  customerName: text(160),
+  customerPhone: text(64),
+  customerId: text(64).optional(),
+  conversationId: text(64).optional(),
+  whatsappJid: text(120).optional(),
+  items: z.array(orderItemSchema).min(1).max(50),
+  total: text(80),
+  status: z.enum(ORDER_STATUSES),
+  paymentStatus: z.enum(PAYMENT_STATUSES),
+  source: z.enum(["manual", "ai_agent"]),
+  stockDeducted: z.boolean().optional(),
+  deliveryAddress: text(300).optional(),
+  notes: text(1000).optional(),
+  createdAt: text(40),
+  updatedAt: text(40),
+});
+const customerSchema = z.object({
+  id: text(64).min(1),
+  name: text(160),
+  phone: text(64),
+  email: text(160).optional(),
+  whatsappJid: text(120).optional(),
+  conversationId: text(64).optional(),
+  address: text(300).optional(),
+  tags: z.array(text(40)).max(15).optional(),
+  notes: text(1000).optional(),
+  createdAt: text(40),
+  updatedAt: text(40),
+});
 const faqEntrySchema = z.object({ question: text(500), answer: text(4000) });
 const knowledgeSchema = z.object({
   businessName: text(160),
@@ -81,8 +141,10 @@ const knowledgeSchema = z.object({
   locations: z.array(businessLocationSchema).max(20),
   hours: text(4000),
   openingHours: z.array(openingHourSchema).max(7),
-  productsStructured: z.array(productSchema).max(100),
+  productsStructured: z.array(productSchema).max(150),
   servicesStructured: z.array(serviceSchema).max(100),
+  orders: z.array(orderSchema).max(200).optional().default([]),
+  customers: z.array(customerSchema).max(200).optional().default([]),
   products: text(KNOWLEDGE_SECTION_MAX),
   services: text(KNOWLEDGE_SECTION_MAX),
   pricing: text(KNOWLEDGE_SECTION_MAX),
