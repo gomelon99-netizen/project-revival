@@ -8,7 +8,7 @@ export function GoogleButton({ onClick, disabled }: { onClick: () => void; disab
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-border bg-card px-3 text-sm font-medium leading-5 text-foreground transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-60",
+        "flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-border bg-background px-4 text-sm font-semibold leading-5 text-foreground transition-colors hover:border-foreground/35 hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-60",
       )}
     >
       <svg

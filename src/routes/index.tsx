@@ -1,35 +1,51 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock3 } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  KeyRound,
+  Lock,
+  Play,
+  QrCode,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
-import heroShopImg from "@/assets/images/hero_shop_operations_1797503502953.jpg";
-import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
-import teamHandoffImg from "@/assets/images/team_handoff_desk_1797503502021.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
+import { HeroVisual, WalkthroughDialog } from "@/components/marketing/hero-showcase";
 import { InboxMock } from "@/components/marketing/inbox-mock";
+import {
+  AwesomeFeaturesSection,
+  GuardrailsAndHoursSection,
+  KnowledgeShowcaseSection,
+  SectionBadge,
+  TestimonialsAndMetricsSection,
+  TrustedCapabilitiesStrip,
+} from "@/components/marketing/landing-sections";
 import { ModePhone } from "@/components/marketing/mode-preview";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { MODES, PERMISSION_INFO, type AgentMode, type PermissionLevel } from "@/lib/agent/types";
+import { MODES, type AgentMode } from "@/lib/agent/types";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "relay — your WhatsApp inbox, answered with care" },
+      { title: "relay — AI customer agent & shared inbox for WhatsApp" },
       {
         name: "description",
         content:
-          "Stop losing customers to an unattended WhatsApp inbox. relay brings your existing WhatsApp into a shared inbox, handles routine questions and puts sensitive decisions in your hands.",
+          "Put an AI customer agent on your existing WhatsApp number. Train it on your products, pricing, and website, automate routine replies with strict permissions, follow up on quiet leads, and hand sensitive chats to your team.",
       },
-      { property: "og:title", content: "relay — your WhatsApp inbox, answered with care" },
+      { property: "og:title", content: "relay — AI customer agent & shared inbox for WhatsApp" },
       {
         property: "og:description",
         content:
-          "Stop losing customers to an unattended WhatsApp inbox. relay handles routine replies and brings the conversations that need you to the front.",
+          "An AI customer agent and shared inbox for your existing WhatsApp number—trained on your business details with Copilot, Hybrid, and Autonomous modes.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,181 +54,121 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+/* ------------------------------------------------------------------ */
+
+function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
+  return (
+    <section className="relative overflow-hidden bg-background pb-12 pt-8 sm:pb-16 sm:pt-12">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8">
+          {/* Left column with restored original title, compact scale, and crisp black-and-white palette */}
+          <div className="relative z-10 max-w-lg">
+            <SectionBadge>relay — AI WhatsApp Agent</SectionBadge>
+
+            <h1 className="mt-5 font-display text-[1.9rem] font-bold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.4rem] lg:text-[2.65rem]">
+              An AI agent for your WhatsApp—that knows when to hand off to you.
+            </h1>
+
+            <p className="mt-4 max-w-[28rem] text-[15px] leading-[1.65] text-muted-foreground">
+              relay pairs with your existing WhatsApp number, learns your catalog, pricing, and
+              policies from your business profile or website, and answers routine questions while
+              pausing whenever a decision matters.
+            </p>
+
+            {/* Primary pill CTA + Circular Play Demo button */}
+            <div className="relative mt-8 flex flex-wrap items-center gap-5 sm:gap-7">
+              <Button
+                asChild
+                size="lg"
+                className="h-12 rounded-full bg-foreground px-6 text-[14px] font-semibold text-background shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-foreground/90"
+              >
+                <Link to="/auth" className="inline-flex items-center gap-3">
+                  <QrCode className="size-4 shrink-0" />
+                  <span className="h-4 w-px bg-background/25" aria-hidden="true" />
+                  <span>Connect WhatsApp</span>
+                </Link>
+              </Button>
+
+              <button
+                type="button"
+                onClick={onOpenDemo}
+                className="group inline-flex cursor-pointer items-center gap-3 text-left"
+              >
+                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-foreground/30 bg-background text-foreground shadow-sm transition-all group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
+                  <Play className="ml-0.5 size-4 fill-current" />
+                </span>
+                <span className="text-[12.5px] font-semibold leading-tight text-foreground">
+                  Watch
+                  <br />
+                  Live Tour
+                </span>
+              </button>
+            </div>
+
+            {/* Bottom two icon micro-perks */}
+            <div className="mt-10 flex flex-wrap items-center gap-7 sm:gap-9">
+              <div className="inline-flex items-center gap-2.5">
+                <span className="grid size-8 place-items-center rounded-full border border-border bg-secondary text-foreground">
+                  <RefreshCw className="size-3.5" />
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
+                  Start Free in Copilot
+                </span>
+              </div>
+
+              <div className="inline-flex items-center gap-2.5">
+                <span className="grid size-8 place-items-center rounded-full border border-border bg-secondary text-foreground">
+                  <Smartphone className="size-3.5" />
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
+                  Keep Your Existing Number
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right seamless WhatsApp hand mockup + floating Copilot card */}
+          <div>
+            <HeroVisual />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
 const MODE_CAPTION: Record<AgentMode, string> = {
   copilot: "Nothing is sent until you tap Use. You can edit the wording first.",
   hybrid: "Routine replies go out automatically. Anything sensitive waits for you.",
-  autonomous: "relay answers and sends within the permissions you set.",
+  autonomous: "relay answers and sends within the 7 permissions you set.",
 };
 
-const HEADING =
-  "text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.45rem]";
-const LEAD = "text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]";
-
-function EditorialPhoto({ src, alt, className }: { src: string; alt: string; className?: string }) {
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return (
-      <div
-        className={cn(
-          "flex items-center justify-center rounded-xl border border-border bg-secondary p-8 text-center text-sm text-muted-foreground",
-          className,
-        )}
-      >
-        <span>{alt}</span>
-      </div>
-    );
-  }
-
-  return (
-    <img
-      src={src}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={cn("rounded-xl border border-border object-cover", className)}
-    />
-  );
-}
-
-const HERO_FACTS = [
-  { label: "Existing number", detail: "Keep your WhatsApp Business or personal number" },
-  { label: "3 reply modes", detail: "Copilot, Hybrid, or Autonomous per account or chat" },
-  { label: "20 msg / min cap", detail: "Built-in pacing with zero bulk broadcasts" },
-  { label: "AES-256-GCM", detail: "Encrypted session keys kept out of the browser" },
-];
-
-function Hero() {
-  return (
-    <section className="border-b border-border bg-background">
-      <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16">
-        <div className="grid items-stretch gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-          <div className="flex flex-col justify-center">
-            <p className="text-sm font-medium text-primary">
-              Shared WhatsApp inbox · Existing phone number
-            </p>
-            <h1 className="mt-4 max-w-xl text-balance text-[2.35rem] font-semibold leading-[1.06] tracking-[-0.035em] text-foreground sm:text-[3.35rem]">
-              Your business already lives on WhatsApp. Run it like a real inbox.
-            </h1>
-            <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-muted-foreground sm:text-[17.5px]">
-              relay connects your existing number to a shared web workspace. Answer stock and
-              pricing questions from your product catalog, and hand refunds or edge cases straight
-              to your team.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-5">
-              <Button asChild size="lg" className="h-11 rounded-lg px-5 text-sm font-medium">
-                <Link to="/auth">
-                  Connect WhatsApp <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Link
-                to="/how-it-works"
-                className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
-              >
-                See how linking works
-              </Link>
-            </div>
-            <p className="mt-5 text-xs text-muted-foreground">
-              Keep your phone number · Pair via QR code in two minutes · Disconnect anytime
-            </p>
-          </div>
-
-          <div className="min-h-[18rem] lg:min-h-[26rem]">
-            <EditorialPhoto
-              src={heroShopImg}
-              alt="Shop manager reviewing customer orders on a laptop at an oak counter"
-              className="aspect-[16/10] w-full lg:aspect-auto lg:h-full"
-            />
-          </div>
-        </div>
-
-        <div className="mt-12 grid gap-6 border-t border-border pt-8 sm:grid-cols-2 lg:grid-cols-4">
-          {HERO_FACTS.map((fact) => (
-            <div key={fact.label}>
-              <p className="font-mono text-sm font-medium tabular-nums text-foreground">
-                {fact.label}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{fact.detail}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-const INBOX_POINTS = [
-  {
-    title: "Photos, voice notes, and PDFs",
-    text: "Send and listen to voice notes, inspect order photos, and share invoices up to 6 MB without switching devices.",
-  },
-  {
-    title: "Live delivery and read ticks",
-    text: "Track sent, delivered, and read state directly beside every customer message.",
-  },
-  {
-    title: "Summaries and clean hand-offs",
-    text: "Every conversation keeps an updated summary, tone reading, and owner so teammates pick up without scrolling back.",
-  },
-];
-
-function Inbox() {
-  return (
-    <section id="inbox" className="border-b border-border bg-secondary">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="grid gap-6 md:grid-cols-[1fr_1fr] md:items-end">
-          <h2 className={cn(HEADING, "text-balance")}>
-            One inbox for your team, your catalog, and your rules.
-          </h2>
-          <p className={LEAD}>
-            Click through the sample conversations below to see how Copilot drafts, keyword
-            escalations, and automated stock answers sit side by side.
-          </p>
-        </div>
-
-        <div className="mt-10">
-          <InboxMock />
-        </div>
-
-        <div className="mt-10 grid gap-8 border-t border-border pt-8 md:grid-cols-3">
-          {INBOX_POINTS.map((p) => (
-            <div key={p.title}>
-              <h3 className="text-base font-semibold text-foreground">{p.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-function Modes() {
+function ModesSection() {
   const [active, setActive] = useState<AgentMode>("hybrid");
   const mode = MODES.find((m) => m.key === active)!;
   const order: AgentMode[] = ["copilot", "hybrid", "autonomous"];
 
   return (
-    <section id="modes" className="border-b border-border bg-background">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="max-w-2xl">
-          <h2 className={cn(HEADING, "text-balance")}>Choose how much relay handles.</h2>
-          <p className={cn(LEAD, "mt-3")}>
-            One policy engine, three ways to run it. Switch modes across your account or override a
-            single conversation whenever you need to step in.
-          </p>
-        </div>
-
-        <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+    <section id="modes" className="bg-background py-16 sm:py-22">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+          {/* Left copy + interactive tab switcher */}
           <div>
+            <SectionBadge>3 Flexible Operating Modes</SectionBadge>
+            <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.15rem]">
+              Choose How Much relay Handles
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+              One policy engine, three ways to run it. Switch modes globally or override a single
+              conversation whenever a customer needs human judgment.
+            </p>
+
             <div
               role="tablist"
               aria-label="Reply modes"
-              className="inline-flex rounded-lg border border-border bg-secondary p-1"
+              className="mt-7 inline-flex rounded-full border border-border bg-secondary p-1"
             >
               {order.map((key) => {
                 const m = MODES.find((x) => x.key === key)!;
@@ -225,9 +181,9 @@ function Modes() {
                     aria-selected={selected}
                     onClick={() => setActive(key)}
                     className={cn(
-                      "whitespace-nowrap shrink-0 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+                      "cursor-pointer whitespace-nowrap shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-all",
                       selected
-                        ? "bg-background text-foreground shadow-[var(--shadow-soft)]"
+                        ? "bg-foreground text-background shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -237,28 +193,51 @@ function Modes() {
               })}
             </div>
 
-            <div key={active} className="rise mt-8 max-w-lg">
-              <p className="text-sm font-medium text-primary">{mode.tagline}</p>
-              <p className="mt-2 text-lg leading-relaxed text-foreground">{mode.description}</p>
-              <ul className="mt-6 grid gap-2.5">
+            <div
+              key={active}
+              className="rise mt-7 max-w-lg rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+                {mode.tagline}
+              </p>
+              <p className="mt-2 text-base font-medium leading-relaxed text-foreground">
+                {mode.description}
+              </p>
+              <ul className="mt-5 grid gap-2.5">
                 {mode.points.map((p) => (
                   <li
                     key={p}
-                    className="flex items-start gap-2.5 text-[15px] text-muted-foreground"
+                    className="flex items-start gap-2.5 text-[14px] text-muted-foreground"
                   >
-                    <Check className="mt-[0.2em] size-4 shrink-0 text-primary" />
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-foreground">
+                      <Check className="size-3" />
+                    </span>
                     <span>{p}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
+              <p className="mt-5 border-t border-border pt-4 text-xs font-medium text-muted-foreground">
                 {MODE_CAPTION[active]}
               </p>
             </div>
           </div>
 
-          <div key={`${active}-phone`} className="rise mx-auto lg:mx-0">
-            <ModePhone mode={active} />
+          {/* Right backdrop + interactive ModePhone */}
+          <div className="relative mx-auto flex w-full max-w-[28rem] items-center justify-center py-4">
+            <svg
+              viewBox="0 0 420 460"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 m-auto w-full select-none"
+            >
+              <path
+                d="M72,56 C146,12 296,18 358,92 C420,166 410,318 342,390 C274,462 118,452 58,376 C-2,300 -2,100 72,56 Z"
+                fill="#eeeeea"
+              />
+              <circle cx="355" cy="365" r="36" fill="#e2e2dd" />
+            </svg>
+            <div key={`${active}-phone`} className="rise relative z-10">
+              <ModePhone mode={active} />
+            </div>
           </div>
         </div>
       </div>
@@ -268,167 +247,86 @@ function Modes() {
 
 /* ------------------------------------------------------------------ */
 
-const PERMISSION_ROWS: { action: string; level: PermissionLevel }[] = [
-  { action: "Answer customer questions", level: "allowed" },
-  { action: "Check stock", level: "allowed" },
-  { action: "Generate quotes", level: "allowed" },
-  { action: "Create orders", level: "allowed" },
-  { action: "Confirm payments", level: "verification" },
-  { action: "Promises about delivery", level: "verified_only" },
-  { action: "Issue refunds", level: "human_approval" },
-];
-
-const LEVEL_TEXT_TONE: Record<PermissionLevel, string> = {
-  allowed: "text-primary",
-  verified_only: "text-foreground",
-  verification: "text-foreground",
-  human_approval: "text-clay",
-  blocked: "text-destructive",
-};
-
-const RULES = [
-  {
-    n: "01.",
-    title: "Working hours",
-    text: "Set your open days and hours. Outside them, relay pauses automation and sends the holding message you wrote.",
-  },
-  {
-    n: "02.",
-    title: "Escalation triggers",
-    text: "Keywords like refund, complaint, or lawyer, an upset tone, or four unanswered replies stop the agent and assign a person.",
-  },
-  {
-    n: "03.",
-    title: "Single quiet follow-up",
-    text: "If an active inquiry goes quiet after relay replies, it can check in once after a delay you choose. Never more.",
-  },
-];
-
-function Control() {
+function InboxShowcaseSection() {
   return (
-    <section className="border-b border-border bg-background">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+    <section id="inbox" className="border-t border-border/70 bg-background py-16 sm:py-22">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <SectionBadge>Shared Team Workspace</SectionBadge>
+          <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.15rem]">
+            Inside Your Live WhatsApp Inbox
+          </h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            Click between the four sample customer threads below to test Copilot drafts, refund
+            escalations, stock lookups, AI summaries, and active rule guardrails.
+          </p>
+        </div>
+
+        <div className="mt-10 rounded-3xl border border-border/80 bg-secondary/50 p-2 sm:p-4">
+          <InboxMock />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const SECURITY_PILLARS = [
+  {
+    icon: Lock,
+    title: "AES-256-GCM encrypted link keys",
+    text: "WhatsApp device credentials stay encrypted on disk in the isolated link service—never stored in your database, browser storage, or logs.",
+  },
+  {
+    icon: KeyRound,
+    title: "1-hour HMAC signed tickets",
+    text: "Browser sessions authenticate through signed one-hour tickets, and inbound WhatsApp ingests verify a shared server secret.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Row-level isolation & 20/min cap",
+    text: "Every workspace read enforces Supabase row-level security, while outbound messaging is strictly capped at 20 messages per minute.",
+  },
+];
+
+function SecurityFoundationSection() {
+  return (
+    <section className="border-t border-border/70 bg-secondary/45 py-16 sm:py-20">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h2 className={cn(HEADING, "text-balance")}>Clear boundaries on every action.</h2>
-            <p className={cn(LEAD, "mt-3")}>
-              Set account-wide permissions once, then switch any individual thread to Human, AI, or
-              Waiting for human whenever a conversation needs judgment.
-            </p>
-
-            <div className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
-              <div className="flex items-center justify-between border-b border-border bg-secondary px-5 py-3 text-xs font-medium text-muted-foreground">
-                <span>Action</span>
-                <span>Default policy</span>
-              </div>
-              <ul className="divide-y divide-border">
-                {PERMISSION_ROWS.map((row) => (
-                  <li
-                    key={row.action}
-                    className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm"
-                  >
-                    <span className="text-foreground">{row.action}</span>
-                    <span
-                      className={cn(
-                        "inline-flex shrink-0 items-center gap-1.5 font-medium",
-                        LEVEL_TEXT_TONE[row.level],
-                      )}
-                    >
-                      {row.level === "human_approval" && <Clock3 className="size-3.5" />}
-                      {PERMISSION_INFO[row.level].short}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <SectionBadge>Security Architecture</SectionBadge>
+            <h2 className="mt-3 font-display text-[1.65rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2rem]">
+              Isolated by Design for a Live Number
+            </h2>
           </div>
-
-          <div className="flex flex-col justify-between gap-8">
-            <EditorialPhoto
-              src={teamHandoffImg}
-              alt="Customer operations teammates reviewing conversations together at a desk"
-              className="aspect-[4/3] w-full"
-            />
-
-            <div className="divide-y divide-border border-t border-border">
-              {RULES.map((r) => (
-                <div key={r.title} className="grid grid-cols-[2.25rem_1fr] gap-3 py-4">
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground pt-1">
-                    {r.n}
-                  </span>
-                  <div>
-                    <h3 className="text-base font-semibold text-foreground">{r.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{r.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Button asChild variant="outline" className="h-10 rounded-full px-5 font-semibold">
+            <Link to="/security">
+              Read full security model
+              <ArrowRight className="ml-1.5 size-4" />
+            </Link>
+          </Button>
         </div>
-      </div>
-    </section>
-  );
-}
 
-/* ------------------------------------------------------------------ */
-
-const SECURITY_ITEMS = [
-  {
-    n: "01",
-    title: "Encrypted WhatsApp credentials",
-    text: "Your session keys are encrypted at rest on the link service with AES-256-GCM—never stored in the database, browser storage, or logs.",
-  },
-  {
-    n: "02",
-    title: "Short-lived signed tickets",
-    text: "Browser sessions authenticate with one-hour HMAC-signed tickets. Ingest requests from the link service require a shared server secret.",
-  },
-  {
-    n: "03",
-    title: "Row-level workspace isolation",
-    text: "Database row-level security restricts every read to the signed-in account, and outbound sending is capped at 20 messages per minute.",
-  },
-];
-
-function Security() {
-  return (
-    <section className="border-b border-border bg-secondary">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-          <div className="flex flex-col justify-between gap-8">
-            <div>
-              <h2 className={cn(HEADING, "text-balance")}>Built for a live WhatsApp connection.</h2>
-              <p className={cn(LEAD, "mt-3")}>
-                Because relay maintains an active device link, credentials, message ingestion, and
-                outbound rate limits are isolated by design.
-              </p>
-              <div className="mt-6">
-                <Button asChild variant="outline" className="h-10 rounded-lg px-4">
-                  <Link to="/security">Read the security model</Link>
-                </Button>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {SECURITY_PILLARS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]"
+              >
+                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-foreground">
+                  <Icon className="size-4.5" />
+                </span>
+                <h3 className="mt-4 font-display text-base font-bold text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
               </div>
-            </div>
-
-            <EditorialPhoto
-              src={mobileLinkImg}
-              alt="Business owner holding smartphone beside laptop on an oak desk"
-              className="aspect-[4/3] w-full"
-            />
-          </div>
-
-          <div className="divide-y divide-border border-y border-border self-center bg-background rounded-xl border-x px-6">
-            {SECURITY_ITEMS.map((item) => (
-              <div key={item.n} className="grid grid-cols-[2.25rem_1fr] gap-4 py-6">
-                <span className="font-mono text-xs tabular-nums text-primary pt-1">{item.n}</span>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                    {item.text}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -440,7 +338,7 @@ function Security() {
 const FAQ: FaqItem[] = [
   {
     q: "Do I need a new WhatsApp number?",
-    a: "No. relay links to the number you already use, the same way WhatsApp Web does. Scan a code from WhatsApp → Linked devices and your chats appear in the inbox.",
+    a: "No. relay links to the number you already use, the same way WhatsApp Web does. Scan a code from WhatsApp -> Linked devices and your chats appear in the inbox.",
   },
   {
     q: "Will my phone still work normally?",
@@ -468,18 +366,21 @@ const FAQ: FaqItem[] = [
   },
 ];
 
-function Faq() {
+function FaqSection() {
   return (
-    <section id="faq" className="border-b border-border bg-background">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.3fr] lg:gap-16">
+    <section id="faq" className="border-t border-border/70 bg-background py-16 sm:py-22">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="grid gap-10 lg:grid-cols-[0.88fr_1.32fr] lg:gap-16">
           <div className="lg:sticky lg:top-24 lg:self-start">
-            <h2 className={HEADING}>Common questions</h2>
-            <p className={cn(LEAD, "mt-3 max-w-sm")}>
+            <SectionBadge>FAQ</SectionBadge>
+            <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
+              Common Questions
+            </h2>
+            <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
               Something not covered? Write to us and a real person will answer, usually within two
               working days.
             </p>
-            <Button asChild variant="outline" className="mt-6 h-10 rounded-lg px-4">
+            <Button asChild variant="outline" className="mt-6 h-10 rounded-full px-5 font-semibold">
               <a href={`mailto:${SITE.email}`}>Email support</a>
             </Button>
           </div>
@@ -492,29 +393,54 @@ function Faq() {
 
 /* ------------------------------------------------------------------ */
 
-function FinalCta() {
+function FinalBannerCta() {
   return (
-    <section className="bg-secondary">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-        <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
-            <h2 className={cn(HEADING, "text-balance")}>
-              Start with the number your customers already have.
-            </h2>
-            <p className={cn(LEAD, "mt-3")}>
-              Create an account, scan the QR code, and begin in Copilot mode so nothing goes out
-              without your review.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg" className="h-11 rounded-lg px-5">
-              <Link to="/auth">
-                Open your inbox <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 rounded-lg px-5">
-              <Link to="/how-it-works">How linking works</Link>
-            </Button>
+    <section className="bg-background pb-16 pt-4 sm:pb-22">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <div className="relative overflow-hidden rounded-[2rem] bg-foreground px-6 py-12 text-background shadow-[0_24px_60px_-20px_rgba(20,20,19,0.28)] sm:px-12 sm:py-16">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full border border-white/10 bg-white/5"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 right-24 size-64 rounded-full bg-white/10 blur-2xl"
+          />
+
+          <div className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+            <div className="max-w-xl">
+              <span className="inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white">
+                Ready in two minutes
+              </span>
+              <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-white sm:text-[2.15rem]">
+                Start with the WhatsApp number your customers already trust.
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-white/75">
+                Create an account, scan the QR code, import your site or catalog, and start safely
+                in Copilot mode.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3.5">
+              <Button
+                asChild
+                size="lg"
+                className="h-12 rounded-full bg-background px-7 text-sm font-bold text-foreground hover:bg-background/90"
+              >
+                <Link to="/auth">
+                  Open your inbox
+                  <ArrowRight className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="h-12 rounded-full border-white/30 bg-transparent px-6 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link to="/how-it-works">How linking works</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -526,6 +452,7 @@ function FinalCta() {
 
 function Index() {
   const navigate = useNavigate();
+  const [demoOpen, setDemoOpen] = useState(false);
 
   // Signed-in people go straight to their conversations.
   useEffect(() => {
@@ -538,15 +465,20 @@ function Index() {
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">
-        <Hero />
-        <Inbox />
-        <Modes />
-        <Control />
-        <Security />
-        <Faq />
-        <FinalCta />
+        <Hero onOpenDemo={() => setDemoOpen(true)} />
+        <TrustedCapabilitiesStrip />
+        <AwesomeFeaturesSection />
+        <KnowledgeShowcaseSection />
+        <ModesSection />
+        <InboxShowcaseSection />
+        <GuardrailsAndHoursSection />
+        <TestimonialsAndMetricsSection />
+        <SecurityFoundationSection />
+        <FaqSection />
+        <FinalBannerCta />
       </main>
       <SiteFooter />
+      <WalkthroughDialog open={demoOpen} onOpenChange={setDemoOpen} />
     </div>
   );
 }

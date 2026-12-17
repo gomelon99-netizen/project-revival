@@ -20,18 +20,18 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
       {mode === "copilot" && (
         <>
           <Incoming time="09:12">
-            Hi, do you deliver to Westlands? Need it before the weekend.
+            Hi, do you offer same-day courier delivery? Need it before the weekend.
           </Incoming>
           <div className="mt-1 rounded-lg border border-border bg-background p-3">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-medium text-primary">Suggested reply</span>
+              <span className="font-semibold text-foreground">Suggested reply</span>
               <span className="text-muted-foreground">Not sent</span>
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-foreground">
-              Yes, we deliver within Nairobi, same day if you order before 4pm. Would that suit you?
+              Yes, we offer same-day local courier if you order before 4pm. Would that suit you?
             </p>
             <div className="mt-3 flex gap-1.5">
-              <span className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-[11px] font-medium text-primary-foreground">
+              <span className="inline-flex h-7 items-center rounded-md bg-foreground px-3 text-[11px] font-medium text-background">
                 Use
               </span>
               <span className="inline-flex h-7 items-center rounded-md border border-border px-3 text-[11px] font-medium">
@@ -49,7 +49,7 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
             I’m sorry about that, Tomas. I’m passing this to the team who handles replacements.
           </Outgoing>
           <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
-            <ArrowRightLeft className="size-3.5 shrink-0 text-primary" />
+            <ArrowRightLeft className="size-3.5 shrink-0 text-foreground" />
             <span>
               Handed to <span className="font-medium text-foreground">Sam</span> · waiting for a
               person
@@ -62,13 +62,13 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
       {mode === "autonomous" && (
         <>
           <Incoming time="14:20">Do you have the 60cm tiles in stock?</Incoming>
-          <Outgoing time="14:20">Yes, 120 in stock at KSh 950 each. How many do you need?</Outgoing>
+          <Outgoing time="14:20">Yes, 120 in stock at $12 each. How many do you need?</Outgoing>
           <Incoming time="14:21">40. Can you deliver on Saturday?</Incoming>
           <Outgoing time="14:21">
-            We can, before 2pm in Nairobi. The total is KSh 38,000. Shall I put the order together?
+            We can, before 2pm locally. The total is $480. Shall I put the order together?
           </Outgoing>
           <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
-            <Lock className="size-3.5 shrink-0 text-primary" />
+            <Lock className="size-3.5 shrink-0 text-foreground" />
             <span>Stock and quotes allowed · delivery verified only</span>
           </div>
         </>

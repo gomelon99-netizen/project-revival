@@ -208,6 +208,18 @@
   .rise {
     animation: rise 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
+
+  .relay-gradient-text {
+    color: var(--primary);
+  }
+
+  .float-slow {
+    animation: float-slow 6s ease-in-out infinite;
+  }
+
+  .float-slow-delayed {
+    animation: float-slow 7.5s ease-in-out 1.2s infinite;
+  }
 }
 
 @keyframes rise {
@@ -221,8 +233,20 @@
   }
 }
 
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rise {
+  .rise,
+  .float-slow,
+  .float-slow-delayed {
     animation: none;
   }
   * {

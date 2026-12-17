@@ -40,7 +40,7 @@ const THREADS: MockThread[] = [
   {
     id: "amina",
     name: "Amina Yusuf",
-    phone: "+254 712 000 214",
+    phone: "+1 (415) 555-0142",
     initials: "AY",
     preview: "Would same-day delivery suit you?",
     time: "09:41",
@@ -51,7 +51,7 @@ const THREADS: MockThread[] = [
     since: "Mar 2026",
     unread: 2,
     summary:
-      "Asking about delivery to Westlands before the weekend. Order copy #1042 sent; waiting on a Saturday time window.",
+      "Asking about Saturday delivery before the weekend. Order copy #1042 sent; waiting on a Saturday time window.",
     suggestion: {
       kind: "copilot",
       label: "Drafted reply · Copilot",
@@ -64,7 +64,7 @@ const THREADS: MockThread[] = [
   {
     id: "tomas",
     name: "Tomas Reyes",
-    phone: "+254 720 441 809",
+    phone: "+1 (415) 555-0189",
     initials: "TR",
     preview: "Can I get a refund instead?",
     time: "10:06",
@@ -88,9 +88,9 @@ const THREADS: MockThread[] = [
   {
     id: "fatuma",
     name: "Fatuma Ali",
-    phone: "+254 733 190 442",
+    phone: "+1 (415) 555-0164",
     initials: "FA",
-    preview: "Yes, 4 walnut sofas are in stock at KSh 64,000.",
+    preview: "Yes, 4 walnut sofas are in stock at $890.",
     time: "Sun",
     handling: "AI handling",
     handlingTone: "primary",
@@ -98,13 +98,13 @@ const THREADS: MockThread[] = [
     tone: "Neutral",
     since: "Feb 2026",
     summary:
-      "Checked stock and pricing for the walnut 3-seater sofa. Agent answered from catalog and quoted KSh 64,000.",
+      "Checked stock and pricing for the walnut 3-seater sofa. Agent answered from catalog and quoted $890.",
   },
   {
     id: "kelvin",
-    name: "Kelvin Mwangi",
-    phone: "+254 718 902 117",
-    initials: "KM",
+    name: "Kelvin Brooks",
+    phone: "+1 (415) 555-0197",
+    initials: "KB",
     preview: "I’ll come by the showroom on Thursday.",
     time: "Sat",
     handling: "Human handling",
@@ -132,10 +132,10 @@ export function InboxMock() {
           <span className="text-muted-foreground">Inbox</span>
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums text-muted-foreground">
-          <span>+254 700 812 300</span>
+          <span>+1 (415) 555-0100</span>
           <span className="text-border">·</span>
-          <span className="inline-flex items-center gap-1.5 text-primary">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <span className="size-1.5 rounded-full bg-foreground" aria-hidden="true" />
             WhatsApp linked
           </span>
         </div>
@@ -160,7 +160,7 @@ export function InboxMock() {
                     onClick={() => setSelectedId(t.id)}
                     className={cn(
                       "flex w-full items-start gap-2.5 px-3 py-3 text-left transition-colors",
-                      selected ? "bg-accent/65" : "hover:bg-secondary/70",
+                      selected ? "bg-secondary" : "hover:bg-secondary/60",
                     )}
                   >
                     <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border bg-secondary text-[11px] font-medium text-foreground">
@@ -181,17 +181,15 @@ export function InboxMock() {
                       <span className="mt-1 flex items-center justify-between gap-2 text-[10.5px]">
                         <span
                           className={cn(
-                            t.handlingTone === "clay"
-                              ? "font-medium text-clay"
-                              : t.handlingTone === "primary"
-                                ? "font-medium text-primary"
-                                : "text-muted-foreground",
+                            t.handlingTone === "clay" || t.handlingTone === "primary"
+                              ? "font-medium text-foreground"
+                              : "text-muted-foreground",
                           )}
                         >
                           {t.handling}
                         </span>
                         {t.unread && !usedIds[t.id] && (
-                          <span className="font-mono text-[10px] font-medium tabular-nums text-primary">
+                          <span className="font-mono text-[10px] font-semibold tabular-nums text-foreground">
                             {t.unread} new
                           </span>
                         )}
@@ -235,7 +233,7 @@ export function InboxMock() {
 
             {active.id === "amina" && (
               <>
-                <Incoming time="09:12">Hi, do you deliver to Westlands?</Incoming>
+                <Incoming time="09:12">Hi, do you offer same-day courier delivery?</Incoming>
                 <Outgoing time="09:14" tick="read">
                   Yes—same-day if ordered before 4pm. Your order copy is attached.
                 </Outgoing>
@@ -268,7 +266,7 @@ export function InboxMock() {
               <>
                 <Incoming time="11:18">Is the walnut 3-seater sofa still in stock?</Incoming>
                 <Outgoing time="11:18" tick="read">
-                  Yes, we have 4 in stock at KSh 64,000. Delivery within Nairobi takes 1–2 days.
+                  Yes, we have 4 in stock at $890. Standard local delivery takes 1–2 days.
                 </Outgoing>
               </>
             )}
@@ -277,7 +275,7 @@ export function InboxMock() {
               <>
                 <Incoming time="16:02">Are you open on Thursday afternoon?</Incoming>
                 <Outgoing time="16:05" tick="read">
-                  Yes, 9:00 am to 6:00 pm. Ask for Wanjiku at the front counter.
+                  Yes, 9:00 am to 6:00 pm. Ask for Maya at the front counter.
                 </Outgoing>
                 <Incoming time="16:06">Great, I’ll come by the showroom on Thursday.</Incoming>
               </>
@@ -294,7 +292,7 @@ export function InboxMock() {
             {active.suggestion && !isSentDemo && (
               <div className="mb-2.5 rounded-lg border border-border bg-secondary/70 p-3">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-medium text-primary">{active.suggestion.label}</span>
+                  <span className="font-semibold text-foreground">{active.suggestion.label}</span>
                   <span className="text-muted-foreground">{active.suggestion.status}</span>
                 </div>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-foreground">
@@ -304,7 +302,7 @@ export function InboxMock() {
                   <button
                     type="button"
                     onClick={() => setUsedIds((prev) => ({ ...prev, [active.id]: true }))}
-                    className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-[11px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                    className="inline-flex h-7 items-center rounded-md bg-foreground px-3 text-[11px] font-medium text-background transition-colors hover:bg-foreground/90"
                   >
                     {active.suggestion.primaryCta}
                   </button>
@@ -342,7 +340,7 @@ export function InboxMock() {
             <div className="mt-2 grid gap-1.5 text-[12px] text-foreground">
               <div className="flex items-center justify-between rounded-md border border-border px-2.5 py-1.5">
                 <span>{active.handling}</span>
-                <CheckCheck className="size-3.5 text-primary" />
+                <CheckCheck className="size-3.5 text-foreground" />
               </div>
               <div className="flex items-center justify-between rounded-md border border-border px-2.5 py-1.5 text-muted-foreground">
                 <span>Assignee</span>

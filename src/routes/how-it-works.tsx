@@ -40,7 +40,7 @@ function UL({ items }: { items: React.ReactNode[] }) {
     <ul className="grid gap-3">
       {items.map((item, i) => (
         <li key={i} className="flex gap-3 text-[15.5px] leading-relaxed text-foreground">
-          <Check className="mt-[0.35em] size-4 shrink-0 text-primary" strokeWidth={2.2} />
+          <Check className="mt-[0.35em] size-4 shrink-0 text-foreground" strokeWidth={2.2} />
           <span className="text-muted-foreground">{item}</span>
         </li>
       ))}
@@ -52,7 +52,7 @@ function Tip({ title, children }: { title: string; children: React.ReactNode }) 
   return (
     <aside className="rounded-lg border border-border bg-secondary/70 p-5">
       <div className="flex items-center gap-2">
-        <Info className="size-4 text-primary" />
+        <Info className="size-4 text-foreground" />
         <p className="text-sm font-medium text-foreground">{title}</p>
       </div>
       <div className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">{children}</div>
@@ -138,21 +138,25 @@ function HowItWorks() {
         {/* Hero */}
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
-            <p className="text-sm font-medium text-primary">How it works</p>
-            <h1 className="mt-4 max-w-3xl text-balance text-[2.1rem] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
+            <p className="text-sm font-medium text-foreground">How it works</p>
+            <h1 className="mt-4 max-w-3xl text-balance text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.45rem]">
               From setup to a calmer WhatsApp inbox.
             </h1>
-            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
+            <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted-foreground">
               Everything relay does is set up in a handful of screens, and you can change any of it
               later. This is the whole process, in the order you will do it.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-11 rounded-lg px-5">
+              <Button
+                asChild
+                size="lg"
+                className="h-11 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
+              >
                 <Link to="/auth">
                   Get started <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 rounded-lg px-5">
+              <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
                 <Link to="/security">Security model</Link>
               </Button>
             </div>
@@ -179,7 +183,7 @@ function HowItWorks() {
               ))}
             </ol>
             <details className="lg:hidden">
-              <summary className="cursor-pointer text-sm font-medium text-primary">
+              <summary className="cursor-pointer text-sm font-medium text-foreground">
                 Show steps
               </summary>
               <ol className="mt-3 grid gap-2">
@@ -221,7 +225,7 @@ function HowItWorks() {
                 breaks our{" "}
                 <Link
                   to="/terms"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  className="font-medium text-foreground underline underline-offset-4 hover:opacity-75"
                 >
                   terms
                 </Link>
@@ -325,7 +329,7 @@ function HowItWorks() {
                     className="flex items-center justify-between gap-4 border-b border-border px-5 py-3 text-[14.5px] last:border-b-0"
                   >
                     <span className="text-foreground">{a}</span>
-                    <span className="text-sm font-medium text-primary">{l}</span>
+                    <span className="text-sm font-medium text-foreground">{l}</span>
                   </div>
                 ))}
               </div>
@@ -426,7 +430,7 @@ function HowItWorks() {
         <section className="border-t border-border bg-secondary">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div>
-              <p className="text-sm font-medium text-primary">Troubleshooting</p>
+              <p className="text-sm font-medium text-foreground">Troubleshooting</p>
               <h2 className="mt-3 text-[1.5rem] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
                 If something doesn’t work
               </h2>
@@ -434,7 +438,7 @@ function HowItWorks() {
                 Most problems come from a lapsed link. If these don’t help, email{" "}
                 <a
                   href={`mailto:${SITE.email}`}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  className="font-medium text-foreground underline underline-offset-4 hover:opacity-75"
                 >
                   {SITE.email}
                 </a>
@@ -452,7 +456,11 @@ function HowItWorks() {
               <p className="max-w-xl text-[1.5rem] font-semibold leading-snug tracking-[-0.02em] text-foreground">
                 Ten minutes of setup, then it keeps going.
               </p>
-              <Button asChild size="lg" className="h-11 shrink-0 rounded-lg px-5">
+              <Button
+                asChild
+                size="lg"
+                className="h-11 shrink-0 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
+              >
                 <Link to="/auth">
                   Open your inbox <ArrowRight className="size-4" />
                 </Link>

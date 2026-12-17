@@ -27,14 +27,14 @@ export function FaqList({ items, className }: { items: FaqItem[]; className?: st
               <span className="mt-1 w-6 shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="flex-1 font-display text-base font-medium leading-snug text-foreground transition-colors group-hover:text-primary sm:text-[1.125rem]">
+              <span className="flex-1 font-display text-base font-medium leading-snug text-foreground transition-colors group-hover:text-foreground/75 sm:text-[1.125rem]">
                 {item.q}
               </span>
               <span
                 className={cn(
                   "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border transition-colors",
                   isOpen
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? "border-foreground bg-foreground text-background"
                     : "border-border text-foreground",
                 )}
               >

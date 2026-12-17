@@ -192,16 +192,14 @@ export function PhoneFrame({
     <div className={cn("phone", className)}>
       <div className="phone-screen">
         <div className="phone-notch" />
-        <div className="flex items-center gap-2.5 bg-primary px-4 pb-3 pt-8 text-primary-foreground">
-          <span className="grid size-8 place-items-center rounded-full bg-primary-foreground/15 text-[11px] font-semibold">
+        <div className="flex items-center gap-2.5 bg-foreground px-4 pb-3 pt-8 text-background">
+          <span className="grid size-8 place-items-center rounded-full bg-background/15 text-[11px] font-semibold">
             {initials}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold leading-tight">{title}</span>
             {subtitle && (
-              <span className="block truncate text-[10.5px] text-primary-foreground/75">
-                {subtitle}
-              </span>
+              <span className="block truncate text-[10.5px] text-background/75">{subtitle}</span>
             )}
           </span>
           <Video className="size-4 opacity-85" />
@@ -214,7 +212,7 @@ export function PhoneFrame({
           <span className="h-8 flex-1 rounded-full border border-border px-3 text-[11px] leading-8 text-muted-foreground">
             Message
           </span>
-          <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span className="grid size-8 place-items-center rounded-full bg-foreground text-background">
             <Mic className="size-3.5" />
           </span>
         </div>
@@ -240,7 +238,7 @@ export function DecisionNote({
         className,
       )}
     >
-      <span className="font-medium text-primary">{label}</span>
+      <span className="font-semibold text-foreground">{label}</span>
       <span className="text-foreground">{children}</span>
     </div>
   );

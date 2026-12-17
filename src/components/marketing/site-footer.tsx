@@ -1,15 +1,18 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 
-import { Logo } from "@/components/logo";
+import { LogoMark } from "@/components/logo";
+import { Button } from "@/components/ui/button";
 import { SITE } from "@/lib/site";
 
 const COLUMNS = [
   {
     title: "Product",
     links: [
-      { href: "/how-it-works", label: "How it works", external: false },
+      { href: "/#features", label: "Awesome features", external: true },
       { href: "/#modes", label: "Reply modes", external: true },
-      { href: "/#inbox", label: "The inbox", external: true },
+      { href: "/#inbox", label: "Live inbox", external: true },
+      { href: "/how-it-works", label: "How it works", external: false },
       { href: "/#faq", label: "FAQ", external: true },
     ],
   },
@@ -25,33 +28,46 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-background">
+    <footer className="border-t border-border bg-secondary/45">
       <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-14 sm:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
+        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1.25fr]">
           <div className="max-w-xs">
-            <Logo />
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <LogoMark className="size-7" />
+              <span className="flex flex-col">
+                <span className="font-display text-[1.15rem] font-bold lowercase leading-none tracking-[-0.03em] text-foreground">
+                  relay
+                </span>
+                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  WhatsApp AI Agent
+                </span>
+              </span>
+            </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Shared WhatsApp inbox and controlled reply automation for teams that sell in chat.
+              AI customer care agent and shared team inbox for businesses on WhatsApp—grounded in
+              your catalog, hours, and escalation guardrails.
             </p>
           </div>
 
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-xs font-medium text-muted-foreground">{col.title}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {col.title}
+              </p>
               <ul className="mt-4 grid gap-2.5">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     {link.external ? (
                       <a
                         href={link.href}
-                        className="text-sm text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+                        className="text-sm text-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                       >
                         {link.label}
                       </a>
                     ) : (
                       <Link
                         to={link.href}
-                        className="text-sm text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+                        className="text-sm text-foreground/80 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                       >
                         {link.label}
                       </Link>
@@ -63,16 +79,28 @@ export function SiteFooter() {
           ))}
 
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Contact</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Get started
+            </p>
             <a
               href={`mailto:${SITE.email}`}
-              className="mt-4 inline-block text-sm font-medium text-foreground underline-offset-4 hover:underline"
+              className="mt-4 inline-block text-sm font-semibold text-foreground underline-offset-4 hover:underline"
             >
               {SITE.email}
             </a>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Questions about linking, data, or your account go to a real person.
+              Questions about linking, data, or permissions go to a real person.
             </p>
+            <Button
+              asChild
+              size="sm"
+              className="mt-4 rounded-full bg-foreground px-5 text-background hover:bg-foreground/90"
+            >
+              <Link to="/auth">
+                Open relay
+                <ArrowRight className="ml-1.5 size-3.5" />
+              </Link>
+            </Button>
           </div>
         </div>
 

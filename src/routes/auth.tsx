@@ -1,14 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Check, Loader2, MailCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
+import authPanelImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
 import { GoogleButton } from "@/components/google-button";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create your relay account to bring calm and control to your WhatsApp inbox.",
+          "Sign in or create your relay account to connect your WhatsApp Business number and train your AI agent.",
       },
       { property: "og:title", content: "Sign in — relay" },
       {
@@ -35,30 +36,31 @@ type Mode = "sign-in" | "sign-up" | "forgot";
 
 const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = {
   "sign-in": {
-    title: "Sign in to relay",
-    subtitle: "Pick up your WhatsApp conversations where you left off.",
+    title: "Welcome back",
+    subtitle: "Pick up your WhatsApp conversations and AI drafts where you left off.",
     submit: "Sign in",
   },
   "sign-up": {
-    title: "Create your account",
-    subtitle: "Set up your workspace, then link the WhatsApp number you already use.",
+    title: "Create your workspace",
+    subtitle: "Train your AI agent on your business, then pair your existing WhatsApp number.",
     submit: "Create account",
   },
   forgot: {
     title: "Reset your password",
-    subtitle: "We’ll email you a link to choose a new one.",
+    subtitle: "Enter your account email and we’ll send you a recovery link.",
     submit: "Send reset link",
   },
 };
 
 const inputClass =
-  "h-11 rounded-lg border-border bg-background shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-10 rounded-xl border-border bg-background px-3.5 text-sm shadow-none transition-colors focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/15";
 
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<{ email: string; kind: "confirm" | "reset" } | null>(null);
@@ -74,6 +76,7 @@ function AuthPage() {
     setMode(next);
     setError(null);
     setSentTo(null);
+    setShowPassword(false);
   };
 
   const submit = async () => {
@@ -125,208 +128,300 @@ function AuthPage() {
   const copy = COPY[mode];
 
   return (
-    <div className="min-h-dvh bg-background px-5 py-6 sm:px-8 sm:py-8">
-      <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-6xl flex-col">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <Link to="/" aria-label="relay home" className="w-fit">
-            <Logo />
-          </Link>
+    <div className="min-h-dvh bg-background text-foreground lg:grid lg:h-dvh lg:grid-cols-[1.06fr_0.94fr] lg:overflow-hidden">
+      {/* Left photographic showcase column */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-foreground px-9 py-7 text-white lg:flex xl:px-12 xl:py-8">
+        {!imgFailed && (
+          <img
+            src={authPanelImg}
+            alt="Business owner managing WhatsApp conversations on her phone at an oak desk"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="absolute inset-0 size-full object-cover object-[50%_20%]"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-[#141413]/95"
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-4">
           <Link
-            to="/how-it-works"
-            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            to="/"
+            aria-label="relay home"
+            className="w-fit rounded-lg focus-visible:outline-white"
           >
-            How it works
+            <Logo tone="inverted" />
           </Link>
+          <span className="text-xs font-medium tracking-wide text-white/80">
+            WhatsApp AI Agent &amp; Team Inbox
+          </span>
+        </div>
+
+        <div className="relative z-10 mt-auto max-w-lg pt-10">
+          <h1 className="text-balance text-[1.65rem] font-bold leading-[1.16] tracking-[-0.03em] text-white xl:text-[1.9rem]">
+            An AI agent for your WhatsApp—that knows when to hand off to you.
+          </h1>
+          <p className="mt-2.5 max-w-md text-[13.5px] leading-relaxed text-white/80">
+            Train your agent from your website, start in Copilot mode, and keep your existing
+            WhatsApp number running normally.
+          </p>
+
+          <div className="mt-5 flex items-center justify-between gap-4 border-t border-white/20 pt-4 text-xs text-white/75">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 font-medium text-white transition-opacity hover:opacity-80"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Back to relay
+            </Link>
+            <span>AES-256-GCM encrypted sessions</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* Right form column */}
+      <div className="flex min-h-dvh flex-col bg-background lg:min-h-0">
+        {/* Mobile header */}
+        <header className="flex items-center justify-between border-b border-border px-5 py-3.5 lg:hidden">
+          <Link to="/" aria-label="relay home" className="w-fit">
+            <Logo tone="mono" />
+          </Link>
+          <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
+            <Link to="/how-it-works" className="hover:text-foreground">
+              How it works
+            </Link>
+            <Link to="/security" className="hover:text-foreground">
+              Security
+            </Link>
+          </div>
         </header>
 
-        <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-14">
-          <div className="hidden flex-col justify-between gap-8 lg:flex">
-            <div>
-              <h1 className="max-w-lg text-balance text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground">
-                Open your shared WhatsApp inbox.
-              </h1>
-              <p className="mt-4 max-w-md text-[16px] leading-relaxed text-muted-foreground">
-                Keep your existing number, start in Copilot mode so every reply waits for your
-                approval, and invite teammates when you are ready.
-              </p>
-              <ul className="mt-6 grid gap-2.5 text-sm text-foreground">
-                {[
-                  "Pair via WhatsApp Linked Devices in about two minutes",
-                  "Your phone keeps working normally at all times",
-                  "Disconnect from Settings whenever you want",
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-2.5 text-muted-foreground">
-                    <Check className="size-4 shrink-0 text-primary" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        {/* Desktop top utility links */}
+        <div className="hidden items-center justify-end gap-6 px-9 pt-6 text-xs font-medium text-muted-foreground lg:flex">
+          <Link to="/how-it-works" className="transition-colors hover:text-foreground">
+            How it works
+          </Link>
+          <Link to="/security" className="transition-colors hover:text-foreground">
+            Security
+          </Link>
+        </div>
 
-            {imgFailed ? (
-              <div className="aspect-[4/3] w-full rounded-xl border border-border bg-secondary" />
-            ) : (
-              <img
-                src={mobileLinkImg}
-                alt="Business owner linking their phone at an oak desk"
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="aspect-[4/3] w-full rounded-xl border border-border object-cover"
-              />
-            )}
-          </div>
-
-          <div className="mx-auto w-full max-w-md lg:max-w-none">
-            <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
-              {sentTo ? (
-                <div className="py-4 text-center">
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto flex size-11 items-center justify-center rounded-lg border border-border bg-secondary text-primary"
-                  >
-                    <MailCheck className="size-5" />
-                  </div>
-                  <h2 className="mt-5 text-2xl font-semibold text-foreground">Check your email</h2>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {sentTo.kind === "confirm"
-                      ? `We sent a confirmation link to ${sentTo.email}. Open it to finish creating your account, then sign in.`
-                      : `If an account exists for ${sentTo.email}, a link to reset the password is on its way.`}
-                  </p>
-                  <Button
-                    variant="outline"
-                    className="mt-6 h-11 w-full rounded-lg"
-                    onClick={() => switchMode("sign-in")}
-                  >
-                    Back to sign in
-                  </Button>
+        <main className="flex flex-1 items-center justify-center px-6 py-6 sm:px-10 lg:py-4">
+          <div className="rise w-full max-w-[390px]">
+            {sentTo ? (
+              <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-7">
+                <div
+                  aria-hidden="true"
+                  className="mx-auto flex size-11 items-center justify-center rounded-full border border-border bg-secondary text-foreground"
+                >
+                  <MailCheck className="size-5" />
                 </div>
-              ) : (
-                <>
-                  <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
-                    {copy.title}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {copy.subtitle}
-                  </p>
-                  <form
-                    className="mt-7 space-y-5"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void submit();
-                    }}
+                <h2 className="mt-4 text-[1.35rem] font-bold tracking-tight text-foreground">
+                  Check your email
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {sentTo.kind === "confirm"
+                    ? `We sent a confirmation link to ${sentTo.email}. Open it to finish creating your account, then sign in.`
+                    : `If an account exists for ${sentTo.email}, a link to reset your password is on its way.`}
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-5 h-10 w-full rounded-full border-border bg-background font-semibold text-foreground shadow-none hover:border-foreground hover:bg-secondary"
+                  onClick={() => switchMode("sign-in")}
+                >
+                  Back to sign in
+                </Button>
+              </div>
+            ) : (
+              <div>
+                {mode === "forgot" ? (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("sign-in")}
+                    className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    {mode !== "forgot" && (
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <Label htmlFor="password">Password</Label>
-                          {mode === "sign-in" && (
-                            <button
-                              type="button"
-                              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
-                              onClick={() => switchMode("forgot")}
-                            >
-                              Forgot password?
-                            </button>
-                          )}
-                        </div>
+                    <ArrowLeft className="size-3.5" aria-hidden="true" />
+                    Back to sign in
+                  </button>
+                ) : (
+                  <div
+                    role="tablist"
+                    aria-label="Account mode"
+                    className="mb-5 grid grid-cols-2 rounded-full border border-border bg-secondary p-1"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === "sign-in"}
+                      onClick={() => switchMode("sign-in")}
+                      className={cn(
+                        "h-8 cursor-pointer rounded-full text-xs font-semibold whitespace-nowrap transition-all",
+                        mode === "sign-in"
+                          ? "bg-foreground text-background shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      Sign in
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === "sign-up"}
+                      onClick={() => switchMode("sign-up")}
+                      className={cn(
+                        "h-8 cursor-pointer rounded-full text-xs font-semibold whitespace-nowrap transition-all",
+                        mode === "sign-up"
+                          ? "bg-foreground text-background shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      Create account
+                    </button>
+                  </div>
+                )}
+
+                <h2 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                  {copy.title}
+                </h2>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">
+                  {copy.subtitle}
+                </p>
+
+                <form
+                  className="mt-5 space-y-3.5"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void submit();
+                  }}
+                >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-xs font-semibold text-foreground">
+                      Work email
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@company.com"
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  {mode !== "forgot" && (
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Label htmlFor="password" className="text-xs font-semibold text-foreground">
+                          Password
+                        </Label>
+                        {mode === "sign-in" && (
+                          <button
+                            type="button"
+                            className="cursor-pointer text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                            onClick={() => switchMode("forgot")}
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative">
                         <Input
                           id="password"
-                          type="password"
+                          type={showPassword ? "text" : "password"}
                           autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                          placeholder={
+                            mode === "sign-up" ? "At least 8 characters" : "Enter password"
+                          }
                           required
                           minLength={8}
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
-                          className={inputClass}
+                          className={cn(inputClass, "pr-10")}
                         />
-                        {mode === "sign-up" && (
-                          <p className="text-xs text-muted-foreground">At least 8 characters.</p>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="size-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="size-4" aria-hidden="true" />
+                          )}
+                        </button>
                       </div>
-                    )}
-                    {error && (
-                      <p
-                        role="alert"
-                        className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
-                      >
-                        {error}
-                      </p>
-                    )}
-                    <Button
-                      type="submit"
-                      className="h-11 w-full rounded-lg shadow-none"
-                      disabled={busy}
-                      aria-busy={busy}
-                    >
-                      {busy && <Loader2 className="animate-spin" aria-hidden="true" />}{" "}
-                      {copy.submit}
-                    </Button>
-                  </form>
-                  {mode !== "forgot" && (
-                    <>
-                      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-                        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                        <span>or</span>
-                        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-                      </div>
-                      <GoogleButton onClick={google} disabled={busy} />
-                    </>
+                      {mode === "sign-up" && (
+                        <p className="text-xs text-muted-foreground">
+                          Minimum 8 characters. Keep it unique to this workspace.
+                        </p>
+                      )}
+                    </div>
                   )}
-                  <p className="mt-6 text-center text-sm text-muted-foreground">
-                    {mode === "sign-in"
-                      ? "No account yet? "
-                      : mode === "sign-up"
-                        ? "Already have an account? "
-                        : "Remembered your password? "}
-                    <button
-                      type="button"
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                      onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")}
+
+                  {error && (
+                    <p
+                      role="alert"
+                      className="rounded-xl border border-destructive/25 bg-destructive/5 p-2.5 text-xs leading-relaxed text-destructive"
                     >
-                      {mode === "sign-in" ? "Create one" : "Sign in"}
-                    </button>
-                  </p>
-                </>
-              )}
-            </div>
+                      {error}
+                    </p>
+                  )}
 
-            <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
-              By continuing you agree to our{" "}
-              <Link
-                to="/terms"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Terms of service
-              </Link>{" "}
-              and{" "}
-              <Link
-                to="/privacy"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Privacy policy
-              </Link>
-              .
-            </p>
+                  <Button
+                    type="submit"
+                    className="h-10 w-full rounded-full bg-foreground text-sm font-semibold text-background shadow-none transition-colors hover:bg-foreground/90"
+                    disabled={busy}
+                    aria-busy={busy}
+                  >
+                    {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+                    {copy.submit}
+                  </Button>
+                </form>
+
+                {mode !== "forgot" && (
+                  <>
+                    <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+                      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                      <span>or</span>
+                      <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                    </div>
+                    <GoogleButton onClick={google} disabled={busy} />
+                  </>
+                )}
+
+                <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+                  By continuing you agree to our{" "}
+                  <Link
+                    to="/terms"
+                    className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+                  >
+                    Terms of service
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    to="/privacy"
+                    className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+                  >
+                    Privacy policy
+                  </Link>
+                  .
+                </p>
+              </div>
+            )}
           </div>
-        </div>
+        </main>
 
-        <footer className="border-t border-border pt-5">
+        {/* Mobile bottom back link */}
+        <footer className="border-t border-border px-5 py-3.5 lg:hidden">
           <Link
             to="/"
-            className="w-fit text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
             Back to relay
           </Link>
         </footer>

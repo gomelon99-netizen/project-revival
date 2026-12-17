@@ -58,7 +58,7 @@ function SecurityPage() {
       <main className="flex-1">
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-14 sm:px-8 sm:pb-20 sm:pt-20">
-            <p className="text-sm font-medium text-primary">Security</p>
+            <p className="text-sm font-medium text-foreground">Security</p>
             <h1 className="mt-4 max-w-3xl text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[3.15rem]">
               A private inbox, with you in control.
             </h1>
@@ -77,7 +77,7 @@ function SecurityPage() {
                 key={promise.title}
                 className={`py-8 ${idx % 2 === 0 ? "md:pr-10" : "md:border-l md:border-border md:pl-10"} ${idx >= 2 ? "md:border-t md:border-border" : ""}`}
               >
-                <span className="font-mono text-xs tabular-nums text-primary">{promise.n}</span>
+                <span className="font-mono text-xs tabular-nums text-foreground">{promise.n}</span>
                 <h2 className="mt-3 text-[1.25rem] font-semibold leading-snug tracking-[-0.02em] text-foreground">
                   {promise.title}
                 </h2>
@@ -92,7 +92,7 @@ function SecurityPage() {
         <section className="border-y border-border bg-secondary">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <p className="text-sm font-medium text-primary">Human oversight</p>
+              <p className="text-sm font-medium text-foreground">Human oversight</p>
               <h2 className="mt-3 max-w-md text-[1.85rem] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[2.25rem]">
                 Good automation knows when to stop.
               </h2>
@@ -116,7 +116,7 @@ function SecurityPage() {
                   "You can report a concern directly to our team.",
                 ].map((item) => (
                   <li key={item} className="flex gap-3">
-                    <ShieldCheck className="mt-[0.25em] size-4 shrink-0 text-primary" />
+                    <ShieldCheck className="mt-[0.25em] size-4 shrink-0 text-foreground" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -135,7 +135,10 @@ function SecurityPage() {
                 See what you set up, what relay handles and where you stay in charge.
               </p>
             </div>
-            <Button asChild className="h-11 shrink-0 rounded-lg px-5">
+            <Button
+              asChild
+              className="h-11 shrink-0 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
+            >
               <Link to="/how-it-works">
                 How it works <ArrowRight className="size-4" />
               </Link>
@@ -145,7 +148,7 @@ function SecurityPage() {
             Found a concern? Contact{" "}
             <a
               href={`mailto:${SITE.legalEmail}`}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-foreground underline underline-offset-4 hover:opacity-75"
             >
               {SITE.legalEmail}
             </a>

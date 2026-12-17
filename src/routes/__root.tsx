@@ -82,17 +82,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "relay — a calmer WhatsApp inbox" },
+      { title: "relay — AI agent & shared inbox for WhatsApp" },
       {
         name: "description",
         content:
-          "Link your WhatsApp account and read and answer your chats from a clean web dashboard.",
+          "Put an AI customer agent on your existing WhatsApp number. Answer questions from your business catalog, draft replies, follow up automatically, and escalate sensitive chats to your team.",
       },
-      { property: "og:title", content: "Relay — your WhatsApp inbox on the web" },
+      { property: "og:title", content: "relay — AI agent & shared inbox for WhatsApp" },
       {
         property: "og:description",
         content:
-          "Link your WhatsApp account and read and answer your chats from a clean web dashboard.",
+          "An AI customer agent and shared inbox for your existing WhatsApp number—trained on your business details with strict human guardrails.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
