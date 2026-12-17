@@ -1,6 +1,7 @@
 import { signServiceRequest } from "./relay-signing.server";
 
-export type RelaySendResult = { ok: true; id: string } | { ok: false; status: number; error: string };
+export type RelaySendResult =
+  { ok: true; id: string } | { ok: false; status: number; error: string };
 
 /**
  * Sends a WhatsApp message for a user who is not at the screen (AI replies and nudges),

@@ -36,13 +36,17 @@ export class SessionManager {
     const root = join(this.deps.dataDir, "sessions");
     await mkdir(root, { recursive: true });
     const entries = await readdir(root, { withFileTypes: true });
-    const userIds = entries.filter((entry) => entry.isDirectory() && isUuid(entry.name)).map((entry) => entry.name);
+    const userIds = entries
+      .filter((entry) => entry.isDirectory() && isUuid(entry.name))
+      .map((entry) => entry.name);
     await Promise.all(
       userIds.map((userId) =>
         this.get(userId)
           .restore()
           .catch((error: unknown) =>
-            this.deps.log(`restore failed: ${error instanceof Error ? error.message : "unknown error"}`),
+            this.deps.log(
+              `restore failed: ${error instanceof Error ? error.message : "unknown error"}`,
+            ),
           ),
       ),
     );

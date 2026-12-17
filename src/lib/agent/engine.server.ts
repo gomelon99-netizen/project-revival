@@ -168,7 +168,8 @@ async function sendImmediateFollowUp(
   const output = written.text ? parseAgentOutput(written.text) : null;
   let text = output ? cleanReply(output.reply, 900) : null;
   if (text && containsFollowUpPromise(text)) {
-    text = "I'm sorry, but I don't have the verified information yet. A team member needs to confirm the details for you.";
+    text =
+      "I'm sorry, but I don't have the verified information yet. A team member needs to confirm the details for you.";
   }
   if (!text) return false;
   const log = await supabaseAdmin

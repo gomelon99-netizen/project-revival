@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Lock, Sparkles, UserRound } from "lucide-react";
+import { ArrowRightLeft, Lock } from "lucide-react";
 
 import { DayDivider, Incoming, Outgoing, PhoneFrame } from "@/components/marketing/chat";
 import type { AgentMode } from "@/lib/agent/types";
@@ -22,23 +22,20 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
           <Incoming time="09:12">
             Hi, do you deliver to Westlands? Need it before the weekend.
           </Incoming>
-          <div className="mt-1 rounded-xl border border-border bg-background p-3 shadow-[var(--shadow-soft)]">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-3.5 text-primary" />
-              <span className="text-[11px] font-medium text-primary">Suggested reply</span>
+          <div className="mt-1 rounded-lg border border-border bg-background p-3">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-primary">Suggested reply</span>
+              <span className="text-muted-foreground">Not sent</span>
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-foreground">
               Yes, we deliver within Nairobi, same day if you order before 4pm. Would that suit you?
             </p>
             <div className="mt-3 flex gap-1.5">
-              <span className="inline-flex h-7 items-center rounded-full bg-primary px-3 text-[11px] font-medium text-primary-foreground">
+              <span className="inline-flex h-7 items-center rounded-md bg-primary px-3 text-[11px] font-medium text-primary-foreground">
                 Use
               </span>
-              <span className="inline-flex h-7 items-center rounded-full border border-border px-3 text-[11px] font-medium">
+              <span className="inline-flex h-7 items-center rounded-md border border-border px-3 text-[11px] font-medium">
                 Edit
-              </span>
-              <span className="ml-auto self-center text-[10px] text-muted-foreground">
-                Not sent
               </span>
             </div>
           </div>
@@ -51,7 +48,7 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
           <Outgoing time="10:04">
             I’m sorry about that, Tomas. I’m passing this to the team who handles replacements.
           </Outgoing>
-          <div className="mx-auto mt-1 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
             <ArrowRightLeft className="size-3.5 shrink-0 text-primary" />
             <span>
               Handed to <span className="font-medium text-foreground">Sam</span> · waiting for a
@@ -70,7 +67,7 @@ export function ModePhone({ mode }: { mode: AgentMode }) {
           <Outgoing time="14:21">
             We can, before 2pm in Nairobi. The total is KSh 38,000. Shall I put the order together?
           </Outgoing>
-          <div className="mx-auto mt-1 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
             <Lock className="size-3.5 shrink-0 text-primary" />
             <span>Stock and quotes allowed · delivery verified only</span>
           </div>

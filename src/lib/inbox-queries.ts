@@ -23,7 +23,9 @@ export function conversationsQuery(search: string) {
         .order("id")
         .limit(CONVERSATION_PAGE);
       if (term) {
-        query = query.or(`contact_name.ilike.%${term}%,whatsapp_jid.ilike.%${term.replace(/^\+/, "")}%`);
+        query = query.or(
+          `contact_name.ilike.%${term}%,whatsapp_jid.ilike.%${term.replace(/^\+/, "")}%`,
+        );
       }
       const { data, error } = await query;
       if (error) throw new Error(error.message);
@@ -36,7 +38,11 @@ export function conversationQuery(id: string) {
   return queryOptions({
     queryKey: ["conversations", "detail", id],
     queryFn: async (): Promise<Conversation | null> => {
-      const { data, error } = await supabase.from("conversations").select("*").eq("id", id).maybeSingle();
+      const { data, error } = await supabase
+        .from("conversations")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
       if (error) throw new Error(error.message);
       return data;
     },
@@ -44,7 +50,11 @@ export function conversationQuery(id: string) {
 }
 
 export async function findConversationByJid(jid: string): Promise<Conversation | null> {
-  const { data, error } = await supabase.from("conversations").select("*").eq("whatsapp_jid", jid).maybeSingle();
+  const { data, error } = await supabase
+    .from("conversations")
+    .select("*")
+    .eq("whatsapp_jid", jid)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }
@@ -83,7 +93,9 @@ export function messagesQuery(conversationId: string) {
     },
     getNextPageParam: (lastPage: Message[]): MessageCursor | null => {
       const oldest = lastPage.at(-1);
-      return lastPage.length === MESSAGE_PAGE && oldest ? { sentAt: oldest.sent_at, id: oldest.id } : null;
+      return lastPage.length === MESSAGE_PAGE && oldest
+        ? { sentAt: oldest.sent_at, id: oldest.id }
+        : null;
     },
   });
 }

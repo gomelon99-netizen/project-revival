@@ -48,11 +48,15 @@ export interface EncryptedAuthState {
  * WhatsApp linked-device credentials stored as one AES-256-GCM encrypted file per record.
  * Nothing is ever written in plain text and nothing leaves this service.
  */
-export async function openEncryptedAuthState(folder: string, key: Buffer): Promise<EncryptedAuthState> {
+export async function openEncryptedAuthState(
+  folder: string,
+  key: Buffer,
+): Promise<EncryptedAuthState> {
   await mkdir(folder, { recursive: true });
   const pending = new Map<string, Promise<void>>();
 
-  const pathFor = (name: string) => join(folder, `${encodeURIComponent(name).replaceAll("*", "%2A")}.enc`);
+  const pathFor = (name: string) =>
+    join(folder, `${encodeURIComponent(name).replaceAll("*", "%2A")}.enc`);
 
   // Writes to the same file run one after another so a slow write never overwrites a newer one.
   const enqueue = (name: string, task: () => Promise<void>): Promise<void> => {
@@ -71,11 +75,14 @@ export async function openEncryptedAuthState(folder: string, key: Buffer): Promi
     enqueue(name, async () => {
       const path = pathFor(name);
       const temporary = `${path}.${randomBytes(4).toString("hex")}.tmp`;
-      await writeFile(temporary, encrypt(JSON.stringify(value, BufferJSON.replacer), key), { mode: 0o600 });
+      await writeFile(temporary, encrypt(JSON.stringify(value, BufferJSON.replacer), key), {
+        mode: 0o600,
+      });
       await rename(temporary, path);
     });
 
-  const remove = (name: string): Promise<void> => enqueue(name, () => rm(pathFor(name), { force: true }));
+  const remove = (name: string): Promise<void> =>
+    enqueue(name, () => rm(pathFor(name), { force: true }));
 
   const read = async (name: string) => {
     await pending.get(name)?.catch(() => undefined);

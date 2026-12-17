@@ -10,9 +10,16 @@ function hmac(secret: string, payload: string): string {
 }
 
 /** A short-lived proof of identity the link service can check without calling back. */
-export function createTicket(userId: string, secret: string, now: number): { ticket: string; expiresAt: number } {
+export function createTicket(
+  userId: string,
+  secret: string,
+  now: number,
+): { ticket: string; expiresAt: number } {
   const expiresAt = now + TICKET_TTL_MS;
-  return { ticket: `${userId}.${expiresAt}.${hmac(secret, `ticket:${userId}.${expiresAt}`)}`, expiresAt };
+  return {
+    ticket: `${userId}.${expiresAt}.${hmac(secret, `ticket:${userId}.${expiresAt}`)}`,
+    expiresAt,
+  };
 }
 
 export function verifyIngestSignature(input: {

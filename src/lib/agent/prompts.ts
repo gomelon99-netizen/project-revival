@@ -212,7 +212,9 @@ const agentOutputSchema = z.object({
 
 /** Safety fallback for a model that writes the promise correctly but omits or misstates the flag. */
 export function containsFollowUpPromise(text: string): boolean {
-  return /\b(?:i(?:'|’)ll|let me|i can|we(?:'|’)ll|we can|i(?:'|’)m|i am|we are|we’re)\s+(?:still\s+)?(?:check|look into|verify|confirm|investigate|review|checking|looking into|verifying|confirming|investigating)|\b(?:checking|looking into|verifying|confirming|investigating)\b[\s\S]{0,160}\b(?:get back|follow up|let you know|update you)|\b(?:get back|follow up|update you)\b[\s\S]{0,100}\b(?:shortly|soon|later|as soon as|once)\b/i.test(text);
+  return /\b(?:i(?:'|’)ll|let me|i can|we(?:'|’)ll|we can|i(?:'|’)m|i am|we are|we’re)\s+(?:still\s+)?(?:check|look into|verify|confirm|investigate|review|checking|looking into|verifying|confirming|investigating)|\b(?:checking|looking into|verifying|confirming|investigating)\b[\s\S]{0,160}\b(?:get back|follow up|let you know|update you)|\b(?:get back|follow up|update you)\b[\s\S]{0,100}\b(?:shortly|soon|later|as soon as|once)\b/i.test(
+    text,
+  );
 }
 
 export interface AgentOutput {
@@ -233,7 +235,8 @@ export function parseAgentOutput(raw: string): AgentOutput {
     if (result.success) {
       return {
         ...result.data,
-        followUpRequired: result.data.followUpRequired || containsFollowUpPromise(result.data.reply),
+        followUpRequired:
+          result.data.followUpRequired || containsFollowUpPromise(result.data.reply),
       };
     }
   }

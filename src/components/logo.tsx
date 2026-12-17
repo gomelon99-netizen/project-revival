@@ -1,21 +1,28 @@
 import { cn } from "@/lib/utils";
 
-/** Two soft overlapping circles: two people, one conversation. */
+/** Clean geometric relay mark: two interlocking rounded nodes representing customer + team. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-7", className)}>
-      <circle cx="12" cy="17" r="8.5" className="fill-primary" />
-      <circle cx="20" cy="15" r="8.5" className="fill-clay" fillOpacity="0.82" />
-      <circle cx="16" cy="16" r="4.2" className="fill-background" fillOpacity="0.9" />
+    <svg viewBox="0 0 28 28" aria-hidden="true" className={cn("size-6 shrink-0", className)}>
+      <rect x="2" y="6" width="14" height="14" rx="4" className="fill-primary" />
+      <rect
+        x="12"
+        y="8"
+        width="14"
+        height="14"
+        rx="4"
+        className="fill-foreground/15 stroke-primary"
+        strokeWidth="1.75"
+      />
     </svg>
   );
 }
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
+    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap shrink-0", className)}>
       <LogoMark />
-      <span className="font-display text-[1.4rem] lowercase leading-none tracking-tight text-foreground">
+      <span className="font-display text-[1.25rem] font-semibold lowercase leading-none tracking-[-0.03em] text-foreground">
         relay
       </span>
     </span>

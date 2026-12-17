@@ -52,7 +52,13 @@ export function Composer({
   disabled: boolean;
   disabledReason: string | null;
   onSend: (text: string) => void;
-  onSendMedia: (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }) => void;
+  onSendMedia: (media: {
+    type: "image" | "audio" | "document";
+    data: string;
+    mimeType: string;
+    fileName?: string;
+    caption?: string;
+  }) => void;
   /** Asks the assistant for a reply; the result lands in the message box, nothing is sent. */
   onDraft: (instructions: string) => Promise<string>;
   /** Text placed into the box from outside (a used suggestion). */
@@ -69,7 +75,12 @@ export function Composer({
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordingError, setRecordingError] = useState<string | null>(null);
-  const [mediaDraft, setMediaDraft] = useState<{ type: "image" | "document"; data: string; mimeType: string; fileName?: string } | null>(null);
+  const [mediaDraft, setMediaDraft] = useState<{
+    type: "image" | "document";
+    data: string;
+    mimeType: string;
+    fileName?: string;
+  } | null>(null);
   const [mediaCaption, setMediaCaption] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const recordingStream = useRef<MediaStream | null>(null);
@@ -84,9 +95,12 @@ export function Composer({
     return () => window.clearInterval(timer);
   }, [recording]);
 
-  useEffect(() => () => {
-    recordingStream.current?.getTracks().forEach((track) => track.stop());
-  }, []);
+  useEffect(
+    () => () => {
+      recordingStream.current?.getTracks().forEach((track) => track.stop());
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!inserted) return;
@@ -122,31 +136,78 @@ export function Composer({
   const readFile = (file: File, type: "image" | "document") => {
     if (file.size > 6 * 1024 * 1024) return;
     const reader = new FileReader();
-    reader.onload = () => { const value = String(reader.result ?? ""); const comma = value.indexOf(","); if (comma >= 0) { setMediaDraft({ type, data: value.slice(comma + 1), mimeType: file.type || "application/octet-stream", fileName: file.name }); setMediaCaption(""); } };
+    reader.onload = () => {
+      const value = String(reader.result ?? "");
+      const comma = value.indexOf(",");
+      if (comma >= 0) {
+        setMediaDraft({
+          type,
+          data: value.slice(comma + 1),
+          mimeType: file.type || "application/octet-stream",
+          fileName: file.name,
+        });
+        setMediaCaption("");
+      }
+    };
     reader.readAsDataURL(file);
   };
 
   const sendMedia = () => {
     if (!mediaDraft || disabled) return;
-    onSendMedia({ ...mediaDraft, ...(mediaCaption.trim() ? { caption: mediaCaption.trim() } : {}) });
+    onSendMedia({
+      ...mediaDraft,
+      ...(mediaCaption.trim() ? { caption: mediaCaption.trim() } : {}),
+    });
     setMediaDraft(null);
     setMediaCaption("");
   };
 
   const toggleRecording = async () => {
-    if (recording && recorder.current) { recorder.current.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setRecordingError("Voice recording is not supported in this browser."); return; }
+    if (recording && recorder.current) {
+      recorder.current.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setRecordingError("Voice recording is not supported in this browser.");
+      return;
+    }
     try {
       setRecordingError(null);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const next = new MediaRecorder(stream);
       chunks.current = [];
-      next.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
-      next.onstop = () => { stream.getTracks().forEach((track) => track.stop()); recordingStream.current = null; const blob = new Blob(chunks.current, { type: next.mimeType || "audio/ogg" }); const reader = new FileReader(); reader.onload = () => { const value = String(reader.result ?? ""); onSendMedia({ type: "audio", data: value.slice(value.indexOf(",") + 1), mimeType: blob.type }); }; reader.readAsDataURL(blob); setRecording(false); setRecordingSeconds(0); recorder.current = null; };
-      recorder.current = next; next.start(); setRecordingSeconds(0); setRecording(true);
+      next.ondataavailable = (event) => {
+        if (event.data.size) chunks.current.push(event.data);
+      };
+      next.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        recordingStream.current = null;
+        const blob = new Blob(chunks.current, { type: next.mimeType || "audio/ogg" });
+        const reader = new FileReader();
+        reader.onload = () => {
+          const value = String(reader.result ?? "");
+          onSendMedia({
+            type: "audio",
+            data: value.slice(value.indexOf(",") + 1),
+            mimeType: blob.type,
+          });
+        };
+        reader.readAsDataURL(blob);
+        setRecording(false);
+        setRecordingSeconds(0);
+        recorder.current = null;
+      };
+      recorder.current = next;
+      next.start();
+      setRecordingSeconds(0);
+      setRecording(true);
       recordingStream.current = stream;
     } catch (error) {
-      setRecordingError(error instanceof DOMException && error.name === "NotAllowedError" ? "Allow microphone access in your browser to record a voice note." : "Could not start voice recording.");
+      setRecordingError(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "Allow microphone access in your browser to record a voice note."
+          : "Could not start voice recording.",
+      );
     }
   };
 
@@ -175,21 +236,61 @@ export function Composer({
       {mediaDraft && (
         <div className="mx-auto mb-2 flex max-w-3xl items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-soft">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-foreground">{mediaDraft.fileName || (mediaDraft.type === "image" ? "Image" : "Document")}</p>
-            <Textarea aria-label="Media caption" placeholder="Add a caption…" rows={1} maxLength={1024} value={mediaCaption} onChange={(event) => setMediaCaption(event.target.value)} className="mt-1 min-h-8 resize-none border-0 bg-transparent px-0 py-1 text-sm shadow-none focus-visible:ring-0" />
+            <p className="truncate text-xs font-medium text-foreground">
+              {mediaDraft.fileName || (mediaDraft.type === "image" ? "Image" : "Document")}
+            </p>
+            <Textarea
+              aria-label="Media caption"
+              placeholder="Add a caption…"
+              rows={1}
+              maxLength={1024}
+              value={mediaCaption}
+              onChange={(event) => setMediaCaption(event.target.value)}
+              className="mt-1 min-h-8 resize-none border-0 bg-transparent px-0 py-1 text-sm shadow-none focus-visible:ring-0"
+            />
           </div>
-          <Button type="button" size="sm" onClick={sendMedia}>Send</Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Remove attachment" onClick={() => { setMediaDraft(null); setMediaCaption(""); }}><span aria-hidden>×</span></Button>
+          <Button type="button" size="sm" onClick={sendMedia}>
+            Send
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Remove attachment"
+            onClick={() => {
+              setMediaDraft(null);
+              setMediaCaption("");
+            }}
+          >
+            <span aria-hidden>×</span>
+          </Button>
         </div>
       )}
-      {recordingError && <p role="alert" className="mx-auto mb-2 max-w-3xl px-2 text-xs text-destructive">{recordingError}</p>}
+      {recordingError && (
+        <p role="alert" className="mx-auto mb-2 max-w-3xl px-2 text-xs text-destructive">
+          {recordingError}
+        </p>
+      )}
       {recording && (
         <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm">
           <span className="size-2 animate-pulse rounded-full bg-destructive" aria-hidden />
           <span className="font-medium text-foreground">Recording voice note</span>
-          <span className="font-mono text-xs text-muted-foreground" aria-live="polite">{recordingTime}</span>
-          <Button type="button" variant="ghost" size="icon" aria-label="Cancel recording" className="ml-auto size-8 rounded-full" onClick={cancelRecording}><X /></Button>
-          <Button type="button" size="sm" onClick={() => recorder.current?.stop()}><Square /> Stop & send</Button>
+          <span className="font-mono text-xs text-muted-foreground" aria-live="polite">
+            {recordingTime}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Cancel recording"
+            className="ml-auto size-8 rounded-full"
+            onClick={cancelRecording}
+          >
+            <X />
+          </Button>
+          <Button type="button" size="sm" onClick={() => recorder.current?.stop()}>
+            <Square /> Stop & send
+          </Button>
         </div>
       )}
       <form
@@ -199,13 +300,60 @@ export function Composer({
           send();
         }}
       >
-        <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "image"); event.currentTarget.value = ""; }} />
-        <input id="document-upload" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) readFile(file, "document"); event.currentTarget.value = ""; }} />
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) readFile(file, "image");
+            event.currentTarget.value = "";
+          }}
+        />
+        <input
+          id="document-upload"
+          type="file"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) readFile(file, "document");
+            event.currentTarget.value = "";
+          }}
+        />
         <Popover open={attachOpen} onOpenChange={setAttachOpen}>
-          <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Attach file" disabled={disabled || recording} className="shrink-0 rounded-full text-muted-foreground"><FileUp /></Button></PopoverTrigger>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Attach file"
+              disabled={disabled || recording}
+              className="shrink-0 rounded-full text-muted-foreground"
+            >
+              <FileUp />
+            </Button>
+          </PopoverTrigger>
           <PopoverContent align="start" side="top" className="w-44 p-1">
-            <button type="button" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted" onClick={() => { setAttachOpen(false); fileInput.current?.click(); }}> <span aria-hidden>▧</span> Image</button>
-            <label htmlFor="document-upload" onClick={() => setAttachOpen(false)} className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"><span aria-hidden>▤</span> Document</label>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"
+              onClick={() => {
+                setAttachOpen(false);
+                fileInput.current?.click();
+              }}
+            >
+              {" "}
+              <span aria-hidden>▧</span> Image
+            </button>
+            <label
+              htmlFor="document-upload"
+              onClick={() => setAttachOpen(false)}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"
+            >
+              <span aria-hidden>▤</span> Document
+            </label>
           </PopoverContent>
         </Popover>
         <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
@@ -272,7 +420,11 @@ export function Composer({
               <PenLine />
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-[calc(100vw-1.5rem)] max-w-80 space-y-3">
+          <PopoverContent
+            align="end"
+            side="top"
+            className="w-[calc(100vw-1.5rem)] max-w-80 space-y-3"
+          >
             <div>
               <p className="font-display text-base text-foreground">Ask the AI for a reply</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
@@ -302,7 +454,17 @@ export function Composer({
           </PopoverContent>
         </Popover>
 
-        <Button type="button" variant={recording ? "secondary" : "ghost"} size="icon" aria-label={recording ? "Stop recording" : "Record voice note"} disabled={disabled} className="shrink-0 rounded-full text-muted-foreground" onClick={() => void toggleRecording()}>{recording ? <Square /> : <Mic />}</Button>
+        <Button
+          type="button"
+          variant={recording ? "secondary" : "ghost"}
+          size="icon"
+          aria-label={recording ? "Stop recording" : "Record voice note"}
+          disabled={disabled}
+          className="shrink-0 rounded-full text-muted-foreground"
+          onClick={() => void toggleRecording()}
+        >
+          {recording ? <Square /> : <Mic />}
+        </Button>
 
         <Button
           type="submit"

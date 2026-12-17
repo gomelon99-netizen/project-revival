@@ -17,9 +17,9 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-        <Link to="/" aria-label="relay home" className="shrink-0">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-8 px-5 sm:px-8">
+        <Link to="/" aria-label="relay home" className="shrink-0 whitespace-nowrap">
           <Logo />
         </Link>
 
@@ -28,28 +28,31 @@ export function SiteHeader() {
             <a
               key={link.href}
               href={link.href}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="whitespace-nowrap shrink-0 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
               {link.label}
             </a>
           ))}
-        </nav>
-
-        <div className="hidden items-center gap-4 md:flex">
           <Link
             to="/auth"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="whitespace-nowrap shrink-0 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
           >
             Sign in
           </Link>
-          <Button asChild className="h-9 rounded-full px-5 text-sm">
-            <Link to="/auth">Get started</Link>
+        </nav>
+
+        <div className="hidden items-center shrink-0 md:flex">
+          <Button
+            asChild
+            className="h-9 whitespace-nowrap shrink-0 rounded-lg px-4 text-sm font-medium"
+          >
+            <Link to="/auth">Connect WhatsApp</Link>
           </Button>
         </div>
 
         <button
           type="button"
-          className="grid size-10 place-items-center rounded-full text-foreground md:hidden"
+          className="grid size-10 place-items-center rounded-lg text-foreground md:hidden"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
@@ -72,10 +75,10 @@ export function SiteHeader() {
               </a>
             ))}
             <div className="mt-8 grid gap-3">
-              <Button asChild size="lg" className="h-12 rounded-full">
-                <Link to="/auth">Get started</Link>
+              <Button asChild size="lg" className="h-11 rounded-lg">
+                <Link to="/auth">Connect WhatsApp</Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="h-12 rounded-full">
+              <Button asChild variant="outline" size="lg" className="h-11 rounded-lg">
                 <Link to="/auth">Sign in</Link>
               </Button>
             </div>

@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2, MailCheck, MessageCircle, ShieldCheck } from "lucide-react";
+import { Check, Loader2, MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
 import { GoogleButton } from "@/components/google-button";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,8 @@ export const Route = createFileRoute("/auth")({
       { title: "Sign in — relay" },
       {
         name: "description",
-        content: "Sign in or create your relay account to bring calm and control to your WhatsApp inbox.",
+        content:
+          "Sign in or create your relay account to bring calm and control to your WhatsApp inbox.",
       },
       { property: "og:title", content: "Sign in — relay" },
       {
@@ -33,13 +35,13 @@ type Mode = "sign-in" | "sign-up" | "forgot";
 
 const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = {
   "sign-in": {
-    title: "Welcome back",
-    subtitle: "Your conversations are waiting where you left them.",
+    title: "Sign in to relay",
+    subtitle: "Pick up your WhatsApp conversations where you left off.",
     submit: "Sign in",
   },
   "sign-up": {
-    title: "Make WhatsApp easier to run",
-    subtitle: "Create your relay account, then connect the number you already use.",
+    title: "Create your account",
+    subtitle: "Set up your workspace, then link the WhatsApp number you already use.",
     submit: "Create account",
   },
   forgot: {
@@ -50,9 +52,7 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = 
 };
 
 const inputClass =
-  "h-11 rounded-xl border-border bg-background shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
-const primaryClass = "h-11 rounded-full shadow-none";
-const secondaryClass = "h-10 rounded-full border-border bg-transparent shadow-none hover:bg-accent";
+  "h-11 rounded-lg border-border bg-background shadow-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -62,6 +62,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<{ email: string; kind: "confirm" | "reset" } | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -100,7 +101,9 @@ function AuthPage() {
         await navigate({ to: "/inbox", replace: true });
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      setError(
+        caught instanceof Error ? caught.message : "Something went wrong. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -122,56 +125,211 @@ function AuthPage() {
   const copy = COPY[mode];
 
   return (
-    <div className="paper min-h-dvh bg-[#f7f8f4] px-5 py-6 sm:px-8 sm:py-8">
+    <div className="min-h-dvh bg-background px-5 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-6xl flex-col">
-        <div className="flex items-center justify-between">
-          <Link to="/" aria-label="relay home" className="w-fit rounded-lg"><Logo /></Link>
-          <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">The relay inbox</span>
-        </div>
+        <header className="flex items-center justify-between border-b border-border pb-5">
+          <Link to="/" aria-label="relay home" className="w-fit">
+            <Logo />
+          </Link>
+          <Link
+            to="/how-it-works"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            How it works
+          </Link>
+        </header>
 
-        <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-24 lg:py-16">
-          <div className="relative hidden min-h-[35rem] lg:block">
-            <div className="absolute left-0 top-8 text-xs font-semibold uppercase tracking-[0.16em] text-primary">01 / Open the inbox</div>
-            <h1 className="max-w-2xl pt-20 text-[4.25rem] font-medium leading-[0.96] tracking-[-0.05em] text-foreground">The messages are already coming in.</h1>
-            <p className="mt-7 max-w-md text-[17px] leading-relaxed text-muted-foreground">Come back to the conversations that keep your business moving. relay puts the context beside the reply—and leaves the final call with you.</p>
-            <div className="absolute bottom-2 left-0 w-[28rem] rotate-[-3deg] rounded-2xl border border-border bg-background p-4 shadow-[var(--shadow-lift)]">
-              <div className="flex items-center gap-2 border-b border-border pb-3"><span className="grid size-8 place-items-center rounded-full bg-accent text-[10px] font-semibold text-primary">AY</span><span className="flex-1"><span className="block text-[12px] font-medium">Amina Yusuf</span><span className="block text-[10px] text-muted-foreground">WhatsApp · order #1042</span></span><span className="text-[10px] text-muted-foreground">09:41</span></div>
-              <div className="grid gap-2.5 py-4 text-[12px] leading-relaxed"><div className="w-fit max-w-[78%] rounded-xl rounded-bl-sm bg-muted px-3 py-2">Would Saturday delivery work? Also, can I get a discount?</div><div className="ml-auto w-fit max-w-[78%] rounded-xl rounded-br-sm bg-bubble-out px-3 py-2">Saturday works. Discounts need your approval.</div></div>
-              <div className="flex items-center gap-2 border-t border-border pt-3 text-[10px] text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" /> relay paused before a decision it cannot make</div>
+        <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-14">
+          <div className="hidden flex-col justify-between gap-8 lg:flex">
+            <div>
+              <h1 className="max-w-lg text-balance text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground">
+                Open your shared WhatsApp inbox.
+              </h1>
+              <p className="mt-4 max-w-md text-[16px] leading-relaxed text-muted-foreground">
+                Keep your existing number, start in Copilot mode so every reply waits for your
+                approval, and invite teammates when you are ready.
+              </p>
+              <ul className="mt-6 grid gap-2.5 text-sm text-foreground">
+                {[
+                  "Pair via WhatsApp Linked Devices in about two minutes",
+                  "Your phone keeps working normally at all times",
+                  "Disconnect from Settings whenever you want",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2.5 text-muted-foreground">
+                    <Check className="size-4 shrink-0 text-primary" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="absolute bottom-0 right-2 w-48 rotate-[6deg] rounded-2xl border border-primary/20 bg-accent p-4 shadow-[var(--shadow-soft)]"><MessageCircle className="size-4 text-primary" /><p className="mt-5 text-sm leading-relaxed text-foreground">One inbox. Your rules. A real person when it matters.</p></div>
+
+            {imgFailed ? (
+              <div className="aspect-[4/3] w-full rounded-xl border border-border bg-secondary" />
+            ) : (
+              <img
+                src={mobileLinkImg}
+                alt="Business owner linking their phone at an oak desk"
+                referrerPolicy="no-referrer"
+                onError={() => setImgFailed(true)}
+                className="aspect-[4/3] w-full rounded-xl border border-border object-cover"
+              />
+            )}
           </div>
 
-          <div className="w-full">
-            <div className="border-y border-border bg-background/50 px-0 py-8 sm:py-10 lg:border-y-0 lg:border-l lg:px-10 lg:py-4">
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <div className="rounded-xl border border-border bg-card p-6 sm:p-8">
               {sentTo ? (
-                <div className="text-center">
-                  <div aria-hidden="true" className="mx-auto flex size-12 items-center justify-center rounded-xl bg-accent text-primary"><MailCheck className="size-5" /></div>
-                  <h2 className="mt-5 text-3xl text-foreground">Check your email</h2>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{sentTo.kind === "confirm" ? `We sent a confirmation link to ${sentTo.email}. Open it to finish creating your account, then sign in.` : `If an account exists for ${sentTo.email}, a link to reset the password is on its way.`}</p>
-                  <Button variant="outline" className={`${secondaryClass} mt-6 w-full`} onClick={() => switchMode("sign-in")}>Back to sign in</Button>
+                <div className="py-4 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto flex size-11 items-center justify-center rounded-lg border border-border bg-secondary text-primary"
+                  >
+                    <MailCheck className="size-5" />
+                  </div>
+                  <h2 className="mt-5 text-2xl font-semibold text-foreground">Check your email</h2>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {sentTo.kind === "confirm"
+                      ? `We sent a confirmation link to ${sentTo.email}. Open it to finish creating your account, then sign in.`
+                      : `If an account exists for ${sentTo.email}, a link to reset the password is on its way.`}
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-6 h-11 w-full rounded-lg"
+                    onClick={() => switchMode("sign-in")}
+                  >
+                    Back to sign in
+                  </Button>
                 </div>
               ) : (
                 <>
-                  <div className="lg:hidden"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">relay inbox</p></div>
-                  <h2 className="mt-3 text-3xl text-foreground sm:text-4xl">{copy.title}</h2>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{copy.subtitle}</p>
-                  <form className="mt-7 space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-                    <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} /></div>
-                    {mode !== "forgot" && <div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="password">Password</Label>{mode === "sign-in" && <button type="button" className="rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline" onClick={() => switchMode("forgot")}>Forgot password?</button>}</div><Input id="password" type="password" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} className={inputClass} />{mode === "sign-up" && <p className="text-xs text-muted-foreground">At least 8 characters.</p>}</div>}
-                    {error && <p role="alert" className="rounded-lg bg-destructive/5 p-3 text-sm leading-relaxed text-destructive">{error}</p>}
-                    <Button type="submit" className={`${primaryClass} w-full`} disabled={busy} aria-busy={busy}>{busy && <Loader2 className="animate-spin" aria-hidden="true" />} {copy.submit}</Button>
+                  <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem]">
+                    {copy.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {copy.subtitle}
+                  </p>
+                  <form
+                    className="mt-7 space-y-5"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void submit();
+                    }}
+                  >
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email</Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    {mode !== "forgot" && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Label htmlFor="password">Password</Label>
+                          {mode === "sign-in" && (
+                            <button
+                              type="button"
+                              className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                              onClick={() => switchMode("forgot")}
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        <Input
+                          id="password"
+                          type="password"
+                          autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                          required
+                          minLength={8}
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          className={inputClass}
+                        />
+                        {mode === "sign-up" && (
+                          <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+                        )}
+                      </div>
+                    )}
+                    {error && (
+                      <p
+                        role="alert"
+                        className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm leading-relaxed text-destructive"
+                      >
+                        {error}
+                      </p>
+                    )}
+                    <Button
+                      type="submit"
+                      className="h-11 w-full rounded-lg shadow-none"
+                      disabled={busy}
+                      aria-busy={busy}
+                    >
+                      {busy && <Loader2 className="animate-spin" aria-hidden="true" />}{" "}
+                      {copy.submit}
+                    </Button>
                   </form>
-                  {mode !== "forgot" && <><div className="my-6 flex items-center gap-3 text-xs text-muted-foreground"><span aria-hidden="true" className="h-px flex-1 bg-border" /><span>or</span><span aria-hidden="true" className="h-px flex-1 bg-border" /></div><GoogleButton onClick={google} disabled={busy} /></>}
-                  <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "sign-in" ? "No account yet? " : mode === "sign-up" ? "Already have an account? " : "Remembered your password? "}<button type="button" className="rounded-md font-medium text-primary underline-offset-4 hover:underline" onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")}>{mode === "sign-in" ? "Create one" : "Sign in"}</button></p>
+                  {mode !== "forgot" && (
+                    <>
+                      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+                        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                        <span>or</span>
+                        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+                      </div>
+                      <GoogleButton onClick={google} disabled={busy} />
+                    </>
+                  )}
+                  <p className="mt-6 text-center text-sm text-muted-foreground">
+                    {mode === "sign-in"
+                      ? "No account yet? "
+                      : mode === "sign-up"
+                        ? "Already have an account? "
+                        : "Remembered your password? "}
+                    <button
+                      type="button"
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      onClick={() => switchMode(mode === "sign-in" ? "sign-up" : "sign-in")}
+                    >
+                      {mode === "sign-in" ? "Create one" : "Sign in"}
+                    </button>
+                  </p>
                 </>
               )}
             </div>
-            <p className="mt-5 text-center text-[12.5px] leading-relaxed text-muted-foreground">By continuing you agree to our <Link to="/terms" className="font-medium text-primary underline-offset-4 hover:underline">Terms of service</Link> and <Link to="/privacy" className="font-medium text-primary underline-offset-4 hover:underline">Privacy policy</Link>.</p>
+
+            <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+              By continuing you agree to our{" "}
+              <Link
+                to="/terms"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Terms of service
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/privacy"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Privacy policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
 
-        <Link to="/" className="w-fit rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground">Back to relay</Link>
+        <footer className="border-t border-border pt-5">
+          <Link
+            to="/"
+            className="w-fit text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Back to relay
+          </Link>
+        </footer>
       </div>
     </div>
   );

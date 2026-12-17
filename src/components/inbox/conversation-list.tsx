@@ -200,7 +200,9 @@ export function ConversationList({
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    {state !== "you" && <StateChip state={state} className="hidden sm:inline-flex" />}
+                    {state !== "you" && (
+                      <StateChip state={state} className="hidden sm:inline-flex" />
+                    )}
                     <span className="text-xs text-muted-foreground">
                       {conversation.last_message_at && now
                         ? listTime(conversation.last_message_at, now)

@@ -1,16 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Check,
-  Clock3,
-  KeyRound,
-  Layers,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import heroShopImg from "@/assets/images/hero_shop_operations_1797503502953.jpg";
+import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
+import teamHandoffImg from "@/assets/images/team_handoff_desk_1797503502021.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { InboxMock } from "@/components/marketing/inbox-mock";
 import { ModePhone } from "@/components/marketing/mode-preview";
@@ -51,28 +45,144 @@ const MODE_CAPTION: Record<AgentMode, string> = {
 };
 
 const HEADING =
-  "text-[2.1rem] leading-[1.1] tracking-[-0.03em] font-medium text-foreground sm:text-[2.9rem]";
+  "text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.45rem]";
 const LEAD = "text-[16px] leading-relaxed text-muted-foreground sm:text-[17px]";
+
+function EditorialPhoto({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <div
+        className={cn(
+          "flex items-center justify-center rounded-xl border border-border bg-secondary p-8 text-center text-sm text-muted-foreground",
+          className,
+        )}
+      >
+        <span>{alt}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={cn("rounded-xl border border-border object-cover", className)}
+    />
+  );
+}
+
+const HERO_FACTS = [
+  { label: "Existing number", detail: "Keep your WhatsApp Business or personal number" },
+  { label: "3 reply modes", detail: "Copilot, Hybrid, or Autonomous per account or chat" },
+  { label: "20 msg / min cap", detail: "Built-in pacing with zero bulk broadcasts" },
+  { label: "AES-256-GCM", detail: "Encrypted session keys kept out of the browser" },
+];
 
 function Hero() {
   return (
-    <section data-reveal className="relative overflow-hidden border-b border-border bg-[#f7f8f4]">
-      <div className="pointer-events-none absolute left-1/2 top-[-16rem] size-[42rem] -translate-x-1/2 rounded-full bg-accent/70 blur-3xl" aria-hidden="true" />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
-        <p className="rise rounded-full border border-primary/20 bg-background/70 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">The operating layer for your WhatsApp</p>
-        <h1 className="rise mt-7 max-w-4xl text-[2.8rem] font-medium leading-[0.98] tracking-[-0.05em] text-foreground sm:text-[4.9rem]" style={{ animationDelay: "80ms" }}>Your business already lives in WhatsApp. Run it like a business.</h1>
-        <p className="rise mt-7 max-w-2xl text-[17px] leading-relaxed text-muted-foreground sm:text-[18px]" style={{ animationDelay: "140ms" }}>relay gives your existing number a proper inbox, a memory and a set of rules. Keep selling in the chat your customers already use—without being the only person who can answer it.</p>
-        <div className="rise mt-9 flex flex-wrap items-center justify-center gap-4" style={{ animationDelay: "200ms" }}>
-          <Button asChild size="lg" className="h-12 rounded-full px-7"><Link to="/auth">Connect WhatsApp <ArrowRight className="size-4" /></Link></Button>
-          <Link to="/how-it-works" className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">See how it works</Link>
-        </div>
-        <p className="mt-5 text-xs text-muted-foreground">Keep your number. Link it in about two minutes.</p>
+    <section className="border-b border-border bg-background">
+      <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16">
+        <div className="grid items-stretch gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <div className="flex flex-col justify-center">
+            <p className="text-sm font-medium text-primary">
+              Shared WhatsApp inbox · Existing phone number
+            </p>
+            <h1 className="mt-4 max-w-xl text-balance text-[2.35rem] font-semibold leading-[1.06] tracking-[-0.035em] text-foreground sm:text-[3.35rem]">
+              Your business already lives on WhatsApp. Run it like a real inbox.
+            </h1>
+            <p className="mt-5 max-w-lg text-[16.5px] leading-relaxed text-muted-foreground sm:text-[17.5px]">
+              relay connects your existing number to a shared web workspace. Answer stock and
+              pricing questions from your product catalog, and hand refunds or edge cases straight
+              to your team.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-5">
+              <Button asChild size="lg" className="h-11 rounded-lg px-5 text-sm font-medium">
+                <Link to="/auth">
+                  Connect WhatsApp <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Link
+                to="/how-it-works"
+                className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+              >
+                See how linking works
+              </Link>
+            </div>
+            <p className="mt-5 text-xs text-muted-foreground">
+              Keep your phone number · Pair via QR code in two minutes · Disconnect anytime
+            </p>
+          </div>
 
-        <div className="relative mt-16 w-full max-w-5xl sm:mt-20">
-          <div className="absolute -inset-8 rounded-[3rem] bg-accent/50 blur-3xl" aria-hidden="true" />
-          <div className="float-slow relative"><InboxMock /></div>
-          <div className="absolute -bottom-5 -left-3 hidden rounded-full border border-border bg-background px-4 py-2 text-[11px] font-medium text-foreground shadow-[var(--shadow-soft)] sm:flex sm:items-center sm:gap-2"><span className="size-2 rounded-full bg-success" /> 3 conversations handled while you were away</div>
-          <div className="absolute -right-3 top-12 hidden max-w-[10rem] rotate-2 rounded-2xl border border-primary/20 bg-accent p-3 text-left text-[11px] leading-relaxed text-foreground shadow-[var(--shadow-soft)] lg:block"><Sparkles className="size-3.5 text-primary" /><span className="mt-2 block">Routine replies move. Important decisions wait.</span></div>
+          <div className="min-h-[18rem] lg:min-h-[26rem]">
+            <EditorialPhoto
+              src={heroShopImg}
+              alt="Shop manager reviewing customer orders on a laptop at an oak counter"
+              className="aspect-[16/10] w-full lg:aspect-auto lg:h-full"
+            />
+          </div>
+        </div>
+
+        <div className="mt-12 grid gap-6 border-t border-border pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          {HERO_FACTS.map((fact) => (
+            <div key={fact.label}>
+              <p className="font-mono text-sm font-medium tabular-nums text-foreground">
+                {fact.label}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{fact.detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const INBOX_POINTS = [
+  {
+    title: "Photos, voice notes, and PDFs",
+    text: "Send and listen to voice notes, inspect order photos, and share invoices up to 6 MB without switching devices.",
+  },
+  {
+    title: "Live delivery and read ticks",
+    text: "Track sent, delivered, and read state directly beside every customer message.",
+  },
+  {
+    title: "Summaries and clean hand-offs",
+    text: "Every conversation keeps an updated summary, tone reading, and owner so teammates pick up without scrolling back.",
+  },
+];
+
+function Inbox() {
+  return (
+    <section id="inbox" className="border-b border-border bg-secondary">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-6 md:grid-cols-[1fr_1fr] md:items-end">
+          <h2 className={cn(HEADING, "text-balance")}>
+            One inbox for your team, your catalog, and your rules.
+          </h2>
+          <p className={LEAD}>
+            Click through the sample conversations below to see how Copilot drafts, keyword
+            escalations, and automated stock answers sit side by side.
+          </p>
+        </div>
+
+        <div className="mt-10">
+          <InboxMock />
+        </div>
+
+        <div className="mt-10 grid gap-8 border-t border-border pt-8 md:grid-cols-3">
+          {INBOX_POINTS.map((p) => (
+            <div key={p.title}>
+              <h3 className="text-base font-semibold text-foreground">{p.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -87,103 +197,69 @@ function Modes() {
   const order: AgentMode[] = ["copilot", "hybrid", "autonomous"];
 
   return (
-    <section data-reveal id="modes" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <div className="max-w-2xl">
-        <h2 className={HEADING}>Choose how much relay does.</h2>
-        <p className={cn(LEAD, "mt-4")}>
-          One AI agent, three ways to run it. Switch whenever you like, or set it differently for a
-          single chat.
-        </p>
-      </div>
-
-      <div
-        role="tablist"
-        aria-label="Reply modes"
-        className="mt-8 inline-flex rounded-full border border-border bg-muted p-1"
-      >
-        {order.map((key) => {
-          const m = MODES.find((x) => x.key === key)!;
-          const selected = key === active;
-          return (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(key)}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                selected
-                  ? "bg-background text-foreground shadow-[var(--shadow-soft)]"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {m.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_auto] lg:gap-16">
-        <div key={active} className="rise max-w-lg">
-          <p className="text-sm text-muted-foreground">{mode.tagline}</p>
-          <p className="mt-2 text-lg leading-relaxed text-foreground">{mode.description}</p>
-          <ul className="mt-6 grid gap-2.5">
-            {mode.points.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 text-[15px] text-muted-foreground">
-                <Check className="mt-[0.2em] size-4 shrink-0 text-primary" /> {p}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
-            {MODE_CAPTION[active]}
-          </p>
-        </div>
-        <div key={`${active}-phone`} className="rise mx-auto lg:mx-0">
-          <ModePhone mode={active} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-
-const INBOX_POINTS = [
-  {
-    title: "Photos, voice notes and documents",
-    text: "Send and receive images, voice notes and files up to 6 MB, without leaving the chat.",
-  },
-  {
-    title: "Delivery and read ticks",
-    text: "See exactly what your customers see: sent, delivered and read.",
-  },
-  {
-    title: "Summaries and hand-offs",
-    text: "Every chat carries an AI summary, a tone reading and a handling label, so anyone can pick it up.",
-  },
-];
-
-function Inbox() {
-  return (
-    <section data-reveal id="inbox" className="border-y border-border bg-secondary/60">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+    <section id="modes" className="border-b border-border bg-background">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
         <div className="max-w-2xl">
-          <h2 className={HEADING}>Your inbox, on the web.</h2>
-          <p className={cn(LEAD, "mt-4")}>
-            The conversation list, the chat itself and the context around it, on one screen. Works
-            on a desktop, a tablet or a phone browser.
+          <h2 className={cn(HEADING, "text-balance")}>Choose how much relay handles.</h2>
+          <p className={cn(LEAD, "mt-3")}>
+            One policy engine, three ways to run it. Switch modes across your account or override a
+            single conversation whenever you need to step in.
           </p>
         </div>
-        <div className="mt-10">
-          <InboxMock />
-        </div>
-        <div className="mt-10 grid gap-8 border-t border-border pt-8 md:grid-cols-3">
-          {INBOX_POINTS.map((p) => (
-            <div key={p.title}>
-              <h3 className="text-base font-medium text-foreground">{p.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{p.text}</p>
+
+        <div className="mt-10 grid items-start gap-12 lg:grid-cols-[1fr_auto] lg:gap-16">
+          <div>
+            <div
+              role="tablist"
+              aria-label="Reply modes"
+              className="inline-flex rounded-lg border border-border bg-secondary p-1"
+            >
+              {order.map((key) => {
+                const m = MODES.find((x) => x.key === key)!;
+                const selected = key === active;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActive(key)}
+                    className={cn(
+                      "whitespace-nowrap shrink-0 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+                      selected
+                        ? "bg-background text-foreground shadow-[var(--shadow-soft)]"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
             </div>
-          ))}
+
+            <div key={active} className="rise mt-8 max-w-lg">
+              <p className="text-sm font-medium text-primary">{mode.tagline}</p>
+              <p className="mt-2 text-lg leading-relaxed text-foreground">{mode.description}</p>
+              <ul className="mt-6 grid gap-2.5">
+                {mode.points.map((p) => (
+                  <li
+                    key={p}
+                    className="flex items-start gap-2.5 text-[15px] text-muted-foreground"
+                  >
+                    <Check className="mt-[0.2em] size-4 shrink-0 text-primary" />
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
+                {MODE_CAPTION[active]}
+              </p>
+            </div>
+          </div>
+
+          <div key={`${active}-phone`} className="rise mx-auto lg:mx-0">
+            <ModePhone mode={active} />
+          </div>
         </div>
       </div>
     </section>
@@ -202,88 +278,92 @@ const PERMISSION_ROWS: { action: string; level: PermissionLevel }[] = [
   { action: "Issue refunds", level: "human_approval" },
 ];
 
-const LEVEL_TONE: Record<PermissionLevel, string> = {
-  allowed: "bg-accent text-accent-foreground",
-  verified_only: "bg-secondary text-secondary-foreground",
-  verification: "bg-secondary text-secondary-foreground",
-  human_approval: "bg-clay/15 text-clay",
-  blocked: "bg-muted text-muted-foreground",
+const LEVEL_TEXT_TONE: Record<PermissionLevel, string> = {
+  allowed: "text-primary",
+  verified_only: "text-foreground",
+  verification: "text-foreground",
+  human_approval: "text-clay",
+  blocked: "text-destructive",
 };
 
 const RULES = [
   {
-    icon: Clock3,
+    n: "01.",
     title: "Working hours",
-    text: "Set your days and hours. Outside them, relay sends the holding message you wrote instead of answering.",
+    text: "Set your open days and hours. Outside them, relay pauses automation and sends the holding message you wrote.",
   },
   {
-    icon: Users,
-    title: "Escalation",
-    text: "Keywords such as refund, complaint or lawyer, an upset customer, or four unanswered replies stop the AI and bring in a person.",
+    n: "02.",
+    title: "Escalation triggers",
+    text: "Keywords like refund, complaint, or lawyer, an upset tone, or four unanswered replies stop the agent and assign a person.",
   },
   {
-    icon: Layers,
-    title: "Follow-ups",
-    text: "If a chat goes quiet after relay’s reply, it can check in once, after a delay you choose. It never chases.",
+    n: "03.",
+    title: "Single quiet follow-up",
+    text: "If an active inquiry goes quiet after relay replies, it can check in once after a delay you choose. Never more.",
   },
 ];
 
 function Control() {
   return (
-    <section data-reveal className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <div className="max-w-2xl">
-        <h2 className={HEADING}>You stay in control.</h2>
-        <p className={cn(LEAD, "mt-4")}>
-          Each action the AI can take has a permission. Set them once for the account, then switch
-          any single chat back to you when it matters.
-        </p>
-      </div>
+    <section className="border-b border-border bg-background">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+          <div>
+            <h2 className={cn(HEADING, "text-balance")}>Clear boundaries on every action.</h2>
+            <p className={cn(LEAD, "mt-3")}>
+              Set account-wide permissions once, then switch any individual thread to Human, AI, or
+              Waiting for human whenever a conversation needs judgment.
+            </p>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-soft)]">
-          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-            <span className="text-sm font-medium text-foreground">What the AI may do</span>
-            <span className="text-xs text-muted-foreground">Account defaults</span>
-          </div>
-          <ul>
-            {PERMISSION_ROWS.map((row) => (
-              <li
-                key={row.action}
-                className="flex items-center justify-between gap-4 border-b border-border/70 px-5 py-3 last:border-b-0"
-              >
-                <span className="text-[14.5px] text-foreground">{row.action}</span>
-                <span
-                  className={cn(
-                    "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium",
-                    LEVEL_TONE[row.level],
-                  )}
-                >
-                  {row.level === "human_approval" && <Clock3 className="size-3.5" />}
-                  {PERMISSION_INFO[row.level].short}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="grid gap-6">
-          {RULES.map((r) => (
-            <div key={r.title} className="flex gap-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground">
-                <r.icon className="size-4" />
-              </span>
-              <div>
-                <h3 className="text-base font-medium text-foreground">{r.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{r.text}</p>
+            <div className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex items-center justify-between border-b border-border bg-secondary px-5 py-3 text-xs font-medium text-muted-foreground">
+                <span>Action</span>
+                <span>Default policy</span>
               </div>
+              <ul className="divide-y divide-border">
+                {PERMISSION_ROWS.map((row) => (
+                  <li
+                    key={row.action}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm"
+                  >
+                    <span className="text-foreground">{row.action}</span>
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 font-medium",
+                        LEVEL_TEXT_TONE[row.level],
+                      )}
+                    >
+                      {row.level === "human_approval" && <Clock3 className="size-3.5" />}
+                      {PERMISSION_INFO[row.level].short}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-          <p className="border-t border-border pt-5 text-sm text-muted-foreground">
-            Per chat, switch a conversation to <strong className="text-foreground">You</strong>,{" "}
-            <strong className="text-foreground">AI</strong> or{" "}
-            <strong className="text-foreground">Waiting for human</strong>, and add an instruction
-            for that chat only.
-          </p>
+          </div>
+
+          <div className="flex flex-col justify-between gap-8">
+            <EditorialPhoto
+              src={teamHandoffImg}
+              alt="Customer operations teammates reviewing conversations together at a desk"
+              className="aspect-[4/3] w-full"
+            />
+
+            <div className="divide-y divide-border border-t border-border">
+              {RULES.map((r) => (
+                <div key={r.title} className="grid grid-cols-[2.25rem_1fr] gap-3 py-4">
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground pt-1">
+                    {r.n}
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">{r.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{r.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -292,47 +372,63 @@ function Control() {
 
 /* ------------------------------------------------------------------ */
 
-const SECURITY = [
+const SECURITY_ITEMS = [
   {
-    icon: KeyRound,
-    title: "Your WhatsApp login is encrypted",
-    text: "It is kept on the link service with AES-256-GCM, never in the database, never in your browser, never in logs.",
+    n: "01",
+    title: "Encrypted WhatsApp credentials",
+    text: "Your session keys are encrypted at rest on the link service with AES-256-GCM—never stored in the database, browser storage, or logs.",
   },
   {
-    icon: ShieldCheck,
-    title: "Requests are signed and short-lived",
-    text: "The app signs a one-hour ticket for you. The link service only accepts requests signed with a shared secret.",
+    n: "02",
+    title: "Short-lived signed tickets",
+    text: "Browser sessions authenticate with one-hour HMAC-signed tickets. Ingest requests from the link service require a shared server secret.",
   },
   {
-    icon: Layers,
-    title: "Your rows are your rows",
-    text: "Database rules limit each account to its own conversations. Sending is capped at 20 messages a minute.",
+    n: "03",
+    title: "Row-level workspace isolation",
+    text: "Database row-level security restricts every read to the signed-in account, and outbound sending is capped at 20 messages per minute.",
   },
 ];
 
 function Security() {
   return (
-    <section data-reveal className="border-t border-border bg-secondary/60">
-      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <h2 className={HEADING}>Your chats are yours.</h2>
-            <p className={cn(LEAD, "mt-4")}>
-              relay holds a live connection to your WhatsApp, so it is built to protect it.
-            </p>
-          </div>
-          <Button asChild variant="outline" className="h-10 shrink-0 rounded-full px-5">
-            <Link to="/security">How we protect your data</Link>
-          </Button>
-        </div>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {SECURITY.map((s) => (
-            <div key={s.title} className="rounded-2xl border border-border bg-background p-6">
-              <s.icon className="size-5 text-primary" />
-              <h3 className="mt-4 text-base font-medium text-foreground">{s.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+    <section className="border-b border-border bg-secondary">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+          <div className="flex flex-col justify-between gap-8">
+            <div>
+              <h2 className={cn(HEADING, "text-balance")}>Built for a live WhatsApp connection.</h2>
+              <p className={cn(LEAD, "mt-3")}>
+                Because relay maintains an active device link, credentials, message ingestion, and
+                outbound rate limits are isolated by design.
+              </p>
+              <div className="mt-6">
+                <Button asChild variant="outline" className="h-10 rounded-lg px-4">
+                  <Link to="/security">Read the security model</Link>
+                </Button>
+              </div>
             </div>
-          ))}
+
+            <EditorialPhoto
+              src={mobileLinkImg}
+              alt="Business owner holding smartphone beside laptop on an oak desk"
+              className="aspect-[4/3] w-full"
+            />
+          </div>
+
+          <div className="divide-y divide-border border-y border-border self-center bg-background rounded-xl border-x px-6">
+            {SECURITY_ITEMS.map((item) => (
+              <div key={item.n} className="grid grid-cols-[2.25rem_1fr] gap-4 py-6">
+                <span className="font-mono text-xs tabular-nums text-primary pt-1">{item.n}</span>
+                <div>
+                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    {item.text}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -374,19 +470,21 @@ const FAQ: FaqItem[] = [
 
 function Faq() {
   return (
-    <section data-reveal id="faq" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <h2 className={HEADING}>Questions</h2>
-          <p className={cn(LEAD, "mt-4 max-w-sm")}>
-            Something not covered? Write to us and a person will answer, usually within two working
-            days.
-          </p>
-          <Button asChild variant="outline" className="mt-6 h-10 rounded-full px-5">
-            <a href={`mailto:${SITE.email}`}>Ask a question</a>
-          </Button>
+    <section id="faq" className="border-b border-border bg-background">
+      <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.3fr] lg:gap-16">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <h2 className={HEADING}>Common questions</h2>
+            <p className={cn(LEAD, "mt-3 max-w-sm")}>
+              Something not covered? Write to us and a real person will answer, usually within two
+              working days.
+            </p>
+            <Button asChild variant="outline" className="mt-6 h-10 rounded-lg px-4">
+              <a href={`mailto:${SITE.email}`}>Email support</a>
+            </Button>
+          </div>
+          <FaqList items={FAQ} />
         </div>
-        <FaqList items={FAQ} />
       </div>
     </section>
   );
@@ -396,24 +494,26 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section data-reveal className="border-t border-border bg-background">
+    <section className="bg-secondary">
       <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-        <div className="card-soft flex flex-col items-start gap-8 p-8 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
           <div className="max-w-xl">
-            <h2 className={HEADING}>Start with the number you already have.</h2>
-            <p className={cn(LEAD, "mt-4")}>
-              Create an account, scan the code, and your inbox is waiting. Start in Copilot and move
-              up when you are ready.
+            <h2 className={cn(HEADING, "text-balance")}>
+              Start with the number your customers already have.
+            </h2>
+            <p className={cn(LEAD, "mt-3")}>
+              Create an account, scan the QR code, and begin in Copilot mode so nothing goes out
+              without your review.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg" className="h-11 rounded-full px-6">
+            <Button asChild size="lg" className="h-11 rounded-lg px-5">
               <Link to="/auth">
                 Open your inbox <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
-              <Link to="/how-it-works">Read how linking works</Link>
+            <Button asChild size="lg" variant="outline" className="h-11 rounded-lg px-5">
+              <Link to="/how-it-works">How linking works</Link>
             </Button>
           </div>
         </div>
@@ -434,27 +534,13 @@ function Index() {
     });
   }, [navigate]);
 
-  useEffect(() => {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      sections.forEach((section) => section.classList.add("is-visible"));
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add("is-visible")),
-      { threshold: 0.12 },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <Modes />
         <Inbox />
+        <Modes />
         <Control />
         <Security />
         <Faq />

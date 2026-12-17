@@ -1,5 +1,15 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Building2, LogOut, Menu, MessagesSquare, PanelLeft, Plus, Settings, Sprout, X } from "lucide-react";
+import {
+  Building2,
+  LogOut,
+  Menu,
+  MessagesSquare,
+  PanelLeft,
+  Plus,
+  Settings,
+  Sprout,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -94,8 +104,8 @@ function SetupBanner() {
               </DialogClose>
             ))}
           </div>
-          </DialogContent>
-        </Dialog>
+        </DialogContent>
+      </Dialog>
       <Button
         type="button"
         variant="ghost"
@@ -123,8 +133,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     whatsapp.phase === "ready" &&
     (status === "not_connected" || status === "disconnected" || status === "auth_expired");
   const threadOpen =
-    location.pathname === "/inbox" &&
-    Object.prototype.hasOwnProperty.call(location.search, "chat");
+    location.pathname === "/inbox" && Object.prototype.hasOwnProperty.call(location.search, "chat");
 
   const startConnection = async () => {
     await navigate({ to: "/inbox" });
@@ -140,45 +149,72 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   return (
     <div className="flex h-dvh flex-col bg-background md:flex-row">
       {/* Phone: keep the conversation header as the top bar when a thread is open. */}
-      {!threadOpen && <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
-        <Link to="/inbox" className="flex min-w-0 items-center gap-2">
-          <LogoMark className="size-6 shrink-0" />
-          <span className="truncate text-xs font-medium text-foreground">Relay</span>
-        </Link>
-        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Open menu" className="rounded-full">
-              <Menu />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-[min(86vw,22rem)] bg-sidebar px-4">
-            <SheetHeader className="border-b border-sidebar-border pb-5 text-left">
-              <SheetTitle><Logo /></SheetTitle>
-              <SheetDescription className="flex items-center gap-2 text-xs">
-                <StatusDot status={status} />
-                <span className="truncate">{phone ? `+${phone}` : label}</span>
-              </SheetDescription>
-            </SheetHeader>
-            <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile navigation">
-              <SheetClose asChild><Link to="/inbox" className={NAV_LINK}><MessagesSquare className="size-4" /> Conversations</Link></SheetClose>
-              <SheetClose asChild><Link to="/agent" className={NAV_LINK}><Sprout className="size-4" /> AI agent</Link></SheetClose>
-              <SheetClose asChild><Link to="/business" className={NAV_LINK}><Building2 className="size-4" /> Business</Link></SheetClose>
-              <SheetClose asChild><Link to="/settings" className={NAV_LINK}><Settings className="size-4" /> Settings</Link></SheetClose>
-            </nav>
-            {canStartConnection && (
-              <Button size="sm" className="mt-6 w-full rounded-full" onClick={startConnection}>
-                <Plus /> Connect WhatsApp
+      {!threadOpen && (
+        <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
+          <Link to="/inbox" className="flex min-w-0 items-center gap-2">
+            <LogoMark className="size-6 shrink-0" />
+            <span className="truncate text-xs font-medium text-foreground">Relay</span>
+          </Link>
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open menu" className="rounded-full">
+                <Menu />
               </Button>
-            )}
-            <div className="absolute inset-x-4 bottom-5 border-t border-sidebar-border pt-4">
-              <p className="truncate px-2 text-xs text-muted-foreground" title={email}>{email}</p>
-              <Button variant="ghost" size="sm" className="mt-2 w-full justify-start rounded-full" onClick={signOut}>
-                <LogOut /> Sign out
-              </Button>
-            </div>
-          </SheetContent>
-        </Sheet>
-      </header>}
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[min(86vw,22rem)] bg-sidebar px-4">
+              <SheetHeader className="border-b border-sidebar-border pb-5 text-left">
+                <SheetTitle>
+                  <Logo />
+                </SheetTitle>
+                <SheetDescription className="flex items-center gap-2 text-xs">
+                  <StatusDot status={status} />
+                  <span className="truncate">{phone ? `+${phone}` : label}</span>
+                </SheetDescription>
+              </SheetHeader>
+              <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile navigation">
+                <SheetClose asChild>
+                  <Link to="/inbox" className={NAV_LINK}>
+                    <MessagesSquare className="size-4" /> Conversations
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/agent" className={NAV_LINK}>
+                    <Sprout className="size-4" /> AI agent
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/business" className={NAV_LINK}>
+                    <Building2 className="size-4" /> Business
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
+                  <Link to="/settings" className={NAV_LINK}>
+                    <Settings className="size-4" /> Settings
+                  </Link>
+                </SheetClose>
+              </nav>
+              {canStartConnection && (
+                <Button size="sm" className="mt-6 w-full rounded-full" onClick={startConnection}>
+                  <Plus /> Connect WhatsApp
+                </Button>
+              )}
+              <div className="absolute inset-x-4 bottom-5 border-t border-sidebar-border pt-4">
+                <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
+                  {email}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2 w-full justify-start rounded-full"
+                  onClick={signOut}
+                >
+                  <LogOut /> Sign out
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </header>
+      )}
 
       {/* Desktop: sidebar */}
       <aside

@@ -15,7 +15,13 @@ describe("data from the WhatsApp link service", () => {
 
   it("is accepted when signed with the shared key", () => {
     expect(
-      verifyIngestSignature({ body, timestamp: String(NOW), signature: sign(body, NOW), secret: SECRET, now: NOW }),
+      verifyIngestSignature({
+        body,
+        timestamp: String(NOW),
+        signature: sign(body, NOW),
+        secret: SECRET,
+        now: NOW,
+      }),
     ).toBe(true);
   });
 
@@ -46,7 +52,13 @@ describe("data from the WhatsApp link service", () => {
   it("is refused when it is more than five minutes old", () => {
     const old = NOW - 6 * 60 * 1000;
     expect(
-      verifyIngestSignature({ body, timestamp: String(old), signature: sign(body, old), secret: SECRET, now: NOW }),
+      verifyIngestSignature({
+        body,
+        timestamp: String(old),
+        signature: sign(body, old),
+        secret: SECRET,
+        now: NOW,
+      }),
     ).toBe(false);
   });
 });
@@ -55,6 +67,9 @@ describe("access tickets", () => {
   it("name the user and expire after one hour", () => {
     const { ticket, expiresAt } = createTicket("3f1c2a9e-6b1d-4c0a-9f55-0f3c1d2e4a6b", SECRET, NOW);
     expect(expiresAt).toBe(NOW + 60 * 60 * 1000);
-    expect(ticket.split(".").slice(0, 2)).toEqual(["3f1c2a9e-6b1d-4c0a-9f55-0f3c1d2e4a6b", String(expiresAt)]);
+    expect(ticket.split(".").slice(0, 2)).toEqual([
+      "3f1c2a9e-6b1d-4c0a-9f55-0f3c1d2e4a6b",
+      String(expiresAt),
+    ]);
   });
 });

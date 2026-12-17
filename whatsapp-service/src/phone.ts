@@ -8,7 +8,9 @@ export class PhoneNumberError extends Error {}
 export function normalizePhoneNumber(input: string): string {
   const trimmed = input.trim();
   if (!/^[+\d][\d\s().-]*$/.test(trimmed)) {
-    throw new PhoneNumberError("Enter a phone number using digits only, for example +44 7911 123456.");
+    throw new PhoneNumberError(
+      "Enter a phone number using digits only, for example +44 7911 123456.",
+    );
   }
   let digits = trimmed.replace(/\D/g, "");
   if (trimmed.startsWith("+")) {

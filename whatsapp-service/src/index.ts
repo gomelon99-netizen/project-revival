@@ -58,7 +58,10 @@ function route(handler: (userId: string, req: Request) => Promise<unknown>): Req
   return (req, res) => {
     const userId = userFromHeader(req.header("authorization"));
     if (!userId) {
-      res.status(401).json({ error: "unauthorized", message: "Your session has expired. Please sign in again." });
+      res.status(401).json({
+        error: "unauthorized",
+        message: "Your session has expired. Please sign in again.",
+      });
       return;
     }
     handler(userId, req)
@@ -67,12 +70,16 @@ function route(handler: (userId: string, req: Request) => Promise<unknown>): Req
         if (error instanceof HttpError) {
           res.status(error.status).json({ error: error.code, message: error.message });
         } else if (error instanceof SessionError) {
-          res.status(error.code === "send_failed" ? 502 : 409).json({ error: error.code, message: error.message });
+          res
+            .status(error.code === "send_failed" ? 502 : 409)
+            .json({ error: error.code, message: error.message });
         } else if (error instanceof PhoneNumberError) {
           res.status(400).json({ error: "invalid_phone", message: error.message });
         } else {
           log(`request failed: ${error instanceof Error ? error.message : "unknown error"}`);
-          res.status(500).json({ error: "server_error", message: "Something went wrong. Please try again." });
+          res
+            .status(500)
+            .json({ error: "server_error", message: "Something went wrong. Please try again." });
         }
       });
   };
@@ -124,24 +131,42 @@ app.post("/api/internal/send-message", express.text({ type: "*/*", limit: "12mb"
   const fileName = field(parsed, "fileName");
   const caption = field(parsed, "caption");
   const isMedia = mediaType === "image" || mediaType === "audio" || mediaType === "document";
-  if (typeof userId !== "string" || !isUuid(userId) || typeof jid !== "string" || !isSendableJid(jid) ||
+  if (
+    typeof userId !== "string" ||
+    !isUuid(userId) ||
+    typeof jid !== "string" ||
+    !isSendableJid(jid) ||
     (!isMedia && (typeof text !== "string" || text.trim().length === 0 || text.length > 4096)) ||
-    (isMedia && (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string"))) {
+    (isMedia &&
+      (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string"))
+  ) {
     res.status(400).json({ error: "invalid_request", message: "Invalid message." });
     return;
   }
   if (!appSendLimiter.allow(userId)) {
-    res.status(429).json({ error: "rate_limited", message: "Too many automatic messages. Try again shortly." });
+    res
+      .status(429)
+      .json({ error: "rate_limited", message: "Too many automatic messages. Try again shortly." });
     return;
   }
   Promise.resolve()
-    .then(() => isMedia
-      ? sessions.get(userId).sendMedia(jid, { type: mediaType as "image" | "audio" | "document", data: data as string, mimeType: mimeType as string, fileName: typeof fileName === "string" ? fileName : undefined, caption: typeof caption === "string" ? caption : undefined })
-      : sessions.get(userId).sendText(jid, text as string))
+    .then(() =>
+      isMedia
+        ? sessions.get(userId).sendMedia(jid, {
+            type: mediaType as "image" | "audio" | "document",
+            data: data as string,
+            mimeType: mimeType as string,
+            fileName: typeof fileName === "string" ? fileName : undefined,
+            caption: typeof caption === "string" ? caption : undefined,
+          })
+        : sessions.get(userId).sendText(jid, text as string),
+    )
     .then((sent) => res.json(sent))
     .catch((error: unknown) => {
       if (error instanceof SessionError) {
-        res.status(error.code === "send_failed" ? 502 : 409).json({ error: error.code, message: error.message });
+        res
+          .status(error.code === "send_failed" ? 502 : 409)
+          .json({ error: error.code, message: error.message });
       } else {
         log(`automatic send failed: ${error instanceof Error ? error.message : "unknown error"}`);
         res.status(500).json({ error: "server_error", message: "Something went wrong." });
@@ -191,13 +216,31 @@ app.post(
     const mimeType = field(req.body, "mimeType");
     const fileName = field(req.body, "fileName");
     const caption = field(req.body, "caption");
-    if (typeof jid !== "string" || !isSendableJid(jid)) throw new HttpError(400, "invalid_recipient", "That conversation can't receive messages.");
-    if (!sendLimiter.allow(userId)) throw new HttpError(429, "rate_limited", "You're sending messages too quickly. Wait a moment and try again.");
+    if (typeof jid !== "string" || !isSendableJid(jid))
+      throw new HttpError(400, "invalid_recipient", "That conversation can't receive messages.");
+    if (!sendLimiter.allow(userId))
+      throw new HttpError(
+        429,
+        "rate_limited",
+        "You're sending messages too quickly. Wait a moment and try again.",
+      );
     if (type === "image" || type === "audio" || type === "document") {
-      if (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string") throw new HttpError(400, "invalid_media", "That media file is too large or unsupported.");
-      return sessions.get(userId).sendMedia(jid, { type, data, mimeType, fileName: typeof fileName === "string" ? fileName : undefined, caption: typeof caption === "string" ? caption : undefined });
+      if (typeof data !== "string" || data.length > 8_000_000 || typeof mimeType !== "string")
+        throw new HttpError(400, "invalid_media", "That media file is too large or unsupported.");
+      return sessions.get(userId).sendMedia(jid, {
+        type,
+        data,
+        mimeType,
+        fileName: typeof fileName === "string" ? fileName : undefined,
+        caption: typeof caption === "string" ? caption : undefined,
+      });
     }
-    if (typeof text !== "string" || text.trim().length === 0 || text.length > 4096) throw new HttpError(400, "invalid_message", "Messages must be between 1 and 4096 characters.");
+    if (typeof text !== "string" || text.trim().length === 0 || text.length > 4096)
+      throw new HttpError(
+        400,
+        "invalid_message",
+        "Messages must be between 1 and 4096 characters.",
+      );
     return sessions.get(userId).sendText(jid, text);
   }),
 );
@@ -261,7 +304,9 @@ io.on("connection", (socket) => {
 httpServer.listen(config.port, () => {
   log(`WhatsApp link service listening on port ${config.port}`);
   sessions.restoreAll().catch((error: unknown) => {
-    log(`could not restore saved links: ${error instanceof Error ? error.message : "unknown error"}`);
+    log(
+      `could not restore saved links: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
   });
 });
 

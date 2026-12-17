@@ -120,14 +120,25 @@ export function ChatWindow({
     void queryClient.invalidateQueries({ queryKey: ["ai-replies"] });
   };
 
-  const sendMedia = (media: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }) => {
+  const sendMedia = (media: {
+    type: "image" | "audio" | "document";
+    data: string;
+    mimeType: string;
+    fileName?: string;
+    caption?: string;
+  }) => {
     if (!jid) return;
-    whatsapp.sendMedia(jid, media)
-      .then(() => Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }),
-        queryClient.invalidateQueries({ queryKey: ["conversations"] }),
-      ]))
-      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : "The media could not be sent."));
+    whatsapp
+      .sendMedia(jid, media)
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }),
+          queryClient.invalidateQueries({ queryKey: ["conversations"] }),
+        ]),
+      )
+      .catch((error: unknown) =>
+        toast.error(error instanceof Error ? error.message : "The media could not be sent."),
+      );
   };
 
   const retry = (item: PendingMessage) => {
@@ -207,11 +218,19 @@ export function ChatWindow({
           <p className="truncate text-xs text-muted-foreground">
             {waiting && data.assigned_to
               ? `Waiting for ${data.assigned_to}`
-              : (group ? "Group chat" : "Business Account")}
+              : group
+                ? "Group chat"
+                : "Business Account"}
           </p>
         </div>
-        {!group && <div className="shrink-0"><SummarySheet conversation={data} name={name} /></div>}
-        <div className="shrink-0"><HandlingMenu conversation={data} /></div>
+        {!group && (
+          <div className="shrink-0">
+            <SummarySheet conversation={data} name={name} />
+          </div>
+        )}
+        <div className="shrink-0">
+          <HandlingMenu conversation={data} />
+        </div>
       </header>
 
       {waiting && (
@@ -221,10 +240,19 @@ export function ChatWindow({
             The AI has stepped back. A person needs to pick this chat up.
           </p>
           <div className="ml-auto flex gap-1.5 sm:gap-2">
-            <Button size="sm" variant="outline" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("default")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-xs sm:h-8 sm:px-3"
+              onClick={() => void changeHandling("default")}
+            >
               Let the AI continue
             </Button>
-            <Button size="sm" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("resolved")}>
+            <Button
+              size="sm"
+              className="h-7 px-2 text-xs sm:h-8 sm:px-3"
+              onClick={() => void changeHandling("resolved")}
+            >
               <Check /> Resolved
             </Button>
           </div>
@@ -246,7 +274,11 @@ export function ChatWindow({
             >
               Let AI follow up
             </Button>
-            <Button size="sm" className="h-7 px-2 text-xs sm:h-8 sm:px-3" onClick={() => void changeHandling("human")}>
+            <Button
+              size="sm"
+              className="h-7 px-2 text-xs sm:h-8 sm:px-3"
+              onClick={() => void changeHandling("human")}
+            >
               Take over
             </Button>
           </div>

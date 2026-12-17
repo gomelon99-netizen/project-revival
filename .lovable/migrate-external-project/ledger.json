@@ -1,16 +1,100 @@
 [
-  {"capability":"code","source":"TanStack Start app (routes, inbox UI, hooks, server functions)","outcome":"migrate","status":"verified","next_action":"none"},
-  {"capability":"schema","source":"drizzle/migrations/0000_create_whatsapp_messaging.sql","outcome":"migrate","status":"verified","next_action":"none (recreated in the user's Supabase; save, dedupe, status and contact routines exercised)"},
-  {"capability":"records","source":"Source Lovable Cloud database; no export in archive","outcome":"migrate","status":"pending","next_action":"Ask user for CSV/JSON exports of whatsapp_sessions, conversations, messages"},
-  {"capability":"auth identities","source":"Supabase Auth (email/password + Google); no user export in archive","outcome":"migrate","status":"pending","next_action":"Ask user for user export (emails + original user IDs)"},
-  {"capability":"authorization","source":"Row-level security per user_id; ingest via service role only","outcome":"migrate","status":"verified","next_action":"Signed-out access denied (checked); cross-user check pending a real signed-in account"},
-  {"capability":"uploaded file bytes","source":"none detected","outcome":"not applicable","status":"verified","next_action":"none"},
-  {"capability":"external providers","source":"whatsapp-service/ (Node, Baileys, Express, Socket.IO) hosted separately by the user","outcome":"preserve","status":"pending","next_action":"Folder copied unchanged; user hosts it"},
-  {"capability":"public endpoints","source":"POST /api/public/whatsapp/ingest (signed by the WhatsApp service)","outcome":"preserve","status":"pending","next_action":"Route copied; refuses requests while no shared key is saved (503). Verify signature path once the key is saved"},
-  {"capability":"callbacks","source":"Google sign-in and password reset redirects","outcome":"migrate","status":"pending","next_action":"User enables Google provider and redirect URLs in their Supabase dashboard"},
-  {"capability":"webhooks","source":"none besides ingest","outcome":"not applicable","status":"verified","next_action":"none"},
-  {"capability":"schedules","source":"none detected","outcome":"not applicable","status":"verified","next_action":"none"},
-  {"capability":"secrets","source":"WHATSAPP_SERVICE_URL, WHATSAPP_SERVICE_SECRET","outcome":"preserve","status":"pending","next_action":"Request through secure secret form once the service is hosted"},
-  {"capability":"cutover","source":"WhatsApp service APP_URL must point at the new app address","outcome":"preserve","status":"pending","next_action":"User updates the service's settings after publishing"},
-  {"capability":"verification","source":"build, tests, sign-in, inbox","outcome":"verify","status":"pending","next_action":"Signed-in inbox check needs a confirmed account"}
+  {
+    "capability": "code",
+    "source": "TanStack Start app (routes, inbox UI, hooks, server functions)",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "schema",
+    "source": "drizzle/migrations/0000_create_whatsapp_messaging.sql",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "none (recreated in the user's Supabase; save, dedupe, status and contact routines exercised)"
+  },
+  {
+    "capability": "records",
+    "source": "Source Lovable Cloud database; no export in archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Ask user for CSV/JSON exports of whatsapp_sessions, conversations, messages"
+  },
+  {
+    "capability": "auth identities",
+    "source": "Supabase Auth (email/password + Google); no user export in archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Ask user for user export (emails + original user IDs)"
+  },
+  {
+    "capability": "authorization",
+    "source": "Row-level security per user_id; ingest via service role only",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "Signed-out access denied (checked); cross-user check pending a real signed-in account"
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "none detected",
+    "outcome": "not applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "external providers",
+    "source": "whatsapp-service/ (Node, Baileys, Express, Socket.IO) hosted separately by the user",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Folder copied unchanged; user hosts it"
+  },
+  {
+    "capability": "public endpoints",
+    "source": "POST /api/public/whatsapp/ingest (signed by the WhatsApp service)",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Route copied; refuses requests while no shared key is saved (503). Verify signature path once the key is saved"
+  },
+  {
+    "capability": "callbacks",
+    "source": "Google sign-in and password reset redirects",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "User enables Google provider and redirect URLs in their Supabase dashboard"
+  },
+  {
+    "capability": "webhooks",
+    "source": "none besides ingest",
+    "outcome": "not applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "schedules",
+    "source": "none detected",
+    "outcome": "not applicable",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "secrets",
+    "source": "WHATSAPP_SERVICE_URL, WHATSAPP_SERVICE_SECRET",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Request through secure secret form once the service is hosted"
+  },
+  {
+    "capability": "cutover",
+    "source": "WhatsApp service APP_URL must point at the new app address",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "User updates the service's settings after publishing"
+  },
+  {
+    "capability": "verification",
+    "source": "build, tests, sign-in, inbox",
+    "outcome": "verify",
+    "status": "pending",
+    "next_action": "Signed-in inbox check needs a confirmed account"
+  }
 ]

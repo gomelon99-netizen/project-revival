@@ -40,7 +40,9 @@ export function NewChatDialog({
       onOpenChange(false);
       onOpened(conversation.id);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
+      setError(
+        caught instanceof Error ? caught.message : "Something went wrong. Please try again.",
+      );
     } finally {
       setBusy(false);
     }

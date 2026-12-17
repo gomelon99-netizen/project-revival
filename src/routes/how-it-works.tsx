@@ -32,15 +32,15 @@ export const Route = createFileRoute("/how-it-works")({
 /* ------------------------------------------------------------------ */
 
 function P({ children }: { children: React.ReactNode }) {
-  return <p className="text-[16.5px] leading-[1.75] text-muted-foreground">{children}</p>;
+  return <p className="text-[16px] leading-[1.75] text-muted-foreground">{children}</p>;
 }
 
 function UL({ items }: { items: React.ReactNode[] }) {
   return (
     <ul className="grid gap-3">
       {items.map((item, i) => (
-        <li key={i} className="flex gap-3 text-[16px] leading-relaxed text-foreground">
-          <Check className="mt-[0.45em] size-4 shrink-0 text-primary" strokeWidth={2.2} />
+        <li key={i} className="flex gap-3 text-[15.5px] leading-relaxed text-foreground">
+          <Check className="mt-[0.35em] size-4 shrink-0 text-primary" strokeWidth={2.2} />
           <span className="text-muted-foreground">{item}</span>
         </li>
       ))}
@@ -50,12 +50,12 @@ function UL({ items }: { items: React.ReactNode[] }) {
 
 function Tip({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <aside className="rounded-2xl border border-border bg-secondary/60 p-5">
+    <aside className="rounded-lg border border-border bg-secondary/70 p-5">
       <div className="flex items-center gap-2">
         <Info className="size-4 text-primary" />
-        <p className="text-sm font-medium text-primary">{title}</p>
+        <p className="text-sm font-medium text-foreground">{title}</p>
       </div>
-      <div className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{children}</div>
+      <div className="mt-2 text-[14.5px] leading-relaxed text-muted-foreground">{children}</div>
     </aside>
   );
 }
@@ -78,14 +78,17 @@ function Step({
       id={id}
       className="scroll-mt-28 border-t border-border pt-14 first:border-t-0 first:pt-0"
     >
-      <div className="flex items-baseline gap-4">
-        <span className="font-sans text-[12px] tabular-nums text-muted-foreground">{n}</span>
+      <div className="flex items-baseline gap-3">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">{n}</span>
+        <span aria-hidden="true" className="text-border">
+          ·
+        </span>
         <p className="text-sm text-muted-foreground">{kicker}</p>
       </div>
-      <h2 className="mt-3 text-[1.6rem] font-medium leading-snug tracking-[-0.02em] text-foreground sm:text-[1.9rem]">
+      <h2 className="mt-3 text-[1.5rem] font-semibold leading-snug tracking-[-0.025em] text-foreground sm:text-[1.85rem]">
         {title}
       </h2>
-      <div className="mt-6 grid gap-5">{children}</div>
+      <div className="mt-5 grid gap-5">{children}</div>
     </section>
   );
 }
@@ -136,7 +139,7 @@ function HowItWorks() {
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
             <p className="text-sm font-medium text-primary">How it works</p>
-            <h1 className="mt-4 max-w-3xl text-[2.1rem] font-medium leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
+            <h1 className="mt-4 max-w-3xl text-balance text-[2.1rem] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
               From setup to a calmer WhatsApp inbox.
             </h1>
             <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
@@ -144,12 +147,12 @@ function HowItWorks() {
               later. This is the whole process, in the order you will do it.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-11 rounded-full px-6">
+              <Button asChild size="lg" className="h-11 rounded-lg px-5">
                 <Link to="/auth">
                   Get started <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
+              <Button asChild size="lg" variant="outline" className="h-11 rounded-lg px-5">
                 <Link to="/security">Security model</Link>
               </Button>
             </div>
@@ -159,16 +162,16 @@ function HowItWorks() {
         {/* Content */}
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[15rem_1fr] lg:gap-20 lg:py-24">
           <nav aria-label="Steps" className="lg:sticky lg:top-24 lg:self-start">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              The steps
-            </p>
-            <ol className="mt-5 hidden gap-2.5 lg:grid">
+            <p className="text-xs font-medium text-muted-foreground">Setup sequence</p>
+            <ol className="mt-4 hidden gap-2.5 lg:grid">
               {STEPS.map((s) => (
                 <li key={s.id} className="flex gap-3 text-[13px] leading-snug">
-                  <span className="w-5 shrink-0 tabular-nums text-muted-foreground/60">{s.n}</span>
+                  <span className="w-5 shrink-0 font-mono tabular-nums text-muted-foreground/70">
+                    {s.n}
+                  </span>
                   <a
                     href={`#${s.id}`}
-                    className="link-quiet text-muted-foreground hover:text-foreground"
+                    className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                   >
                     {s.label}
                   </a>
@@ -182,7 +185,9 @@ function HowItWorks() {
               <ol className="mt-3 grid gap-2">
                 {STEPS.map((s) => (
                   <li key={s.id} className="flex gap-3 text-[14px]">
-                    <span className="w-5 tabular-nums text-muted-foreground/60">{s.n}</span>
+                    <span className="w-5 font-mono tabular-nums text-muted-foreground/70">
+                      {s.n}
+                    </span>
                     <a href={`#${s.id}`} className="text-foreground">
                       {s.label}
                     </a>
@@ -196,8 +201,8 @@ function HowItWorks() {
             <Step id="link" n="01" kicker="Start here" title="Link your WhatsApp">
               <P>
                 Create an account with email or Google. Then open <strong>Settings</strong> and
-                choose <strong>Connect</strong>. Follow the short on-screen setup and keep your phone
-                nearby. Your existing number stays the same.
+                choose <strong>Connect</strong>. Follow the short on-screen setup and keep your
+                phone nearby. Your existing number stays the same.
               </P>
               <P>
                 Your phone keeps working as normal. You can pause or disconnect relay whenever you
@@ -269,16 +274,9 @@ function HowItWorks() {
                 your business and a short description of its character. Pick a tone, or write your
                 own guidance.
               </P>
-              <div className="flex flex-wrap gap-2">
-                {["Friendly", "Warm", "Professional", "Concise", "Playful", "Caring"].map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-border px-3.5 py-1.5 text-[13.5px] text-foreground"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
+              <p className="text-sm font-medium text-foreground">
+                Available tones: Friendly · Warm · Professional · Concise · Playful · Caring
+              </p>
               <P>
                 Add a signature if you want every message to end the same way, and a greeting
                 message for the first reply of a new conversation, if you want one.
@@ -312,7 +310,7 @@ function HowItWorks() {
                 Every action the agent might take has a permission. Set it once for the account and
                 adjust per chat when you need to.
               </P>
-              <div className="overflow-hidden rounded-2xl border border-border">
+              <div className="overflow-hidden rounded-xl border border-border">
                 {[
                   ["Answer questions", "Allowed"],
                   ["Check stock", "Allowed"],
@@ -327,9 +325,7 @@ function HowItWorks() {
                     className="flex items-center justify-between gap-4 border-b border-border px-5 py-3 text-[14.5px] last:border-b-0"
                   >
                     <span className="text-foreground">{a}</span>
-                    <span className="rounded-full bg-secondary px-3 py-1 text-[12px] font-medium text-secondary-foreground">
-                      {l}
-                    </span>
+                    <span className="text-sm font-medium text-primary">{l}</span>
                   </div>
                 ))}
               </div>
@@ -427,11 +423,11 @@ function HowItWorks() {
         </div>
 
         {/* FAQ */}
-        <section className="border-t border-border bg-secondary/60">
+        <section className="border-t border-border bg-secondary">
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div>
               <p className="text-sm font-medium text-primary">Troubleshooting</p>
-              <h2 className="mt-3 text-[1.6rem] font-medium leading-snug tracking-[-0.02em] text-foreground sm:text-[1.9rem]">
+              <h2 className="mt-3 text-[1.5rem] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
                 If something doesn’t work
               </h2>
               <p className="mt-5 text-[15.5px] leading-relaxed text-muted-foreground">
@@ -452,11 +448,11 @@ function HowItWorks() {
         {/* CTA */}
         <section className="border-t border-border">
           <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
-            <div className="card-soft flex flex-col items-start gap-6 p-8 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
-              <p className="max-w-xl text-[1.6rem] font-medium leading-snug tracking-[-0.02em] text-foreground">
+            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+              <p className="max-w-xl text-[1.5rem] font-semibold leading-snug tracking-[-0.02em] text-foreground">
                 Ten minutes of setup, then it keeps going.
               </p>
-              <Button asChild size="lg" className="h-11 shrink-0 rounded-full px-6">
+              <Button asChild size="lg" className="h-11 shrink-0 rounded-lg px-5">
                 <Link to="/auth">
                   Open your inbox <ArrowRight className="size-4" />
                 </Link>

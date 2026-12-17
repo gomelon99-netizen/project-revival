@@ -90,12 +90,9 @@ function Blocks({ blocks }: { blocks: Block[] }) {
             <div key={i} className="my-6 overflow-x-auto rounded-xl border border-border">
               <table className="w-full border-collapse text-[14px]">
                 <thead>
-                  <tr className="bg-muted/60 text-left">
+                  <tr className="bg-secondary text-left">
                     {b.head.map((h) => (
-                      <th
-                        key={h}
-                        className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
-                      >
+                      <th key={h} className="px-4 py-3 text-xs font-medium text-muted-foreground">
                         {h}
                       </th>
                     ))}
@@ -119,10 +116,10 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         return (
           <aside
             key={i}
-            className="my-7 border-l-2 border-primary bg-accent/45 px-5 py-4 text-[15px] leading-relaxed"
+            className="my-7 rounded-lg border border-border bg-secondary/70 px-5 py-4 text-[15px] leading-relaxed"
           >
-            {b.title && <p className="mb-1 font-semibold text-foreground">{b.title}</p>}
-            <p className="!text-foreground/80">
+            {b.title && <p className="mb-1 font-medium text-foreground">{b.title}</p>}
+            <p className="!text-foreground/85">
               <Inline text={b.text} />
             </p>
           </aside>

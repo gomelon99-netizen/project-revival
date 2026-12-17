@@ -90,8 +90,12 @@ export function MessageBubble({
   type MediaPreview = { dataUrl: string; mimeType?: string; fileName?: string; caption?: string };
   let media: MediaPreview | null = null;
   try {
-    const parsed = JSON.parse(message.message_content || "null") as { media?: Omit<MediaPreview, "caption">; caption?: string };
-    if (parsed?.media?.dataUrl) media = { ...parsed.media, ...(parsed.caption ? { caption: parsed.caption } : {}) };
+    const parsed = JSON.parse(message.message_content || "null") as {
+      media?: Omit<MediaPreview, "caption">;
+      caption?: string;
+    };
+    if (parsed?.media?.dataUrl)
+      media = { ...parsed.media, ...(parsed.caption ? { caption: parsed.caption } : {}) };
   } catch {
     // Older records use plain text labels.
   }
@@ -120,7 +124,11 @@ export function MessageBubble({
       }
     >
       {!isText && media?.dataUrl && message.message_type === "image" && (
-        <img src={mediaSource} alt={media.caption || "Image attachment"} className="mb-1 max-h-64 max-w-full rounded-xl object-contain" />
+        <img
+          src={mediaSource}
+          alt={media.caption || "Image attachment"}
+          className="mb-1 max-h-64 max-w-full rounded-xl object-contain"
+        />
       )}
       {!isText && media?.dataUrl && message.message_type === "audio" && (
         <audio controls src={mediaSource} className="max-w-full" aria-label="Voice note" />
@@ -128,10 +136,20 @@ export function MessageBubble({
       {!isText && media?.dataUrl && message.message_type === "document" && (
         <div className="mb-1 min-w-56 max-w-full space-y-2">
           {media.mimeType === "application/pdf" && (
-            <iframe title={media.fileName || "Document preview"} src={mediaSource} className="h-64 w-full rounded-lg border border-black/10 bg-white" />
+            <iframe
+              title={media.fileName || "Document preview"}
+              src={mediaSource}
+              className="h-64 w-full rounded-lg border border-black/10 bg-white"
+            />
           )}
-          <a href={mediaSource} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:bg-black/10 hover:underline">
-            <FileText className="size-4 shrink-0" /> <span className="truncate">Open or download {media.fileName || "document"}</span>
+          <a
+            href={mediaSource}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 rounded-lg bg-black/5 px-2 py-2 text-sm hover:bg-black/10 hover:underline"
+          >
+            <FileText className="size-4 shrink-0" />{" "}
+            <span className="truncate">Open or download {media.fileName || "document"}</span>
           </a>
         </div>
       )}
@@ -141,7 +159,9 @@ export function MessageBubble({
           <span className="italic">{label}</span>
         </span>
       )}
-      {message.message_content && (isText || media?.caption) && <span>{media?.caption || message.message_content}</span>}
+      {message.message_content && (isText || media?.caption) && (
+        <span>{media?.caption || message.message_content}</span>
+      )}
     </Bubble>
   );
 }

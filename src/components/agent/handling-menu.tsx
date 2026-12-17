@@ -154,7 +154,11 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
               </option>
             ))}
           </select>
-          {group && <p className="text-xs text-muted-foreground">AI handling is unavailable for group chats.</p>}
+          {group && (
+            <p className="text-xs text-muted-foreground">
+              AI handling is unavailable for group chats.
+            </p>
+          )}
         </div>
 
         {!group && (
@@ -162,12 +166,12 @@ export function HandlingMenu({ conversation }: { conversation: Conversation }) {
             <label htmlFor="chat-instructions" className="text-xs font-medium text-foreground">
               Instructions for this chat
             </label>
-              <Textarea
-                id="chat-instructions"
+            <Textarea
+              id="chat-instructions"
               rows={3}
               maxLength={1000}
               value={instructions}
-                disabled={busy || !editingInstructions}
+              disabled={busy || !editingInstructions}
               placeholder="Leave empty to use your agent's personality, e.g. “This is my wholesaler, keep it short.”"
               onChange={(event) => setInstructions(event.target.value)}
               className="resize-none text-sm"

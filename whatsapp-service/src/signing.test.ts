@@ -20,7 +20,9 @@ describe("verifyTicket", () => {
   });
 
   it("rejects a ticket signed with another key or altered to name another user", () => {
-    expect(verifyTicket(ticket(USER, 2_000, "another-secret-another-secret-123456"), SECRET, 1_000)).toBeNull();
+    expect(
+      verifyTicket(ticket(USER, 2_000, "another-secret-another-secret-123456"), SECRET, 1_000),
+    ).toBeNull();
     const other = "9a8b7c6d-1111-4222-8333-444455556666";
     const forged = ticket(USER, 2_000).replace(USER, other);
     expect(verifyTicket(forged, SECRET, 1_000)).toBeNull();
@@ -35,17 +37,33 @@ describe("verifyAppRequest", () => {
 
   it("accepts a fresh request signed with the shared key", () => {
     expect(
-      verifyAppRequest({ body, timestamp: String(NOW), signature: sign(body, NOW), secret: SECRET, now: NOW }),
+      verifyAppRequest({
+        body,
+        timestamp: String(NOW),
+        signature: sign(body, NOW),
+        secret: SECRET,
+        now: NOW,
+      }),
     ).toBe(true);
   });
 
   it("rejects a changed body, another key, a stale request and an ingest signature", () => {
     const base = { timestamp: String(NOW), secret: SECRET, now: NOW };
-    expect(verifyAppRequest({ ...base, body: body.replace("hi", "bye"), signature: sign(body, NOW) })).toBe(false);
     expect(
-      verifyAppRequest({ ...base, body, signature: sign(body, NOW, "another-secret-another-secret-123456") }),
+      verifyAppRequest({ ...base, body: body.replace("hi", "bye"), signature: sign(body, NOW) }),
     ).toBe(false);
-    expect(verifyAppRequest({ ...base, body, signature: sign(body, NOW), now: NOW + 6 * 60 * 1000 })).toBe(false);
-    expect(verifyAppRequest({ ...base, body, signature: signIngest(body, SECRET, NOW) })).toBe(false);
+    expect(
+      verifyAppRequest({
+        ...base,
+        body,
+        signature: sign(body, NOW, "another-secret-another-secret-123456"),
+      }),
+    ).toBe(false);
+    expect(
+      verifyAppRequest({ ...base, body, signature: sign(body, NOW), now: NOW + 6 * 60 * 1000 }),
+    ).toBe(false);
+    expect(verifyAppRequest({ ...base, body, signature: signIngest(body, SECRET, NOW) })).toBe(
+      false,
+    );
   });
 });

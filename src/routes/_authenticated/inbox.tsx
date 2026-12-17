@@ -50,7 +50,10 @@ function InboxPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {status === "reconnecting" && (
-        <p role="status" className="border-b border-border bg-warning/15 px-4 py-2 text-center text-sm text-foreground">
+        <p
+          role="status"
+          className="border-b border-border bg-warning/15 px-4 py-2 text-center text-sm text-foreground"
+        >
           Connection to WhatsApp dropped. Reconnecting…
         </p>
       )}
@@ -76,7 +79,11 @@ function InboxPage() {
             !visibleChat && "hidden",
           )}
         >
-          {visibleChat ? <ChatWindow key={visibleChat} conversationId={visibleChat} onBack={closeChat} /> : <EmptyChat />}
+          {visibleChat ? (
+            <ChatWindow key={visibleChat} conversationId={visibleChat} onBack={closeChat} />
+          ) : (
+            <EmptyChat />
+          )}
         </section>
       </div>
       <NewChatDialog open={newChatOpen} onOpenChange={setNewChatOpen} onOpened={openChat} />

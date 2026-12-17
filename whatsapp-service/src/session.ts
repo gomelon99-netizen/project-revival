@@ -27,14 +27,19 @@ import { jidToPhone, normalizePhoneNumber } from "./phone.ts";
 const silentLogger = pino({ level: "silent" });
 const runFile = promisify(execFile);
 
-async function convertVoiceNote(data: Buffer, mimeType: string): Promise<{ data: Buffer; mimeType: string }> {
+async function convertVoiceNote(
+  data: Buffer,
+  mimeType: string,
+): Promise<{ data: Buffer; mimeType: string }> {
   if (mimeType.toLowerCase().includes("ogg")) return { data, mimeType: "audio/ogg; codecs=opus" };
   const folder = await mkdtemp(join(tmpdir(), "relay-voice-"));
   const input = join(folder, "input.webm");
   const output = join(folder, "output.ogg");
   try {
     await writeFile(input, data);
-    await runFile("ffmpeg", ["-y", "-i", input, "-vn", "-c:a", "libopus", "-b:a", "32k", output], { timeout: 30_000 });
+    await runFile("ffmpeg", ["-y", "-i", input, "-vn", "-c:a", "libopus", "-b:a", "32k", output], {
+      timeout: 30_000,
+    });
     return { data: await readFile(output), mimeType: "audio/ogg; codecs=opus" };
   } finally {
     await rm(folder, { recursive: true, force: true });
@@ -187,7 +192,9 @@ export class WhatsAppSession {
             return update.key.id && status ? [{ id: update.key.id, status }] : [];
           });
           for (const batch of chunk(statuses, 500)) {
-            this.enqueue([{ type: "statuses", updates: batch }], () => this.deps.emit("messages", {}));
+            this.enqueue([{ type: "statuses", updates: batch }], () =>
+              this.deps.emit("messages", {}),
+            );
           }
         }),
       );
@@ -213,7 +220,10 @@ export class WhatsAppSession {
     }
   }
 
-  private async onConnectionUpdate(update: Partial<ConnectionState>, wasLinked: boolean): Promise<void> {
+  private async onConnectionUpdate(
+    update: Partial<ConnectionState>,
+    wasLinked: boolean,
+  ): Promise<void> {
     if (update.qr) {
       this.qr = update.qr;
       this.setStatus("waiting_qr");
@@ -257,13 +267,19 @@ export class WhatsAppSession {
       return;
     }
     if (code === DisconnectReason.connectionReplaced) {
-      this.setStatus("disconnected", "This link was opened somewhere else. Connect again to use it here.");
+      this.setStatus(
+        "disconnected",
+        "This link was opened somewhere else. Connect again to use it here.",
+      );
       return;
     }
     if (!wasLinked) {
       // Nobody scanned the code in time; do not keep generating codes forever.
       await deleteAuthState(this.folder);
-      this.setStatus("not_connected", "The QR code expired before it was scanned. Connect again for a new one.");
+      this.setStatus(
+        "not_connected",
+        "The QR code expired before it was scanned. Connect again for a new one.",
+      );
       return;
     }
 
@@ -271,7 +287,9 @@ export class WhatsAppSession {
     const delay = Math.min(30_000, 1_000 * 2 ** Math.min(this.retries - 1, 5));
     this.setStatus("reconnecting", "Connection to WhatsApp dropped. Trying again…");
     this.reconnectTimer = setTimeout(() => {
-      this.start().catch((startError: unknown) => this.deps.log(`reconnect failed: ${errorText(startError)}`));
+      this.start().catch((startError: unknown) =>
+        this.deps.log(`reconnect failed: ${errorText(startError)}`),
+      );
     }, delay);
   }
 
@@ -315,7 +333,9 @@ export class WhatsAppSession {
   private async ingestMessages(messages: WAMessage[], live: boolean): Promise<void> {
     const ownJid = this.ownJid();
     const mapped = (
-      await Promise.all(messages.map((message) => toIngestMessage(message, ownJid, this.resolveLid)))
+      await Promise.all(
+        messages.map((message) => toIngestMessage(message, ownJid, this.resolveLid)),
+      )
     ).flatMap((message) => (message ? [message] : []));
     if (mapped.length === 0) return;
 
@@ -334,7 +354,10 @@ export class WhatsAppSession {
   private ingestContacts(contacts: Partial<Contact>[]): void {
     const named = contacts.flatMap((contact) => {
       const name = contact.name ?? contact.verifiedName;
-      const id = contact.id && isLidUser(contact.id) && contact.phoneNumber ? contact.phoneNumber : contact.id;
+      const id =
+        contact.id && isLidUser(contact.id) && contact.phoneNumber
+          ? contact.phoneNumber
+          : contact.id;
       if (!id || !name) return [];
       const jid = jidNormalizedUser(id);
       return /@(s\.whatsapp\.net|lid)$/.test(jid) ? [{ jid, name: name.slice(0, 120) }] : [];
@@ -344,7 +367,9 @@ export class WhatsAppSession {
 
   private sendContacts(contacts: IngestContact[]): void {
     for (const batch of chunk(contacts, 500)) {
-      this.enqueue([{ type: "contacts", contacts: batch }], () => this.deps.emit("conversations", {}));
+      this.enqueue([{ type: "contacts", contacts: batch }], () =>
+        this.deps.emit("conversations", {}),
+      );
     }
   }
 
@@ -389,11 +414,17 @@ export class WhatsAppSession {
       sent = await socket.sendMessage(jid, { text });
     } catch (error) {
       this.deps.log(`send failed: ${errorText(error)}`);
-      throw new SessionError("send_failed", "WhatsApp did not accept the message. Please try again.");
+      throw new SessionError(
+        "send_failed",
+        "WhatsApp did not accept the message. Please try again.",
+      );
     }
     const id = sent?.key.id;
     if (!sent || !id) {
-      throw new SessionError("send_failed", "WhatsApp did not accept the message. Please try again.");
+      throw new SessionError(
+        "send_failed",
+        "WhatsApp did not accept the message. Please try again.",
+      );
     }
     const mapped = await toIngestMessage(sent, this.ownJid(), this.resolveLid);
     const timestamp = mapped?.timestamp ?? Math.floor(Date.now() / 1000);
@@ -426,7 +457,16 @@ export class WhatsAppSession {
     return { id, timestamp };
   }
 
-  async sendMedia(jid: string, input: { type: "image" | "audio" | "document"; data: string; mimeType: string; fileName?: string; caption?: string }): Promise<{ id: string; timestamp: number }> {
+  async sendMedia(
+    jid: string,
+    input: {
+      type: "image" | "audio" | "document";
+      data: string;
+      mimeType: string;
+      fileName?: string;
+      caption?: string;
+    },
+  ): Promise<{ id: string; timestamp: number }> {
     const socket = this.connectedSocket();
     let buffer: Buffer<ArrayBufferLike> = Buffer.from(input.data, "base64");
     let mimeType = input.mimeType;
@@ -437,23 +477,70 @@ export class WhatsAppSession {
         mimeType = converted.mimeType;
       } catch (error) {
         this.deps.log(`voice note conversion failed: ${errorText(error)}`);
-        throw new SessionError("send_failed", "The voice note could not be converted for WhatsApp. Please try again.");
+        throw new SessionError(
+          "send_failed",
+          "The voice note could not be converted for WhatsApp. Please try again.",
+        );
       }
     }
-    const content = input.type === "image"
-      ? { image: buffer, mimetype: mimeType, caption: input.caption?.slice(0, 1024) }
-      : input.type === "audio"
-        ? { audio: buffer, mimetype: mimeType, ptt: true }
-        : { document: buffer, mimetype: mimeType, fileName: (input.fileName || "document").slice(0, 180), caption: input.caption?.slice(0, 1024) };
+    const content =
+      input.type === "image"
+        ? { image: buffer, mimetype: mimeType, caption: input.caption?.slice(0, 1024) }
+        : input.type === "audio"
+          ? { audio: buffer, mimetype: mimeType, ptt: true }
+          : {
+              document: buffer,
+              mimetype: mimeType,
+              fileName: (input.fileName || "document").slice(0, 180),
+              caption: input.caption?.slice(0, 1024),
+            };
     let sent: WAMessage | undefined;
-    try { sent = await socket.sendMessage(jid, content as any); }
-    catch (error) { this.deps.log(`media send failed: ${errorText(error)}`); throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again."); }
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      sent = await socket.sendMessage(jid, content as any);
+    } catch (error) {
+      this.deps.log(`media send failed: ${errorText(error)}`);
+      throw new SessionError(
+        "send_failed",
+        "WhatsApp did not accept the media message. Please try again.",
+      );
+    }
     const id = sent?.key.id;
-    if (!sent || !id) throw new SessionError("send_failed", "WhatsApp did not accept the media message. Please try again.");
+    if (!sent || !id)
+      throw new SessionError(
+        "send_failed",
+        "WhatsApp did not accept the media message. Please try again.",
+      );
     const mapped = await toIngestMessage(sent, this.ownJid(), this.resolveLid);
     const timestamp = mapped?.timestamp ?? Math.floor(Date.now() / 1000);
-    try { await this.deps.app.post(this.userId, [{ type: "messages", countUnread: false, messages: [{ jid, id, fromMe: true, senderJid: this.ownJid(), type: input.type, content: input.caption?.slice(0, 1024) ?? "", media: { dataUrl: `data:${mimeType};base64,${buffer.toString("base64")}`, mimeType, ...(input.fileName ? { fileName: input.fileName } : {}) }, timestamp, status: mapped?.status ?? "sent", contactName: null }] }]); }
-    catch (error) { this.deps.log(`recording sent media failed: ${errorText(error)}`); }
+    try {
+      await this.deps.app.post(this.userId, [
+        {
+          type: "messages",
+          countUnread: false,
+          messages: [
+            {
+              jid,
+              id,
+              fromMe: true,
+              senderJid: this.ownJid(),
+              type: input.type,
+              content: input.caption?.slice(0, 1024) ?? "",
+              media: {
+                dataUrl: `data:${mimeType};base64,${buffer.toString("base64")}`,
+                mimeType,
+                ...(input.fileName ? { fileName: input.fileName } : {}),
+              },
+              timestamp,
+              status: mapped?.status ?? "sent",
+              contactName: null,
+            },
+          ],
+        },
+      ]);
+    } catch (error) {
+      this.deps.log(`recording sent media failed: ${errorText(error)}`);
+    }
     this.deps.emit("messages", { jids: [jid] });
     return { id, timestamp };
   }

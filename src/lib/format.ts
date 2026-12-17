@@ -10,9 +10,15 @@ export function isGroupJid(jid: string): boolean {
   return jid.endsWith("@g.us");
 }
 
-export function displayName(conversation: { contact_name: string | null; whatsapp_jid: string }): string {
+export function displayName(conversation: {
+  contact_name: string | null;
+  whatsapp_jid: string;
+}): string {
   if (conversation.contact_name) return conversation.contact_name;
-  return jidPhone(conversation.whatsapp_jid) ?? (isGroupJid(conversation.whatsapp_jid) ? "Group" : "WhatsApp contact");
+  return (
+    jidPhone(conversation.whatsapp_jid) ??
+    (isGroupJid(conversation.whatsapp_jid) ? "Group" : "WhatsApp contact")
+  );
 }
 
 export function initials(name: string): string {

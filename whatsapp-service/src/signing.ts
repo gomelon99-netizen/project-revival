@@ -16,7 +16,11 @@ function safeEqual(a: string, b: string): boolean {
  * Access tickets are issued by the app to a signed-in user: `<userId>.<expiresAtMs>.<signature>`.
  * Returns the user id when the ticket is genuine and not expired, otherwise null.
  */
-export function verifyTicket(ticket: string, secret: string, now: number = Date.now()): string | null {
+export function verifyTicket(
+  ticket: string,
+  secret: string,
+  now: number = Date.now(),
+): string | null {
   const parts = ticket.split(".");
   const [userId, expires, signature] = parts;
   if (parts.length !== 3 || !userId || !expires || !signature) return null;
@@ -50,6 +54,7 @@ export function verifyAppRequest(input: {
   now?: number;
 }): boolean {
   if (!/^\d{10,16}$/.test(input.timestamp)) return false;
-  if (Math.abs((input.now ?? Date.now()) - Number(input.timestamp)) > APP_REQUEST_MAX_SKEW_MS) return false;
+  if (Math.abs((input.now ?? Date.now()) - Number(input.timestamp)) > APP_REQUEST_MAX_SKEW_MS)
+    return false;
   return safeEqual(input.signature, hmac(input.secret, `app:${input.timestamp}.${input.body}`));
 }

@@ -236,11 +236,11 @@ export function DecisionNote({
   return (
     <div
       className={cn(
-        "flex flex-col gap-1 border-l-2 border-primary bg-accent/50 px-3 py-2 text-[11.5px] leading-snug",
+        "flex flex-col gap-1 rounded-lg border border-border bg-secondary/70 px-3 py-2 text-[11.5px] leading-snug",
         className,
       )}
     >
-      <span className="font-semibold uppercase tracking-[0.12em] text-primary">{label}</span>
+      <span className="font-medium text-primary">{label}</span>
       <span className="text-foreground">{children}</span>
     </div>
   );

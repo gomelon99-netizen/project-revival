@@ -12,7 +12,9 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 export default defineConfig({
   vite: {
     server: {
-      allowedHosts: ["3000-ia2lfvohcky8p7430cdyb-50dd114a.us5.manus.computer"],
+      host: "0.0.0.0",
+      port: 3000,
+      allowedHosts: true,
     },
   },
   tanstackStart: {
