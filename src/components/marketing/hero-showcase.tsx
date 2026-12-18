@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Globe, QrCode, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
-import heroRelayMockupImg from "@/assets/images/hero_relay_global_1797506560480.jpg";
+import heroAsset from "@/assets/images/hero-relay-violet.webp.asset.json";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,66 +13,49 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** Geometric relay mosaic thumbnail for the floating frosted Copilot card. */
+/** Small mosaic tile for the floating Copilot card. */
 function RelayMosaicThumb() {
   return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" className="h-full w-full object-cover">
-      <rect width="120" height="120" fill="#f4f4f1" />
-      <rect x="0" y="0" width="60" height="60" fill="#141413" />
-      <circle cx="30" cy="30" r="20" fill="#ffffff" />
-      <rect x="60" y="0" width="60" height="60" fill="#e4e4df" />
-      <circle cx="90" cy="30" r="16" fill="#141413" />
-      <rect x="0" y="60" width="60" height="60" fill="#272725" />
-      <path d="M0 120 A60 60 0 0 1 60 60 L60 120 Z" fill="#d8d8d2" />
-      <rect x="60" y="60" width="60" height="60" fill="#ffffff" />
-      <circle cx="90" cy="90" r="20" fill="#141413" />
-      <circle cx="90" cy="90" r="9" fill="#ffffff" />
+    <svg viewBox="0 0 120 120" aria-hidden="true" className="h-full w-full">
+      <rect width="120" height="120" className="fill-sv-lav" />
+      <rect width="60" height="60" className="fill-sv-indigo" />
+      <circle cx="30" cy="30" r="20" className="fill-sv-sun" />
+      <rect x="60" width="60" height="60" className="fill-sv-coral" />
+      <path d="M60 60 A60 60 0 0 1 120 0 L120 60 Z" className="fill-sv-plum" />
+      <rect y="60" width="60" height="60" className="fill-sv-orchid" />
+      <path d="M0 120 A60 60 0 0 1 60 60 L60 120 Z" className="fill-sv-lav" />
+      <circle cx="90" cy="90" r="20" className="fill-sv-violet" />
+      <circle cx="90" cy="90" r="9" className="fill-sv-lav" />
     </svg>
   );
 }
 
-/** Right-side seamless WhatsApp chat & hand mockup + overlapping frosted Copilot card. */
+/** Hand-held WhatsApp chat on a violet blob, with the frosted Copilot card overlapping it. */
 export function HeroVisual() {
-  const [imgFailed, setImgFailed] = useState(false);
-
   return (
-    <div className="relative mx-auto flex w-full max-w-[35rem] items-center justify-center">
-      {/* Subtle floating edge dots */}
-      <span
-        aria-hidden="true"
-        className="float-slow-delayed pointer-events-none absolute right-6 top-16 size-3 rounded-full bg-foreground/15"
-      />
-      <span
-        aria-hidden="true"
-        className="float-slow pointer-events-none absolute bottom-16 right-8 size-2.5 rounded-full bg-foreground/30"
+    <div className="relative mx-auto flex w-full max-w-[36rem] items-center justify-center">
+      <img
+        src={heroAsset.url}
+        alt="Hand holding a smartphone showing a live WhatsApp customer conversation with Oak & Linen handled through relay"
+        width={1100}
+        height={1100}
+        fetchPriority="high"
+        decoding="async"
+        className="aspect-square w-full select-none object-contain mix-blend-multiply"
       />
 
-      {/* Seamless borderless studio mockup on pure white canvas (no card box) */}
-      {imgFailed ? (
-        <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-3xl bg-secondary p-8 text-center text-sm text-muted-foreground">
-          <span>WhatsApp AI customer chat preview</span>
-        </div>
-      ) : (
-        <img
-          src={heroRelayMockupImg}
-          alt="Hand holding a smartphone showing a live WhatsApp customer conversation with Oak & Linen handled through relay"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="aspect-square w-full max-w-[33rem] select-none object-contain mix-blend-multiply dark:rounded-3xl dark:mix-blend-normal"
-        />
-      )}
-
-      {/* Overlapping lower-left frosted floating card without any sparkle icon */}
-      <div className="float-slow absolute bottom-14 left-0 z-20 flex max-w-[16rem] items-center gap-3 rounded-2xl border border-border/80 bg-white/90 p-3 shadow-[0_22px_50px_-14px_rgba(20,20,19,0.2)] backdrop-blur-md sm:-left-2 sm:max-w-[18rem] sm:p-3.5 dark:border-border dark:bg-card/90">
-        <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-border/70">
+      <div className="float-slow absolute bottom-[19%] left-0 z-20 flex max-w-[16.5rem] items-center gap-3 rounded-2xl border border-white/70 bg-white/75 p-3 shadow-[var(--sv-shadow-card)] backdrop-blur-md sm:-left-6 sm:max-w-[18.5rem] sm:p-3.5">
+        <div className="size-14 shrink-0 overflow-hidden rounded-xl">
           <RelayMosaicThumb />
         </div>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-foreground">Draft ready · Copilot</p>
-          <p className="mt-0.5 text-[11.5px] font-semibold leading-tight text-foreground">
+          <p className="text-[11px] font-semibold text-primary">Draft ready · Copilot</p>
+          <p className="mt-0.5 text-[12.5px] font-semibold leading-tight text-foreground">
             “Reserve one for 2:00 pm?”
           </p>
-          <p className="mt-1 text-[10px] text-muted-foreground">Waits until you tap Use or Edit</p>
+          <p className="mt-1 text-[10.5px] text-muted-foreground">
+            Waits until you tap Use or Edit
+          </p>
         </div>
       </div>
     </div>
@@ -129,7 +112,7 @@ export function WalkthroughDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl overflow-hidden rounded-2xl border-border p-0">
+      <DialogContent className="site-violet max-w-xl overflow-hidden rounded-2xl border-border p-0">
         <DialogHeader className="border-b border-border bg-secondary/70 px-6 py-5 text-left">
           <div className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground">
             Interactive Walkthrough · Step {stepIdx + 1} of {WALKTHROUGH_STEPS.length}
@@ -153,8 +136,8 @@ export function WalkthroughDialog({
                 className={cn(
                   "cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors",
                   idx === stepIdx
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-background text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
                 )}
               >
                 <span className="block font-mono text-[11px] font-semibold">{item.step}</span>
@@ -177,7 +160,7 @@ export function WalkthroughDialog({
             className="rise mt-5 rounded-2xl border border-border bg-card p-5"
           >
             <div className="flex items-start gap-4">
-              <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-foreground">
+              <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
                 <Icon className="size-5" />
               </div>
               <div>
@@ -188,7 +171,7 @@ export function WalkthroughDialog({
                   {current.summary}
                 </p>
                 <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-foreground">
-                  <Check className="size-3.5 text-foreground" />
+                  <Check className="size-3.5 text-primary" />
                   <span>{current.highlight}</span>
                 </div>
               </div>
@@ -223,7 +206,7 @@ export function WalkthroughDialog({
             <Button
               asChild
               size="sm"
-              className="rounded-full bg-foreground px-5 text-background hover:bg-foreground/90"
+              className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90"
             >
               <Link to="/auth" onClick={() => onOpenChange(false)}>
                 Connect WhatsApp

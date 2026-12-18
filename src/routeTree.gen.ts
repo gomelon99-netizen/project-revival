@@ -19,6 +19,7 @@ import { Route as SecurityRouteImport } from './routes/security'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAgentRouteImport } from './routes/_authenticated/agent'
 import { Route as AuthenticatedBusinessRouteImport } from './routes/_authenticated/business'
+import { Route as AuthenticatedCommerceRouteImport } from './routes/_authenticated/commerce'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiMediaProxyRouteImport } from './routes/api/media/proxy'
@@ -74,6 +75,11 @@ const AuthenticatedBusinessRoute = AuthenticatedBusinessRouteImport.update({
   path: '/business',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCommerceRoute = AuthenticatedCommerceRouteImport.update({
+  id: '/commerce',
+  path: '/commerce',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/agent': typeof AuthenticatedAgentRoute
   '/business': typeof AuthenticatedBusinessRoute
+  '/commerce': typeof AuthenticatedCommerceRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/agent': typeof AuthenticatedAgentRoute
   '/business': typeof AuthenticatedBusinessRoute
+  '/commerce': typeof AuthenticatedCommerceRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/agent': typeof AuthenticatedAgentRoute
   '/_authenticated/business': typeof AuthenticatedBusinessRoute
+  '/_authenticated/commerce': typeof AuthenticatedCommerceRoute
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/agent'
     | '/business'
+    | '/commerce'
     | '/inbox'
     | '/settings'
     | '/api/media/proxy'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/agent'
     | '/business'
+    | '/commerce'
     | '/inbox'
     | '/settings'
     | '/api/media/proxy'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/agent'
     | '/_authenticated/business'
+    | '/_authenticated/commerce'
     | '/_authenticated/inbox'
     | '/_authenticated/settings'
     | '/api/media/proxy'
@@ -288,6 +300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBusinessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/commerce': {
+      id: '/_authenticated/commerce'
+      path: '/commerce'
+      fullPath: '/commerce'
+      preLoaderRoute: typeof AuthenticatedCommerceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inbox': {
       id: '/_authenticated/inbox'
       path: '/inbox'
@@ -329,6 +348,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgentRoute: typeof AuthenticatedAgentRoute
   AuthenticatedBusinessRoute: typeof AuthenticatedBusinessRoute
+  AuthenticatedCommerceRoute: typeof AuthenticatedCommerceRoute
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
@@ -336,6 +356,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgentRoute: AuthenticatedAgentRoute,
   AuthenticatedBusinessRoute: AuthenticatedBusinessRoute,
+  AuthenticatedCommerceRoute: AuthenticatedCommerceRoute,
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }

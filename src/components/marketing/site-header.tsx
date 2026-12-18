@@ -74,7 +74,7 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex h-[4.5rem] w-full max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
         {/* Stacked brand lockup inspired by Iteck header */}
         <Link
@@ -104,7 +104,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => setOpenMenu((m) => (m === "product" ? null : "product"))}
               aria-expanded={openMenu === "product"}
-              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-foreground/70"
+              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-primary"
             >
               Product
               <ChevronDown
@@ -156,7 +156,7 @@ export function SiteHeader() {
               type="button"
               onClick={() => setOpenMenu((m) => (m === "features" ? null : "features"))}
               aria-expanded={openMenu === "features"}
-              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-foreground/70"
+              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-primary"
             >
               Features
               <ChevronDown
@@ -189,24 +189,24 @@ export function SiteHeader() {
 
           <a
             href="/#modes"
-            className="relative inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-foreground/70"
+            className="relative inline-flex items-center whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-primary"
           >
             Reply Modes
-            <span className="absolute -right-5 -top-3.5 rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">
+            <span className="absolute -right-5 -top-3.5 rounded bg-sv-coral/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-sv-coral">
               3 Modes
             </span>
           </a>
 
           <Link
             to="/security"
-            className="whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-foreground/70"
+            className="whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-primary"
           >
             Security
           </Link>
 
           <a
             href="/#faq"
-            className="whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-foreground/70"
+            className="whitespace-nowrap text-[13.5px] font-semibold text-foreground transition-colors hover:text-primary"
           >
             FAQ
           </a>
@@ -218,14 +218,14 @@ export function SiteHeader() {
             to="/auth"
             aria-label="Sign in to relay"
             title="Sign in"
-            className="grid size-10 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-foreground hover:bg-secondary"
+            className="grid size-10 place-items-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"
           >
             <User className="size-4" />
           </Link>
           <Button
             asChild
             variant="outline"
-            className="h-10 rounded-full border-border bg-background px-5 text-[13.5px] font-semibold text-foreground shadow-none transition-all hover:border-foreground hover:bg-foreground hover:text-background"
+            className="h-10 rounded-full border-border bg-background px-5 text-[13.5px] font-semibold text-foreground shadow-none transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground"
           >
             <Link to="/auth">
               Open relay
@@ -294,7 +294,7 @@ export function SiteHeader() {
               <Button
                 asChild
                 size="lg"
-                className="h-11 rounded-full bg-foreground text-background hover:bg-foreground/90"
+                className="h-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <Link to="/auth">Open relay</Link>
               </Button>
