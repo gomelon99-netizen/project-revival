@@ -29,7 +29,7 @@ export const Route = createFileRoute("/terms")({
 
 function Terms() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="site-violet flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">
         <LegalPage doc={termsDoc} other={{ href: "/privacy", label: "Read the privacy policy" }} />

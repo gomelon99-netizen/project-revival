@@ -19,6 +19,8 @@ import {
   AwesomeFeaturesSection,
   GuardrailsAndHoursSection,
   KnowledgeShowcaseSection,
+  ScallopBottom,
+  ScallopTop,
   SectionBadge,
   TestimonialsAndMetricsSection,
   TrustedCapabilitiesStrip,
@@ -58,33 +60,41 @@ export const Route = createFileRoute("/")({
 
 function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
   return (
-    <section className="relative overflow-hidden bg-background pb-12 pt-8 sm:pb-16 sm:pt-12">
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+    <section className="relative overflow-hidden bg-sv-lav pb-24 pt-10 sm:pb-32 sm:pt-14">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-10 size-72 rounded-full bg-sv-violet/10 blur-3xl"
+      />
+      <span
+        aria-hidden="true"
+        className="sv-hatch pointer-events-none absolute right-[-6rem] top-[-4rem] hidden size-[26rem] lg:block"
+      />
+
+      <div className="relative mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8">
-          {/* Left column with restored original title, compact scale, and crisp black-and-white palette */}
           <div className="relative z-10 max-w-lg">
             <SectionBadge>relay — AI WhatsApp Agent</SectionBadge>
 
-            <h1 className="mt-5 font-display text-[1.9rem] font-bold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.4rem] lg:text-[2.65rem]">
-              An AI agent for your WhatsApp—that knows when to hand off to you.
+            <h1 className="sv-h1 mt-5 text-foreground">
+              An AI agent for your WhatsApp—that knows when to{" "}
+              <span className="sv-grad">hand off to you.</span>
             </h1>
 
-            <p className="mt-4 max-w-[28rem] text-[15px] leading-[1.65] text-muted-foreground">
+            <p className="mt-5 max-w-[28rem] text-[15.5px] leading-[1.7] text-muted-foreground">
               relay pairs with your existing WhatsApp number, learns your catalog, pricing, and
               policies from your business profile or website, and answers routine questions while
               pausing whenever a decision matters.
             </p>
 
-            {/* Primary pill CTA + Circular Play Demo button */}
             <div className="relative mt-8 flex flex-wrap items-center gap-5 sm:gap-7">
               <Button
                 asChild
                 size="lg"
-                className="h-12 rounded-full bg-foreground px-6 text-[14px] font-semibold text-background shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-foreground/90"
+                className="sv-btn h-13 rounded-full bg-primary px-7 text-[14px] font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90"
               >
                 <Link to="/auth" className="inline-flex items-center gap-3">
                   <QrCode className="size-4 shrink-0" />
-                  <span className="h-4 w-px bg-background/25" aria-hidden="true" />
+                  <span className="h-4 w-px bg-primary-foreground/30" aria-hidden="true" />
                   <span>Connect WhatsApp</span>
                 </Link>
               </Button>
@@ -94,7 +104,7 @@ function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
                 onClick={onOpenDemo}
                 className="group inline-flex cursor-pointer items-center gap-3 text-left"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-full border border-foreground/30 bg-background text-foreground shadow-sm transition-all group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
+                <span className="grid size-13 shrink-0 place-items-center rounded-full bg-background text-sv-coral shadow-[var(--sv-shadow-card)] transition-transform group-hover:scale-105">
                   <Play className="ml-0.5 size-4 fill-current" />
                 </span>
                 <span className="text-[12.5px] font-semibold leading-tight text-foreground">
@@ -105,10 +115,9 @@ function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
               </button>
             </div>
 
-            {/* Bottom two icon micro-perks */}
-            <div className="mt-10 flex flex-wrap items-center gap-7 sm:gap-9">
+            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
               <div className="inline-flex items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-full border border-border bg-secondary text-foreground">
+                <span className="grid size-8 place-items-center rounded-full bg-background text-primary shadow-[var(--shadow-soft)]">
                   <RefreshCw className="size-3.5" />
                 </span>
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
@@ -117,7 +126,7 @@ function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
               </div>
 
               <div className="inline-flex items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-full border border-border bg-secondary text-foreground">
+                <span className="grid size-8 place-items-center rounded-full bg-background text-primary shadow-[var(--shadow-soft)]">
                   <Smartphone className="size-3.5" />
                 </span>
                 <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-foreground">
@@ -127,12 +136,20 @@ function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
             </div>
           </div>
 
-          {/* Right seamless WhatsApp hand mockup + floating Copilot card */}
           <div>
             <HeroVisual />
           </div>
         </div>
       </div>
+
+      <svg
+        viewBox="0 0 1440 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-14 w-full fill-background sm:h-24"
+      >
+        <path d="M0,52 C220,104 430,6 720,40 C1010,74 1230,96 1440,34 L1440,100 L0,100 Z" />
+      </svg>
     </section>
   );
 }
@@ -157,8 +174,8 @@ function ModesSection() {
           {/* Left copy + interactive tab switcher */}
           <div>
             <SectionBadge>3 Flexible Operating Modes</SectionBadge>
-            <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.15rem]">
-              Choose How Much relay Handles
+            <h2 className="mt-4 sv-h2 text-foreground">
+              Choose How Much <span className="sv-grad">relay Handles</span>
             </h2>
             <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
               One policy engine, three ways to run it. Switch modes globally or override a single
@@ -183,7 +200,7 @@ function ModesSection() {
                     className={cn(
                       "cursor-pointer whitespace-nowrap shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-all",
                       selected
-                        ? "bg-foreground text-background shadow-sm"
+                        ? "bg-primary text-primary-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -195,9 +212,9 @@ function ModesSection() {
 
             <div
               key={active}
-              className="rise mt-7 max-w-lg rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]"
+              className="rise mt-7 max-w-lg rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-lift)]"
             >
-              <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 {mode.tagline}
               </p>
               <p className="mt-2 text-base font-medium leading-relaxed text-foreground">
@@ -209,7 +226,7 @@ function ModesSection() {
                     key={p}
                     className="flex items-start gap-2.5 text-[14px] text-muted-foreground"
                   >
-                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-secondary text-foreground">
+                    <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent text-primary">
                       <Check className="size-3" />
                     </span>
                     <span>{p}</span>
@@ -231,9 +248,10 @@ function ModesSection() {
             >
               <path
                 d="M72,56 C146,12 296,18 358,92 C420,166 410,318 342,390 C274,462 118,452 58,376 C-2,300 -2,100 72,56 Z"
-                fill="#eeeeea"
+                className="fill-sv-lav"
               />
-              <circle cx="355" cy="365" r="36" fill="#e2e2dd" />
+              <circle cx="355" cy="365" r="36" className="fill-sv-coral/70" />
+              <circle cx="60" cy="96" r="14" className="fill-sv-sun" />
             </svg>
             <div key={`${active}-phone`} className="rise relative z-10">
               <ModePhone mode={active} />
@@ -249,12 +267,12 @@ function ModesSection() {
 
 function InboxShowcaseSection() {
   return (
-    <section id="inbox" className="border-t border-border/70 bg-background py-16 sm:py-22">
+    <section id="inbox" className="bg-background py-16 sm:py-22">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <SectionBadge>Shared Team Workspace</SectionBadge>
-          <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.15rem]">
-            Inside Your Live WhatsApp Inbox
+          <h2 className="mt-4 sv-h2 text-foreground">
+            Inside Your Live <span className="sv-grad">WhatsApp Inbox</span>
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
             Click between the four sample customer threads below to test Copilot drafts, refund
@@ -262,7 +280,7 @@ function InboxShowcaseSection() {
           </p>
         </div>
 
-        <div className="mt-10 rounded-3xl border border-border/80 bg-secondary/50 p-2 sm:p-4">
+        <div className="mt-10 rounded-[2rem] bg-sv-lav p-2 shadow-[var(--sv-shadow-card)] sm:p-4">
           <InboxMock />
         </div>
       </div>
@@ -292,13 +310,13 @@ const SECURITY_PILLARS = [
 
 function SecurityFoundationSection() {
   return (
-    <section className="border-t border-border/70 bg-secondary/45 py-16 sm:py-20">
+    <section className="bg-background py-16 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <SectionBadge>Security Architecture</SectionBadge>
-            <h2 className="mt-3 font-display text-[1.65rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2rem]">
-              Isolated by Design for a Live Number
+            <h2 className="mt-3 sv-h2 text-foreground">
+              Isolated by Design for a <span className="sv-grad">Live Number</span>
             </h2>
           </div>
           <Button asChild variant="outline" className="h-10 rounded-full px-5 font-semibold">
@@ -315,9 +333,9 @@ function SecurityFoundationSection() {
             return (
               <div
                 key={item.title}
-                className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]"
+                className="rounded-3xl border border-border bg-card p-7 shadow-[var(--shadow-lift)]"
               >
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-foreground">
+                <span className="grid size-12 place-items-center rounded-full bg-accent text-primary">
                   <Icon className="size-4.5" />
                 </span>
                 <h3 className="mt-4 font-display text-base font-bold text-foreground">
@@ -367,27 +385,41 @@ const FAQ: FaqItem[] = [
 ];
 
 function FaqSection() {
+  const half = Math.ceil(FAQ.length / 2);
   return (
-    <section id="faq" className="border-t border-border/70 bg-background py-16 sm:py-22">
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <div className="grid gap-10 lg:grid-cols-[0.88fr_1.32fr] lg:gap-16">
-          <div className="lg:sticky lg:top-24 lg:self-start">
+    <>
+      <ScallopTop />
+      <section id="faq" className="bg-sv-lav py-16 sm:py-22">
+        <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+          <div className="mx-auto max-w-xl text-center">
             <SectionBadge>FAQ</SectionBadge>
-            <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
-              Common Questions
+            <h2 className="sv-h2 mt-4 text-foreground">
+              Common <span className="sv-grad">Questions</span>
             </h2>
-            <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
               Something not covered? Write to us and a real person will answer, usually within two
               working days.
             </p>
-            <Button asChild variant="outline" className="mt-6 h-10 rounded-full px-5 font-semibold">
+          </div>
+
+          <div className="mt-10 grid items-start gap-x-6 lg:grid-cols-2">
+            <FaqList items={FAQ.slice(0, half)} variant="cards" />
+            <FaqList items={FAQ.slice(half)} variant="cards" defaultOpen={null} />
+          </div>
+
+          <div className="mt-8 text-center">
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-full border-primary/30 bg-background px-6 font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
+            >
               <a href={`mailto:${SITE.email}`}>Email support</a>
             </Button>
           </div>
-          <FaqList items={FAQ} />
         </div>
-      </div>
-    </section>
+      </section>
+      <ScallopBottom />
+    </>
   );
 }
 
@@ -395,53 +427,54 @@ function FaqSection() {
 
 function FinalBannerCta() {
   return (
-    <section className="bg-background pb-16 pt-4 sm:pb-22">
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <div className="relative overflow-hidden rounded-[2rem] bg-foreground px-6 py-12 text-background shadow-[0_24px_60px_-20px_rgba(20,20,19,0.28)] sm:px-12 sm:py-16">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full border border-white/10 bg-white/5"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 right-24 size-64 rounded-full bg-white/10 blur-2xl"
-          />
+    <section className="relative overflow-hidden bg-background py-20 sm:py-28">
+      <span
+        aria-hidden="true"
+        className="sv-hatch pointer-events-none absolute -left-24 top-1/2 size-80 -translate-y-1/2"
+      />
+      <span
+        aria-hidden="true"
+        className="sv-hatch pointer-events-none absolute -right-24 top-1/2 size-80 -translate-y-1/2"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[12%] top-16 hidden size-4 rounded-full bg-sv-sun md:block"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-20 right-[14%] hidden size-6 rounded-full bg-sv-coral/70 md:block"
+      />
 
-          <div className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-            <div className="max-w-xl">
-              <span className="inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white">
-                Ready in two minutes
-              </span>
-              <h2 className="mt-4 font-display text-[1.7rem] font-bold leading-[1.15] tracking-[-0.03em] text-white sm:text-[2.15rem]">
-                Start with the WhatsApp number your customers already trust.
-              </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-white/75">
-                Create an account, scan the QR code, import your site or catalog, and start safely
-                in Copilot mode.
-              </p>
-            </div>
+      <div className="relative z-10 mx-auto w-full max-w-3xl px-5 text-center sm:px-8">
+        <SectionBadge>Ready in two minutes</SectionBadge>
+        <h2 className="sv-h1 mt-5 text-foreground">
+          Start with the WhatsApp number your customers{" "}
+          <span className="sv-grad">already trust.</span>
+        </h2>
+        <p className="mx-auto mt-5 max-w-xl text-[15.5px] leading-relaxed text-muted-foreground">
+          Create an account, scan the QR code, import your site or catalog, and start safely in
+          Copilot mode.
+        </p>
 
-            <div className="flex flex-wrap items-center gap-3.5">
-              <Button
-                asChild
-                size="lg"
-                className="h-12 rounded-full bg-background px-7 text-sm font-bold text-foreground hover:bg-background/90"
-              >
-                <Link to="/auth">
-                  Open your inbox
-                  <ArrowRight className="ml-2 size-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 rounded-full border-white/30 bg-transparent px-6 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
-              >
-                <Link to="/how-it-works">How linking works</Link>
-              </Button>
-            </div>
-          </div>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+          <Button
+            asChild
+            size="lg"
+            className="sv-btn h-13 rounded-full bg-primary px-8 text-sm font-bold text-primary-foreground transition-transform hover:-translate-y-0.5 hover:bg-primary/90"
+          >
+            <Link to="/auth">
+              Open your inbox
+              <ArrowRight className="ml-2 size-4" />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className="h-13 rounded-full border-primary/30 bg-background px-7 text-sm font-semibold text-primary hover:bg-accent hover:text-primary"
+          >
+            <Link to="/how-it-works">How linking works</Link>
+          </Button>
         </div>
       </div>
     </section>
@@ -462,7 +495,7 @@ function Index() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="site-violet flex min-h-dvh flex-col bg-background">
       <SiteHeader />
       <main className="flex-1">
         <Hero onOpenDemo={() => setDemoOpen(true)} />

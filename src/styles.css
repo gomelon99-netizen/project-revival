@@ -590,3 +590,8 @@
   );
   mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
 }
+
+/* The display face follows the public palette's own type. */
+.site-violet .font-display {
+  font-family: var(--font-display);
+}

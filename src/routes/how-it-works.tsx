@@ -131,7 +131,7 @@ const FAQ: FaqItem[] = [
 
 function HowItWorks() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="site-violet flex min-h-dvh flex-col bg-background">
       <SiteHeader />
 
       <main className="flex-1">
