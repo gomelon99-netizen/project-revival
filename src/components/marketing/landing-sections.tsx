@@ -759,9 +759,7 @@ export function TestimonialsAndMetricsSection() {
                   className={cn("pr-4", i % 2 === 1 && "border-l border-border pl-7")}
                 >
                   <dd className="text-[1.75rem] font-bold leading-none text-primary">{m.value}</dd>
-                  <dt className="mt-2 text-[13px] leading-snug text-muted-foreground">
-                    {m.label}
-                  </dt>
+                  <dt className="mt-2 text-[13px] leading-snug text-muted-foreground">{m.label}</dt>
                 </div>
               ))}
             </dl>

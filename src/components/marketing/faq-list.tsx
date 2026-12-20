@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -11,8 +11,8 @@ export interface FaqItem {
 interface FaqListProps {
   items: FaqItem[];
   className?: string;
-  /** "lines" is a ruled, numbered list; "cards" gives each question its own rounded card. */
-  variant?: "lines" | "cards";
+  /** "lines" is a ruled, numbered list; "rows" is a plain ruled list with a chevron. */
+  variant?: "lines" | "rows";
   /** Index of the question open at first, or null for none. */
   defaultOpen?: number | null;
 }
@@ -20,24 +20,15 @@ interface FaqListProps {
 export function FaqList({ items, className, variant = "lines", defaultOpen = 0 }: FaqListProps) {
   const [open, setOpen] = useState<number | null>(defaultOpen);
   const baseId = useId();
-  const cards = variant === "cards";
+  const cards = variant === "rows";
 
   return (
-    <div className={cn(cards ? "grid gap-3" : "border-t border-border", className)}>
+    <div className={cn(cards ? "" : "border-t border-border", className)}>
       {items.map((item, i) => {
         const isOpen = open === i;
         const panelId = `${baseId}-panel-${i}`;
         return (
-          <div
-            key={item.q}
-            className={cn(
-              cards
-                ? "rounded-2xl border bg-card px-5 transition-shadow sm:px-6"
-                : "border-b border-border",
-              cards &&
-                (isOpen ? "border-primary/25 shadow-[var(--shadow-lift)]" : "border-transparent"),
-            )}
-          >
+          <div key={item.q} className={cn("border-b border-border", cards && "px-1 sm:px-3")}>
             <button
               type="button"
               onClick={() => setOpen(isOpen ? null : i)}
@@ -54,24 +45,32 @@ export function FaqList({ items, className, variant = "lines", defaultOpen = 0 }
                 className={cn(
                   "flex-1 font-display leading-snug transition-colors",
                   cards
-                    ? "text-[15.5px] font-semibold group-hover:text-primary"
+                    ? "text-[15px] font-bold group-hover:text-primary"
                     : "text-base font-medium group-hover:text-foreground/75 sm:text-[1.125rem]",
                   cards && isOpen ? "text-primary" : "text-foreground",
                 )}
               >
                 {item.q}
               </span>
-              <span
-                className={cn(
-                  "mt-0.5 grid size-7 shrink-0 place-items-center border transition-colors",
-                  cards ? "rounded-full" : "rounded-md",
-                  isOpen
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border text-foreground",
-                )}
-              >
-                {isOpen ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
-              </span>
+              {cards ? (
+                <ChevronDown
+                  className={cn(
+                    "mt-1 size-4 shrink-0 transition-transform",
+                    isOpen ? "rotate-180 text-primary" : "text-foreground",
+                  )}
+                />
+              ) : (
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border transition-colors",
+                    isOpen
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border text-foreground",
+                  )}
+                >
+                  {isOpen ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
+                </span>
+              )}
             </button>
             <div
               id={panelId}
