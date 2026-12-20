@@ -71,6 +71,7 @@
   --color-sv-sun: var(--sv-sun);
   --color-sv-lav: var(--sv-lav);
   --color-sv-lav-deep: var(--sv-lav-deep);
+  --color-sv-ink: var(--sv-ink);
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -546,16 +547,16 @@
 
 /* Headings carry their own size so the small-screen heading reset above does not shrink them. */
 .site-violet .sv-h1 {
-  font-size: clamp(2.05rem, 4.5vw, 3.2rem);
-  line-height: 1.16;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.site-violet .sv-h2 {
-  font-size: clamp(1.7rem, 3.3vw, 2.55rem);
+  font-size: clamp(2.05rem, 4.1vw, 3rem);
   line-height: 1.2;
   font-weight: 700;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.022em;
+}
+.site-violet .sv-h2 {
+  font-size: clamp(1.65rem, 3vw, 2.3rem);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .sv-grad {
@@ -566,20 +567,6 @@
 
 .sv-btn {
   box-shadow: var(--sv-shadow-btn);
-}
-
-/* Scalloped edges between lavender and white bands. */
-.sv-scallop-down {
-  height: 12px;
-  background-image: radial-gradient(circle at 12px 0, var(--sv-lav) 11.5px, transparent 12px);
-  background-size: 24px 12px;
-  background-repeat: repeat-x;
-}
-.sv-scallop-up {
-  height: 12px;
-  background-image: radial-gradient(circle at 12px 12px, var(--sv-lav) 11.5px, transparent 12px);
-  background-size: 24px 12px;
-  background-repeat: repeat-x;
 }
 
 .sv-hatch {
