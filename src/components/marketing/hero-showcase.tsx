@@ -18,27 +18,37 @@ export function HeroVisual() {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[34rem] items-center justify-center">
-      {imgFailed ? (
-        <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-secondary p-8 text-center text-sm text-muted-foreground">
-          <span>WhatsApp customer chat preview</span>
-        </div>
-      ) : (
-        <img
-          src={heroRelayMockupImg}
-          alt="Hand holding a smartphone showing a live WhatsApp customer conversation handled through relay"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="aspect-square w-full max-w-[32rem] select-none object-contain mix-blend-multiply dark:rounded-2xl dark:mix-blend-normal"
-        />
-      )}
+    <div className="relative mx-auto flex w-full max-w-[26rem] items-center justify-center">
+      <div
+        className="motion-in-right flex w-full items-center justify-center"
+        style={{ animationDelay: "120ms" }}
+      >
+        {imgFailed ? (
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-secondary p-8 text-center text-sm text-muted-foreground">
+            <span>WhatsApp customer chat preview</span>
+          </div>
+        ) : (
+          <img
+            src={heroRelayMockupImg}
+            alt="Hand holding a smartphone showing a live WhatsApp customer conversation handled through relay"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="aspect-square w-full max-w-[24rem] select-none object-contain mix-blend-multiply dark:rounded-2xl dark:mix-blend-normal"
+          />
+        )}
+      </div>
 
-      <div className="absolute bottom-10 left-0 z-20 max-w-[16rem] rounded-xl border border-border bg-background/95 p-3.5 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:bottom-14 sm:-left-2">
-        <p className="text-[11px] font-medium text-muted-foreground">Draft ready · Copilot</p>
-        <p className="mt-1 text-[13px] font-medium leading-snug text-foreground">
-          “Yes, 4 in stock at $890. Want me to hold one for Saturday?”
-        </p>
-        <p className="mt-1.5 text-[11px] text-muted-foreground">Waits until you approve</p>
+      <div
+        className="motion-in-up absolute bottom-3 left-2 z-20 max-w-[13rem] sm:bottom-8 sm:-left-1 sm:max-w-[14.5rem]"
+        style={{ animationDelay: "420ms" }}
+      >
+        <div className="float-slow rounded-xl border border-border bg-background/95 p-3 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:p-3.5">
+          <p className="text-[11px] font-medium text-muted-foreground">Draft ready · Copilot</p>
+          <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground sm:text-[13px]">
+            “Yes, 4 in stock at $890. Want me to hold one for Saturday?”
+          </p>
+          <p className="mt-1.5 text-[11px] text-muted-foreground">Waits until you approve</p>
+        </div>
       </div>
     </div>
   );
@@ -98,8 +108,8 @@ export function WalkthroughDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl overflow-hidden rounded-2xl border-border p-0">
-        <DialogHeader className="border-b border-border bg-secondary/50 px-6 py-5 text-left">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-xl overflow-hidden rounded-2xl border-border p-0">
+        <DialogHeader className="border-b border-border bg-secondary/50 px-5 py-4 text-left sm:px-6 sm:py-5">
           <DialogDescription className="text-xs font-medium text-muted-foreground">
             Step {stepIdx + 1} of {WALKTHROUGH_STEPS.length}
           </DialogDescription>
@@ -108,8 +118,8 @@ export function WalkthroughDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="px-6 py-6">
-          <div className="grid grid-cols-4 gap-2">
+        <div className="px-5 py-5 sm:px-6 sm:py-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {WALKTHROUGH_STEPS.map((item, idx) => (
               <button
                 key={item.step}

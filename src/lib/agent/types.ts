@@ -378,6 +378,7 @@ export interface AgentSettings {
   workingHours: { enabled: boolean; days: number[]; start: string; end: string; timezone: string };
   knowledge: {
     businessName: string;
+    onboardingCompleted?: boolean | undefined;
     category: string;
     offeringType: "products" | "services";
     business: string;
@@ -441,6 +442,7 @@ export const DEFAULT_SETTINGS: AgentSettings = {
   },
   knowledge: {
     businessName: "",
+    onboardingCompleted: false,
     category: "",
     offeringType: "products",
     business: "",

@@ -76,9 +76,15 @@ function AuthPage() {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: targetRoute ?? readLastWorkspace(), replace: true });
+    let cancelled = false;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!cancelled && data.user) {
+        void navigate({ to: targetRoute ?? readLastWorkspace(), replace: true });
+      }
     });
+    return () => {
+      cancelled = true;
+    };
   }, [navigate, targetRoute]);
 
   const switchMode = (next: Mode) => {

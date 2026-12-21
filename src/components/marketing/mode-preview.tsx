@@ -1,78 +1,58 @@
-import { ArrowRightLeft, Lock } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
+import { useState } from "react";
 
-import { DayDivider, Incoming, Outgoing, PhoneFrame } from "@/components/marketing/chat";
+import autonomousInboxImg from "@/assets/images/inbox_mode_autonomous_1797853012473.jpg";
+import copilotInboxImg from "@/assets/images/inbox_mode_copilot_1797853012990.jpg";
+import hybridInboxImg from "@/assets/images/inbox_mode_hybrid_1797853013139.jpg";
 import type { AgentMode } from "@/lib/agent/types";
 
-const HEAD = {
-  copilot: { title: "Amina Yusuf", subtitle: "Delivery question", initials: "AY" },
-  hybrid: { title: "Tomas Reyes", subtitle: "Order and refund", initials: "TR" },
-  autonomous: { title: "Grace Njeri", subtitle: "Stock and quote", initials: "GN" },
-} as const;
+const MODE_SCREENSHOTS: Record<
+  AgentMode,
+  { src: string; alt: string; fallbackTitle: string; fallbackNote: string }
+> = {
+  copilot: {
+    src: copilotInboxImg,
+    alt: "Relay shared inbox in Copilot mode showing Amina Yusuf selected with a suggested reply card ready for review above the message composer",
+    fallbackTitle: "Relay Inbox · Copilot mode",
+    fallbackNote: "Suggested reply drafts wait for you to click Use this reply or Edit first.",
+  },
+  hybrid: {
+    src: hybridInboxImg,
+    alt: "Relay shared inbox in Hybrid mode showing Tomas Reyes selected, Waiting for Sam in the header, and the Needs you handoff notice bar above the chat",
+    fallbackTitle: "Relay Inbox · Hybrid mode",
+    fallbackNote: "Routine chats answer automatically while sensitive threads pause for your team.",
+  },
+  autonomous: {
+    src: autonomousInboxImg,
+    alt: "Relay shared inbox in Autonomous mode showing Grace Njeri with automatic AI answers for stock availability and Saturday delivery pricing",
+    fallbackTitle: "Relay Inbox · Autonomous mode",
+    fallbackNote: "Answers stock and delivery questions automatically within your rules.",
+  },
+};
 
-/** The three conversations are examples of what each mode looks like in the inbox. */
-export function ModePhone({ mode }: { mode: AgentMode }) {
-  const head = HEAD[mode];
+/** Real Relay inbox screenshots tailored to each agent operating mode. */
+export function ModePreview({ mode }: { mode: AgentMode }) {
+  const [failed, setFailed] = useState<Partial<Record<AgentMode, boolean>>>({});
+  const item = MODE_SCREENSHOTS[mode];
+  const isFailed = Boolean(failed[mode]);
 
   return (
-    <PhoneFrame title={head.title} subtitle={head.subtitle} initials={head.initials}>
-      <DayDivider>Today</DayDivider>
-
-      {mode === "copilot" && (
-        <>
-          <Incoming time="09:12">
-            Hi, do you offer same-day courier delivery? Need it before the weekend.
-          </Incoming>
-          <div className="mt-1 rounded-lg border border-border bg-background p-3">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-foreground">Suggested reply</span>
-              <span className="text-muted-foreground">Not sent</span>
-            </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-foreground">
-              Yes, we offer same-day local courier if you order before 4pm. Would that suit you?
-            </p>
-            <div className="mt-3 flex gap-1.5">
-              <span className="inline-flex h-7 items-center rounded-md bg-foreground px-3 text-[11px] font-medium text-background">
-                Use
-              </span>
-              <span className="inline-flex h-7 items-center rounded-md border border-border px-3 text-[11px] font-medium">
-                Edit
-              </span>
-            </div>
-          </div>
-        </>
+    <div className="mx-auto w-full max-w-[29rem] overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lift)] lg:ml-auto lg:mr-0">
+      {isFailed ? (
+        <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2.5 bg-secondary p-8 text-center">
+          <MessagesSquare className="size-6 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">{item.fallbackTitle}</p>
+          <p className="max-w-xs text-xs text-muted-foreground">{item.fallbackNote}</p>
+        </div>
+      ) : (
+        <img
+          src={item.src}
+          alt={item.alt}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed((prev) => ({ ...prev, [mode]: true }))}
+          className="block aspect-[4/3] w-full select-none object-cover object-left-top"
+        />
       )}
-
-      {mode === "hybrid" && (
-        <>
-          <Incoming time="10:04">I ordered a desk last week and it arrived scratched.</Incoming>
-          <Outgoing time="10:04">
-            I’m sorry about that, Tomas. I’m passing this to the team who handles replacements.
-          </Outgoing>
-          <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
-            <ArrowRightLeft className="size-3.5 shrink-0 text-foreground" />
-            <span>
-              Handed to <span className="font-medium text-foreground">Sam</span> · waiting for a
-              person
-            </span>
-          </div>
-          <Incoming time="10:06">Thank you. Can I get a refund instead?</Incoming>
-        </>
-      )}
-
-      {mode === "autonomous" && (
-        <>
-          <Incoming time="14:20">Do you have the 60cm tiles in stock?</Incoming>
-          <Outgoing time="14:20">Yes, 120 in stock at $12 each. How many do you need?</Outgoing>
-          <Incoming time="14:21">40. Can you deliver on Saturday?</Incoming>
-          <Outgoing time="14:21">
-            We can, before 2pm locally. The total is $480. Shall I put the order together?
-          </Outgoing>
-          <div className="mx-auto mt-1 flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-[11px] text-muted-foreground">
-            <Lock className="size-3.5 shrink-0 text-foreground" />
-            <span>Stock and quotes allowed · delivery verified only</span>
-          </div>
-        </>
-      )}
-    </PhoneFrame>
+    </div>
   );
 }

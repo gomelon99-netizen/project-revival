@@ -35,11 +35,11 @@ export function Logo({ className, tone = "default" }: { className?: string; tone
       <LogoMark tone={tone} />
       <span
         className={cn(
-          "font-display text-[1.25rem] font-semibold lowercase leading-none tracking-[-0.03em]",
+          "font-script text-[1.45rem] leading-none",
           tone === "inverted" ? "text-white" : "text-foreground",
         )}
       >
-        relay
+        Relay
       </span>
     </span>
   );

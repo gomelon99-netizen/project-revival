@@ -12,11 +12,13 @@ import {
   PanelLeft,
   Phone,
   Settings,
+  Sparkles,
   Store,
   Webhook,
 } from "lucide-react";
 import { useState } from "react";
 
+import { AiPromptsTab } from "@/components/developers/ai-prompts-tab";
 import { ApiKeysTab } from "@/components/developers/api-keys-tab";
 import { DocsTab } from "@/components/developers/docs-tab";
 import { LogsTab } from "@/components/developers/logs-tab";
@@ -55,6 +57,7 @@ const SECTIONS: { key: DeveloperSection; label: string; icon: typeof LayoutDashb
   { key: "keys", label: "API Keys", icon: KeyRound },
   { key: "numbers", label: "Connected Numbers", icon: Phone },
   { key: "docs", label: "API Documentation", icon: BookOpen },
+  { key: "prompts", label: "AI Prompts", icon: Sparkles },
   { key: "webhooks", label: "Webhooks", icon: Webhook },
   { key: "logs", label: "API Logs", icon: Activity },
   { key: "usage", label: "Usage & Limits", icon: BarChart3 },
@@ -87,8 +90,8 @@ function DevelopersPage() {
             <ArrowLeft className="size-4" />
           </Link>
           <Code2 className="size-4 shrink-0 text-foreground" />
-          <span className="truncate text-sm font-semibold text-foreground">Developers</span>
-          <span className="text-xs text-muted-foreground">· {activeLabel}</span>
+          <span className="shrink-0 text-sm font-semibold text-foreground">Developers</span>
+          <span className="truncate text-xs text-muted-foreground">· {activeLabel}</span>
         </div>
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
@@ -96,7 +99,10 @@ function DevelopersPage() {
               <Menu className="size-4" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="flex w-[min(86vw,20rem)] flex-col bg-card p-4">
+          <SheetContent
+            side="left"
+            className="flex w-[min(86vw,20rem)] flex-col overflow-y-auto bg-card p-4"
+          >
             <SheetHeader className="border-b border-border pb-4 text-left">
               <SheetTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Code2 className="size-4" />
@@ -106,7 +112,7 @@ function DevelopersPage() {
                 </span>
               </SheetTitle>
               <SheetDescription className="text-xs">
-                WhatsApp Messaging API, keys, webhooks & logs
+                WhatsApp Messaging API, keys, webhooks &amp; logs
               </SheetDescription>
             </SheetHeader>
 
@@ -145,14 +151,23 @@ function DevelopersPage() {
               })}
             </nav>
 
-            <div className="border-t border-border pt-3">
-              <p className="truncate px-2 text-xs text-muted-foreground" title={user.email}>
+            <div className="mt-4 space-y-1 border-t border-border pt-3">
+              <SheetClose asChild>
+                <Link
+                  to="/commerce"
+                  className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Store className="size-4 shrink-0" />
+                  <span>Commerce</span>
+                </Link>
+              </SheetClose>
+              <p className="truncate px-2 pt-1 text-xs text-muted-foreground" title={user.email}>
                 {user.email}
               </p>
               <Button
                 variant="ghost"
                 size="sm"
-                className="mt-1.5 w-full justify-start text-xs text-muted-foreground hover:text-foreground"
+                className="mt-1 w-full justify-start text-xs text-muted-foreground hover:text-foreground"
                 onClick={signOut}
               >
                 <LogOut className="size-3.5" /> Sign out
@@ -302,6 +317,7 @@ function DevelopersPage() {
             )}
             {section === "numbers" && <NumbersTab />}
             {section === "docs" && <DocsTab />}
+            {section === "prompts" && <AiPromptsTab />}
             {section === "webhooks" && (
               <WebhooksTab schemaReady={!schemaMissing} onSchemaMissing={setSchemaMissing} />
             )}

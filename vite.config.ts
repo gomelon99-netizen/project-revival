@@ -10,11 +10,55 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  hmrGate: false,
   vite: {
+    optimizeDeps: {
+      include: [
+        "@radix-ui/react-alert-dialog",
+        "@radix-ui/react-avatar",
+        "@radix-ui/react-checkbox",
+        "@radix-ui/react-dialog",
+        "@radix-ui/react-dropdown-menu",
+        "@radix-ui/react-label",
+        "@radix-ui/react-popover",
+        "@radix-ui/react-select",
+        "@radix-ui/react-slot",
+        "@radix-ui/react-switch",
+        "@radix-ui/react-tabs",
+        "@radix-ui/react-tooltip",
+        "@supabase/supabase-js",
+        "@tanstack/react-query",
+        "@tanstack/react-router",
+        "class-variance-authority",
+        "clsx",
+        "date-fns",
+        "lucide-react",
+        "qrcode",
+        "recharts",
+        "socket.io-client",
+        "sonner",
+        "tailwind-merge",
+        "zod",
+      ],
+    },
     server: {
       host: "0.0.0.0",
       port: 3000,
       allowedHosts: true,
+      hmr: false,
+      watch: {
+        ignored: [
+          "**/.tanstack/**",
+          "**/.output/**",
+          "**/.wrangler/**",
+          "**/.lovable/**",
+          "**/.playwright-cli/**",
+          "**/dist/**",
+          "**/whatsapp-service/**",
+          "**/supabase/**",
+          "**/src/routeTree.gen.ts",
+        ],
+      },
     },
   },
   tanstackStart: {

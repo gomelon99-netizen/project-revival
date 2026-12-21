@@ -82,6 +82,13 @@ const profileText = (max: number) =>
   );
 
 const businessProfileSchema = z.object({
+  businessName: profileText(200),
+  category: profileText(120),
+  phone: profileText(80),
+  email: profileText(160),
+  city: profileText(120),
+  country: profileText(120),
+  street: profileText(240),
   business: profileText(20000),
   contact: profileText(4000),
   location: profileText(2000),
@@ -95,6 +102,27 @@ const businessProfileSchema = z.object({
   policies: profileText(20000),
 });
 
+function extractMetaHints(html: string): string {
+  const hints: string[] = [];
+  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+  if (titleMatch?.[1]) {
+    hints.push(`Page Title: ${titleMatch[1].replace(/\s+/g, " ").trim()}`);
+  }
+  const ogSiteMatch =
+    /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i.exec(html) ||
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:site_name["']/i.exec(html);
+  if (ogSiteMatch?.[1]) {
+    hints.push(`Site Name: ${ogSiteMatch[1].trim()}`);
+  }
+  const descMatch =
+    /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i.exec(html) ||
+    /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i.exec(html);
+  if (descMatch?.[1]) {
+    hints.push(`Meta Description: ${descMatch[1].trim()}`);
+  }
+  return hints.join("\n");
+}
+
 /** Fetches a website and uses OpenRouter to turn it into editable business fields. */
 export const buildBusinessProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -106,12 +134,17 @@ export const buildBusinessProfile = createServerFn({ method: "POST" })
       { ok: true; profile: z.infer<typeof businessProfileSchema> } | { ok: false; error: string }
     > => {
       try {
+        const parsedUrl = new URL(data.url);
+        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
+          return { ok: false, error: "Please enter a valid http or https website URL." };
+        }
         const response = await fetch(data.url, {
           headers: { "User-Agent": "Relay business profile importer/1.0" },
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(12000),
         });
         if (!response.ok) return { ok: false, error: `The website returned ${response.status}.` };
         const html = (await response.text()).slice(0, 500_000);
+        const metaHints = extractMetaHints(html);
         const raw = html
           .replace(/<script[\s\S]*?<\/script>/gi, " ")
           .replace(/<style[\s\S]*?<\/style>/gi, " ")
@@ -121,11 +154,13 @@ export const buildBusinessProfile = createServerFn({ method: "POST" })
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, 20000);
-        if (!raw) return { ok: false, error: "No readable text was found on that page." };
+        if (!raw && !metaHints) {
+          return { ok: false, error: "No readable text was found on that page." };
+        }
         const written = await writeReply({
           system:
-            "You are a careful business information editor. Extract only facts explicitly present in the supplied website text. Never invent missing prices, availability, contacts, policies or services. Return one JSON object with exactly these string fields: business, contact, location, hours, products, services, pricing, availability, delivery, faq, policies. Make each field useful and concise; use an empty string when the website does not provide that information. For faq, write clear question-and-answer pairs. For products and services, preserve names, prices and details exactly.",
-          prompt: `Build an editable business profile from this public website text.\n\nWebsite: ${data.url}\n\nRAW WEBSITE TEXT:\n${raw}`,
+            'You are a careful business information editor. Extract only facts explicitly present in the supplied website text. Never invent missing prices, availability, contacts, policies or services. Return one JSON object with these string fields: businessName, category, phone, email, city, country, street, business, contact, location, hours, products, services, pricing, availability, delivery, faq, policies. For category, choose the closest match from: "Retail", "Food and drink", "Electronics and gadgets", "Fashion and beauty products", "Handmade and crafts", "Wholesale and distribution", "Beauty and personal care", "Health and wellness", "Professional services", "Home and trades", "Education", "Hospitality and travel", "Events and entertainment", "Automotive and repair", "Nonprofit", "Other". Use an empty string when the website does not provide a field. For products and services, write one item per line with name, description, and price (e.g. "Oak Desk — Solid wood — $450"). For faq, write clear "Q: ...\\nA: ..." pairs.',
+          prompt: `Build an editable business profile from this public website.\n\nWebsite: ${data.url}\n\n${metaHints ? `${metaHints}\n\n` : ""}RAW WEBSITE TEXT:\n${raw}`,
         });
         if (!written.text) {
           return { ok: false, error: written.error ?? "The profile could not be built." };
@@ -309,3 +344,93 @@ export const dismissAiReply = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+function generateContextualDescription(
+  businessName: string,
+  category: string,
+  currentText: string,
+): string {
+  const name = businessName.trim() || "Our Business";
+  const cat = category.trim() || "Professional Services";
+  const baseNotes = currentText.trim();
+
+  if (baseNotes && baseNotes.length > 10) {
+    return `${name} is a premier provider specializing in ${cat.toLowerCase()}. ${baseNotes}. We are dedicated to delivering excellence, tailored solutions, and superior value to every client we serve.`;
+  }
+
+  const lowerCat = cat.toLowerCase();
+  if (lowerCat.includes("retail") || lowerCat.includes("shop")) {
+    return `${name} is your trusted destination for curated goods and retail excellence. We take pride in offering top-quality products, exceptional value, and a seamless shopping experience tailored to our community.`;
+  }
+  if (
+    lowerCat.includes("food") ||
+    lowerCat.includes("drink") ||
+    lowerCat.includes("cafe") ||
+    lowerCat.includes("bakery") ||
+    lowerCat.includes("restaurant")
+  ) {
+    return `${name} brings you exceptional culinary experiences and delightful flavors. Crafted with passion and fresh ingredients, we serve our community with warm hospitality and memorable tastes.`;
+  }
+  if (
+    lowerCat.includes("service") ||
+    lowerCat.includes("consulting") ||
+    lowerCat.includes("legal") ||
+    lowerCat.includes("accounting") ||
+    lowerCat.includes("professional")
+  ) {
+    return `${name} provides expert consulting and professional services designed to help you succeed. With strategic guidance, industry expertise, and personalized attention, we deliver trusted results for all our clients.`;
+  }
+  if (
+    lowerCat.includes("health") ||
+    lowerCat.includes("wellness") ||
+    lowerCat.includes("beauty") ||
+    lowerCat.includes("salon")
+  ) {
+    return `${name} is dedicated to your health, wellness, and personal care. We provide professional treatments and attentive service in a welcoming environment designed to help you look and feel your best.`;
+  }
+  if (lowerCat.includes("home") || lowerCat.includes("trades") || lowerCat.includes("repair")) {
+    return `${name} delivers reliable home services and expert craftsmanship. From repairs to custom installations, we ensure quality workmanship and dependable support for every project.`;
+  }
+
+  return `${name} is a leading provider in the ${cat} sector, committed to delivering exceptional quality, professional expertise, and outstanding customer satisfaction.`;
+}
+
+/** Refines business description text using AI or smart context generation. */
+export const refineBusinessDescription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        businessName: z.string().max(200),
+        category: z.string().max(120),
+        currentText: z.string().max(2000),
+      })
+      .parse(data),
+  )
+  .handler(
+    async ({ data }): Promise<{ ok: true; description: string } | { ok: false; error: string }> => {
+      const res = await writeReply({
+        system:
+          "You are an expert copywriter and business consultant. Write a concise, professional, and engaging 2-3 sentence business description tailored specifically to the given business name, category, and draft text. Return ONLY the polished business description text with no quotes, markdown formatting, or preamble.",
+        prompt: `Business Name: ${data.businessName || "My Business"}\nCategory: ${data.category || "General"}\nDraft/Notes: ${data.currentText || "Provide a professional description for this business."}`,
+        jsonMode: false,
+      });
+
+      if (
+        !res.text ||
+        res.text.length < 15 ||
+        res.text.includes("A professional business providing high-quality")
+      ) {
+        return {
+          ok: true,
+          description: generateContextualDescription(
+            data.businessName,
+            data.category,
+            data.currentText,
+          ),
+        };
+      }
+
+      return { ok: true, description: res.text.trim() };
+    },
+  );

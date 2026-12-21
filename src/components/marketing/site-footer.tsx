@@ -1,41 +1,49 @@
 import { Link } from "@tanstack/react-router";
 
 import { LogoMark } from "@/components/logo";
+import { Reveal } from "@/components/marketing/scroll-reveal";
 import { SITE } from "@/lib/site";
 
-const COLUMNS = [
+type FooterLink =
+  | { hash: string; label: string }
+  | {
+      to: "/store" | "/developer" | "/how-it-works" | "/security" | "/privacy" | "/terms";
+      label: string;
+    };
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Product",
     links: [
-      { href: "/#how-it-works", label: "How it works", external: true },
-      { href: "/#features", label: "Features", external: true },
-      { href: "/#modes", label: "Reply modes", external: true },
-      { href: "/#inbox", label: "Inbox preview", external: true },
-      { href: "/#faq", label: "FAQ", external: true },
+      { hash: "how-it-works", label: "How it works" },
+      { hash: "features", label: "Features" },
+      { hash: "modes", label: "Reply modes" },
+      { hash: "inbox", label: "Inbox preview" },
+      { to: "/store", label: "Commerce" },
+      { to: "/developer", label: "Developers" },
+      { hash: "faq", label: "FAQ" },
     ],
   },
   {
     title: "Trust",
     links: [
-      { href: "/how-it-works", label: "Linking guide", external: false },
-      { href: "/security", label: "Security", external: false },
-      { href: "/privacy", label: "Privacy policy", external: false },
-      { href: "/terms", label: "Terms of service", external: false },
+      { to: "/how-it-works", label: "Linking guide" },
+      { to: "/security", label: "Security" },
+      { to: "/privacy", label: "Privacy policy" },
+      { to: "/terms", label: "Terms of service" },
     ],
   },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-secondary/40">
-      <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-14 sm:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
+    <footer className="overflow-x-clip border-t border-border bg-secondary/40">
+      <Reveal variant="up" className="mx-auto w-full max-w-6xl px-5 pb-10 pt-14 sm:px-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           <div className="max-w-xs">
             <Link to="/" className="inline-flex items-center gap-2">
               <LogoMark className="size-6" />
-              <span className="font-display text-[1.1rem] font-bold lowercase leading-none tracking-[-0.03em] text-foreground">
-                relay
-              </span>
+              <span className="font-script text-[1.4rem] leading-none text-foreground">Relay</span>
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               An AI assistant and shared inbox for your existing WhatsApp number. Reply faster from
@@ -48,17 +56,18 @@ export function SiteFooter() {
               <p className="text-sm font-semibold text-foreground">{col.title}</p>
               <ul className="mt-4 grid gap-2.5">
                 {col.links.map((link) => (
-                  <li key={link.href}>
-                    {link.external ? (
-                      <a
-                        href={link.href}
+                  <li key={"to" in link ? link.to : link.hash}>
+                    {"to" in link ? (
+                      <Link
+                        to={link.to}
                         className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                       >
                         {link.label}
-                      </a>
+                      </Link>
                     ) : (
                       <Link
-                        to={link.href}
+                        to="/"
+                        hash={link.hash}
                         className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                       >
                         {link.label}
@@ -72,14 +81,26 @@ export function SiteFooter() {
 
           <div>
             <p className="text-sm font-semibold text-foreground">Support</p>
-            <a
-              href={`mailto:${SITE.email}`}
-              className="mt-4 inline-block text-sm font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              {SITE.email}
-            </a>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Questions about linking your number, privacy, or setup go to a real person.
+            <ul className="mt-4 grid gap-2.5">
+              <li>
+                <Link
+                  to="/help"
+                  className="text-sm font-medium text-foreground underline-offset-4 transition-colors hover:underline"
+                >
+                  Help &amp; FAQ
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${SITE.email}`}
+                  className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                >
+                  {SITE.email}
+                </a>
+              </li>
+            </ul>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Browse step-by-step answers or email our team directly for help with setup.
             </p>
           </div>
         </div>
@@ -93,7 +114,7 @@ export function SiteFooter() {
             WhatsApp LLC or Meta Platforms, Inc.
           </p>
         </div>
-      </div>
+      </Reveal>
     </footer>
   );
 }

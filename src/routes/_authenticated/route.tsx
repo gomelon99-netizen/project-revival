@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/rea
 import { useEffect } from "react";
 
 import { AppShell } from "@/components/app-shell";
+import { OnboardingProvider } from "@/components/onboarding/onboarding-host";
 import { WhatsAppProvider } from "@/hooks/use-whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeRedirectTarget, saveLastWorkspace } from "@/lib/workspace-route";
@@ -11,15 +12,25 @@ import { sanitizeRedirectTarget, saveLastWorkspace } from "@/lib/workspace-route
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) {
+    const { data, error } = await supabase.auth.getUser();
+    let user = data.user;
+    if (!user && error) {
+      const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
+      const isRetryable =
+        error.name === "AuthRetryableFetchError" || status === 0 || (status !== undefined && status >= 500);
+      if (isRetryable) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        user = sessionData.session?.user ?? null;
+      }
+    }
+    if (!user) {
       const target = sanitizeRedirectTarget(location.pathname);
       throw redirect({
         to: "/auth",
         search: target !== "/inbox" ? { redirect: target } : {},
       });
     }
-    return { user: { id: data.user.id, email: data.user.email ?? "" } };
+    return { user: { id: user.id, email: user.email ?? "" } };
   },
   component: AuthenticatedLayout,
 });
@@ -42,13 +53,15 @@ function AuthenticatedLayout() {
 
   return (
     <WhatsAppProvider>
-      {isStandaloneDashboard ? (
-        <Outlet />
-      ) : (
-        <AppShell email={user.email}>
+      <OnboardingProvider userId={user.id}>
+        {isStandaloneDashboard ? (
           <Outlet />
-        </AppShell>
-      )}
+        ) : (
+          <AppShell email={user.email}>
+            <Outlet />
+          </AppShell>
+        )}
+      </OnboardingProvider>
     </WhatsAppProvider>
   );
 }

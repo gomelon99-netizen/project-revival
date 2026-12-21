@@ -131,6 +131,7 @@ const customerSchema = z.object({
 const faqEntrySchema = z.object({ question: text(500), answer: text(4000) });
 const knowledgeSchema = z.object({
   businessName: text(160),
+  onboardingCompleted: z.boolean().optional(),
   category: text(120),
   offeringType: z.enum(["products", "services"]),
   business: text(KNOWLEDGE_SECTION_MAX),

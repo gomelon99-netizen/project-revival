@@ -29,8 +29,10 @@ import type {
   BusinessService,
 } from "@/lib/agent/types";
 import {
+  BUSINESS_CATEGORY_OPTIONS,
   isPopulatedProduct,
   isPopulatedService,
+  offeringTypeForCategory,
   SERVICE_BUSINESS_CATEGORIES,
 } from "@/lib/commerce/catalog";
 import { useServerFn } from "@tanstack/react-start";
@@ -472,11 +474,9 @@ function BusinessPage() {
                           current.knowledge.servicesStructured.some(isPopulatedService) ||
                           Boolean(current.knowledge.services.trim());
                         let nextOfferingType = current.knowledge.offeringType;
+                        const mapped = offeringTypeForCategory(nextCategory);
                         if (isServiceCat && !hasProducts) nextOfferingType = "services";
-                        else if (
-                          (nextCategory === "Retail" || nextCategory === "Food and drink") &&
-                          !hasServices
-                        ) {
+                        else if (mapped === "products" && !hasServices) {
                           nextOfferingType = "products";
                         }
                         return {
@@ -492,17 +492,11 @@ function BusinessPage() {
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   >
                     <option value="">Select a category</option>
-                    <option>Retail</option>
-                    <option>Food and drink</option>
-                    <option>Health and wellness</option>
-                    <option>Beauty and personal care</option>
-                    <option>Professional services</option>
-                    <option>Home and trades</option>
-                    <option>Education</option>
-                    <option>Hospitality and travel</option>
-                    <option>Events and entertainment</option>
-                    <option>Nonprofit</option>
-                    <option>Other</option>
+                    {BUSINESS_CATEGORY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.value}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="space-y-2">
@@ -541,7 +535,7 @@ function BusinessPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
                 <div>
                   <h2 className="text-lg text-foreground">Contact details</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -553,6 +547,7 @@ function BusinessPage() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="shrink-0"
                     onClick={() => setContacts([...draft.knowledge.contacts, emptyContact()])}
                   >
                     <Plus /> Add contact
@@ -616,7 +611,7 @@ function BusinessPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
                 <div>
                   <h2 className="text-lg text-foreground">Locations</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -629,6 +624,7 @@ function BusinessPage() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="shrink-0"
                     onClick={() => setLocations([...draft.knowledge.locations, emptyLocation()])}
                   >
                     <Plus /> Add location
@@ -707,9 +703,9 @@ function BusinessPage() {
                   return (
                     <div
                       key={day}
-                      className="grid items-center gap-3 rounded-lg border border-border p-3 sm:grid-cols-[9rem_1fr_8rem_8rem]"
+                      className="grid grid-cols-2 items-center gap-3 rounded-lg border border-border p-3 sm:grid-cols-[9rem_1fr_8rem_8rem]"
                     >
-                      <label className="flex items-center gap-2 text-sm">
+                      <label className="col-span-2 flex items-center gap-2 text-sm sm:col-span-1">
                         <Checkbox
                           checked={row.enabled}
                           disabled={!editing}
@@ -760,7 +756,7 @@ function BusinessPage() {
 
         {activeTab === "offerings" && draft.knowledge.offeringType === "products" && (
           <section className="mt-2 space-y-4 py-8">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
               <div>
                 <h2 className="text-lg text-foreground">Products</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -773,6 +769,7 @@ function BusinessPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="shrink-0"
                   onClick={() =>
                     setProducts([...draft.knowledge.productsStructured, emptyProduct()])
                   }
@@ -991,7 +988,7 @@ function BusinessPage() {
 
         {activeTab === "offerings" && draft.knowledge.offeringType === "services" && (
           <section className="mt-2 space-y-4 py-8">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
               <div>
                 <h2 className="text-lg text-foreground">Services</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -1003,6 +1000,7 @@ function BusinessPage() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="shrink-0"
                   onClick={() =>
                     setServices([...draft.knowledge.servicesStructured, emptyService()])
                   }
@@ -1086,7 +1084,7 @@ function BusinessPage() {
         {activeTab === "faq" && (
           <section className="mt-2 space-y-10 py-8">
             <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
                 <div>
                   <h2 className="text-lg text-foreground">Frequently asked questions</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -1098,13 +1096,14 @@ function BusinessPage() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="shrink-0"
                     onClick={() => setFaqEntries([...draft.knowledge.faqEntries, emptyFaq()])}
                   >
                     <Plus /> Add question
                   </Button>
                 )}
               </div>
-              <div className="flex items-center gap-3 rounded-lg border border-dashed border-border p-4">
+              <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">Import FAQ Markdown</p>
                   <p className="text-xs text-muted-foreground">
@@ -1116,7 +1115,7 @@ function BusinessPage() {
                   accept=".md,.markdown,text/markdown"
                   disabled={!editing}
                   onChange={(e) => void importMarkdown(e.target.files?.[0], "faq")}
-                  className="max-w-xs"
+                  className="w-full sm:max-w-xs"
                 />
               </div>
               <div className="space-y-3">

@@ -1,5 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  Briefcase,
   Building2,
   Code2,
   LogOut,
@@ -13,10 +14,11 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Logo, LogoMark } from "@/components/logo";
+import { useOnboarding } from "@/components/onboarding/onboarding-context";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,64 +58,99 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
 
 function SetupBanner() {
   const settings = useQuery(agentSettingsQuery());
+  const { openOnboarding } = useOnboarding();
   const [dismissed, setDismissed] = useState(false);
   const data = settings.data;
   if (!data || dismissed) return null;
+
+  const k = data.knowledge;
+  const isBusinessNamePending = !k.businessName.trim();
+  const isCategoryPending = !k.category.trim();
+  const hasProducts =
+    k.productsStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.products.trim());
+  const hasServices =
+    k.servicesStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.services.trim());
+  const isCatalogPending = !hasProducts && !hasServices;
+  const hasHours = k.openingHours.some((r) => r.enabled);
+  const hasFaqsOrPolicies =
+    Boolean(k.faq.trim()) ||
+    Boolean(k.policies.trim()) ||
+    k.faqEntries.some((item) => Boolean(item.question.trim() || item.answer.trim())) ||
+    k.policyEntries.some((item) => Boolean(item.trim()));
+  const isRulesPending = !hasHours && !hasFaqsOrPolicies;
+
+  const firstPendingStep = isBusinessNamePending
+    ? 1
+    : isCategoryPending
+      ? 2
+      : isCatalogPending
+        ? 3
+        : isRulesPending
+          ? 4
+          : 1;
+
+  const offeringMode = resolveOfferingMode(k);
+
   const pending = [
-    !data.personality.name.trim() ? { label: "Agent identity", to: "/agent" as const } : null,
-    !data.knowledge.business.trim() &&
-    !data.knowledge.contact.trim() &&
-    !data.knowledge.location.trim()
-      ? { label: "Business profile", to: "/business" as const }
+    isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" as const } : null,
+    isCategoryPending
+      ? { label: "Business category & description", step: 2, to: "/business" as const }
       : null,
-    !data.knowledge.products.trim() &&
-    !data.knowledge.services.trim() &&
-    !data.knowledge.pricing.trim() &&
-    !data.knowledge.productsStructured.some((item) => item.name.trim()) &&
-    !data.knowledge.servicesStructured.some((item) => item.name.trim())
+    isCatalogPending
       ? {
-          label:
-            resolveOfferingMode(data.knowledge) === "services"
-              ? "Services catalog"
-              : "Products catalog",
+          label: offeringMode === "services" ? "Services & availability" : "Products & delivery",
+          step: 3,
           to: "/commerce" as const,
         }
       : null,
-    !data.knowledge.faq.trim() && !data.knowledge.policies.trim()
-      ? { label: "FAQs and policies", to: "/business" as const }
-      : null,
-  ].filter((item): item is { label: string; to: "/agent" | "/business" | "/commerce" } =>
+    isRulesPending ? { label: "Hours, FAQs & policies", step: 4, to: "/business" as const } : null,
+  ].filter((item): item is { label: string; step: number; to: "/business" | "/commerce" } =>
     Boolean(item),
   );
+
   if (pending.length === 0) return null;
+
+  const currentPendingSection = pending[0]?.label ?? "setup";
+
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
       <p className="min-w-0 flex-1 truncate text-foreground">
-        Complete your setup so your agent has the right identity and business answers.
+        Complete your setup — your{" "}
+        <span className="font-medium text-foreground">{currentPendingSection.toLowerCase()}</span>{" "}
+        section is still pending.
       </p>
+      <Button
+        type="button"
+        size="sm"
+        onClick={() => openOnboarding(firstPendingStep)}
+        className="shrink-0"
+      >
+        {firstPendingStep > 1 ? "Continue setup" : "Start guided setup"}
+      </Button>
       <Dialog>
         <DialogTrigger asChild>
-          <Button size="sm" variant="outline" className="shrink-0 bg-white">
-            Finish setup
+          <Button size="sm" variant="outline" className="hidden shrink-0 bg-white sm:inline-flex">
+            Checklist
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Finish your setup</DialogTitle>
             <DialogDescription>
-              Choose a pending section. Your progress is saved in your account.
+              Choose a pending section to jump straight to that step.
             </DialogDescription>
           </DialogHeader>
           <div className="divide-y divide-border border-y border-border">
             {pending.map((item) => (
               <DialogClose asChild key={item.label}>
-                <Link
-                  to={item.to}
-                  className="flex w-full items-center justify-between py-3 text-left text-sm hover:text-primary"
+                <button
+                  type="button"
+                  onClick={() => openOnboarding(item.step)}
+                  className="flex w-full items-center justify-between py-3 text-left text-sm hover:text-primary cursor-pointer"
                 >
-                  <span>{item.label}</span>
-                  <span className="text-xs text-muted-foreground">Open section →</span>
-                </Link>
+                  <span className="font-medium">{item.label}</span>
+                  <span className="text-xs text-muted-foreground">Jump to step {item.step} →</span>
+                </button>
               </DialogClose>
             ))}
           </div>
@@ -135,18 +172,35 @@ function SetupBanner() {
 
 export function AppShell({ email, children }: { email: string; children: ReactNode }) {
   const whatsapp = useWhatsApp();
+  const settings = useQuery(agentSettingsQuery());
   const navigate = useNavigate();
   const location = useRouterState({ select: (state) => state.location });
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const knowledge = settings.data?.knowledge;
+  const offeringMode = knowledge ? resolveOfferingMode(knowledge) : "products";
+  const isServices = offeringMode === "services";
+  const catalogLabel = isServices ? "Services & bookings" : "Products & orders";
+  const businessLabel = knowledge?.businessName?.trim() || "";
+  const categoryLabel = knowledge?.category?.trim() || "";
   const status = whatsapp.phase === "ready" ? (whatsapp.snapshot?.status ?? null) : null;
   const label = statusText(whatsapp.phase, status ? STATUS_LABELS[status] : null);
   const phone = status === "connected" ? whatsapp.snapshot?.phoneNumber : null;
   const canStartConnection =
     whatsapp.phase === "ready" &&
     (status === "not_connected" || status === "disconnected" || status === "auth_expired");
-  const threadOpen =
-    location.pathname === "/inbox" && Object.prototype.hasOwnProperty.call(location.search, "chat");
+  const activeChatId =
+    location.pathname === "/inbox" &&
+    typeof (location.search as Record<string, unknown>)["chat"] === "string"
+      ? String((location.search as Record<string, unknown>)["chat"])
+      : null;
+  const threadOpen = Boolean(activeChatId);
+
+  useEffect(() => {
+    if (activeChatId) {
+      setCollapsed(true);
+    }
+  }, [activeChatId]);
 
   const startConnection = async () => {
     await navigate({ to: "/inbox" });
@@ -174,7 +228,10 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[min(86vw,22rem)] bg-sidebar px-4">
+            <SheetContent
+              side="left"
+              className="flex w-[min(86vw,22rem)] flex-col overflow-y-auto bg-sidebar px-4 pb-5"
+            >
               <SheetHeader className="border-b border-sidebar-border pb-5 text-left">
                 <SheetTitle>
                   <Logo />
@@ -184,7 +241,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                   <span className="truncate">{phone ? `+${phone}` : label}</span>
                 </SheetDescription>
               </SheetHeader>
-              <nav className="mt-6 flex flex-col gap-1" aria-label="Mobile navigation">
+              <nav className="mt-5 flex flex-1 flex-col gap-1" aria-label="Mobile navigation">
                 <SheetClose asChild>
                   <Link to="/inbox" className={NAV_LINK}>
                     <MessagesSquare className="size-4" /> Conversations
@@ -192,7 +249,8 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                 </SheetClose>
                 <SheetClose asChild>
                   <Link to="/commerce" className={NAV_LINK}>
-                    <Store className="size-4" /> Commerce
+                    {isServices ? <Briefcase className="size-4" /> : <Store className="size-4" />}
+                    <span>{catalogLabel}</span>
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
@@ -215,13 +273,13 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                     <Settings className="size-4" /> Settings
                   </Link>
                 </SheetClose>
+                {canStartConnection && (
+                  <Button size="sm" className="mt-4 w-full rounded-full" onClick={startConnection}>
+                    <Plus /> Connect WhatsApp
+                  </Button>
+                )}
               </nav>
-              {canStartConnection && (
-                <Button size="sm" className="mt-6 w-full rounded-full" onClick={startConnection}>
-                  <Plus /> Connect WhatsApp
-                </Button>
-              )}
-              <div className="absolute inset-x-4 bottom-5 border-t border-sidebar-border pt-4">
+              <div className="mt-6 border-t border-sidebar-border pt-4">
                 <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
                   {email}
                 </p>
@@ -241,97 +299,145 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
 
       {/* Desktop: sidebar */}
       <aside
-        className={`paper hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 transition-[width] duration-200 md:flex ${collapsed ? "w-[4.5rem]" : "w-60"}`}
+        className={`paper hidden shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar py-5 transition-[width] duration-200 md:flex ${collapsed ? "w-[4.25rem] px-2" : "w-60 px-3"}`}
       >
-        <Logo />
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="mt-4 self-end rounded-full"
-          onClick={() => setCollapsed((value) => !value)}
+        <div
+          className={`flex ${collapsed ? "flex-col items-center gap-3" : "items-center justify-between gap-2 px-1"}`}
         >
-          <PanelLeft />
-        </Button>
-
-        <div className={`mt-4 ${collapsed ? "hidden" : ""}`}>
-          <p className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
-            <StatusDot status={status} />
-            <span className="truncate">{label}</span>
-          </p>
-          <p className="mt-0.5 truncate px-3 text-xs text-muted-foreground/80">
-            {phone ? `+${phone}` : "No WhatsApp number linked"}
-          </p>
-          {canStartConnection && (
-            <Button size="sm" className="mt-3 ml-1 rounded-full" onClick={startConnection}>
-              <Plus /> Connect WhatsApp
-            </Button>
+          {collapsed ? (
+            <Link
+              to="/inbox"
+              aria-label="relay home"
+              title="relay"
+              className="grid size-9 place-items-center rounded-lg transition-colors hover:bg-sidebar-accent/60"
+            >
+              <LogoMark className="size-6" />
+            </Link>
+          ) : (
+            <Logo />
           )}
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="size-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            <PanelLeft className="size-4" />
+          </Button>
         </div>
 
-        <nav className="mt-8 flex flex-col gap-0.5">
+        {!collapsed && (
+          <div className="mt-4">
+            {businessLabel && (
+              <p className="truncate px-3 text-xs font-medium text-foreground">
+                {businessLabel}
+                {categoryLabel ? (
+                  <span className="font-normal text-muted-foreground"> · {categoryLabel}</span>
+                ) : null}
+              </p>
+            )}
+            <p className="mt-0.5 flex items-center gap-2 px-3 text-xs text-muted-foreground">
+              <StatusDot status={status} />
+              <span className="truncate">{label}</span>
+            </p>
+            <p className="mt-0.5 truncate px-3 text-xs text-muted-foreground/80">
+              {phone ? `+${phone}` : "No WhatsApp number linked"}
+            </p>
+            {canStartConnection && (
+              <Button size="sm" className="mt-3 ml-1 rounded-full" onClick={startConnection}>
+                <Plus /> Connect WhatsApp
+              </Button>
+            )}
+          </div>
+        )}
+
+        <nav className={`mt-6 flex flex-col gap-1 ${collapsed ? "items-center" : ""}`}>
           <Link
             to="/inbox"
             aria-label="Conversations"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            title={collapsed ? "Conversations" : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <MessagesSquare className="size-4" />{" "}
-            <span className={collapsed ? "hidden" : ""}>Conversations</span>
+            <MessagesSquare className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>Conversations</span>
           </Link>
           <Link
             to="/commerce"
-            aria-label="Commerce"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            aria-label={catalogLabel}
+            title={collapsed ? catalogLabel : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <Store className="size-4" /> <span className={collapsed ? "hidden" : ""}>Commerce</span>
+            {isServices ? (
+              <Briefcase className="size-4 shrink-0" />
+            ) : (
+              <Store className="size-4 shrink-0" />
+            )}
+            <span className={collapsed ? "hidden" : "truncate"}>{catalogLabel}</span>
           </Link>
           <Link
             to="/agent"
             aria-label="AI agent"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            title={collapsed ? "AI agent" : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <Sprout className="size-4" />{" "}
-            <span className={collapsed ? "hidden" : ""}>AI agent</span>
+            <Sprout className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>AI agent</span>
           </Link>
           <Link
             to="/business"
             aria-label="Business"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            title={collapsed ? "Business" : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <Building2 className="size-4" />{" "}
-            <span className={collapsed ? "hidden" : ""}>Business</span>
+            <Building2 className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>Business</span>
           </Link>
           <Link
             to="/developers"
             aria-label="Developers"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            title={collapsed ? "Developers" : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <Code2 className="size-4" />{" "}
-            <span className={collapsed ? "hidden" : ""}>Developers</span>
+            <Code2 className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>Developers</span>
           </Link>
           <Link
             to="/settings"
             aria-label="Settings"
-            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+            title={collapsed ? "Settings" : undefined}
+            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            <Settings className="size-4" />{" "}
-            <span className={collapsed ? "hidden" : ""}>Settings</span>
+            <Settings className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>Settings</span>
           </Link>
         </nav>
 
-        <div className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "hidden" : ""}`}>
-          <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
-            {email}
-          </p>
+        <div
+          className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "flex justify-center" : ""}`}
+        >
+          {!collapsed && (
+            <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
+              {email}
+            </p>
+          )}
           <Button
             variant="ghost"
-            size="sm"
-            className="mt-1 w-full justify-start rounded-full"
+            size={collapsed ? "icon" : "sm"}
+            aria-label="Sign out"
+            title={collapsed ? `Sign out (${email})` : undefined}
+            className={
+              collapsed
+                ? "size-10 rounded-full text-muted-foreground hover:text-foreground"
+                : "mt-1 w-full justify-start rounded-full"
+            }
             onClick={signOut}
           >
-            <LogOut /> Sign out
+            <LogOut className="size-4 shrink-0" />
+            {!collapsed && <span>Sign out</span>}
           </Button>
         </div>
       </aside>

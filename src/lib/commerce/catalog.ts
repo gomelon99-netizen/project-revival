@@ -81,15 +81,134 @@ export function isPopulatedProduct(product: BusinessProduct): boolean {
   );
 }
 
-export const SERVICE_BUSINESS_CATEGORIES = new Set([
-  "health and wellness",
-  "beauty and personal care",
-  "professional services",
-  "home and trades",
-  "education",
-  "hospitality and travel",
-  "events and entertainment",
-]);
+export interface BusinessCategoryOption {
+  value: string;
+  group: "goods" | "services" | "other";
+  defaultOfferingType: "products" | "services";
+  hint: string;
+}
+
+export const BUSINESS_CATEGORY_OPTIONS: readonly BusinessCategoryOption[] = [
+  // Goods / Physical products
+  {
+    value: "Retail",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Shop, boutique, general store",
+  },
+  {
+    value: "Food and drink",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Bakery, cafe, restaurant, groceries",
+  },
+  {
+    value: "Electronics and gadgets",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Phones, computers, accessories",
+  },
+  {
+    value: "Fashion and beauty products",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Apparel, footwear, cosmetics",
+  },
+  {
+    value: "Handmade and crafts",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Custom items, decor, art",
+  },
+  {
+    value: "Wholesale and distribution",
+    group: "goods",
+    defaultOfferingType: "products",
+    hint: "Bulk inventory & B2B supply",
+  },
+  // Services / Appointments
+  {
+    value: "Beauty and personal care",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Salon, barber, spa, nails",
+  },
+  {
+    value: "Health and wellness",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Clinic, dental, therapy, fitness",
+  },
+  {
+    value: "Professional services",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Consulting, legal, accounting, agency",
+  },
+  {
+    value: "Home and trades",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Cleaning, plumbing, electrical, repair",
+  },
+  {
+    value: "Education",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Tutoring, coaching, classes",
+  },
+  {
+    value: "Hospitality and travel",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Hotels, stays, tours, rentals",
+  },
+  {
+    value: "Events and entertainment",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Photography, planning, DJ, venues",
+  },
+  {
+    value: "Automotive and repair",
+    group: "services",
+    defaultOfferingType: "services",
+    hint: "Mechanic, detailing, servicing",
+  },
+  // Flexible / Other
+  {
+    value: "Nonprofit",
+    group: "other",
+    defaultOfferingType: "services",
+    hint: "Community, charity, organization",
+  },
+  {
+    value: "Other",
+    group: "other",
+    defaultOfferingType: "products",
+    hint: "Tell us if you sell goods or services",
+  },
+] as const;
+
+export const GOODS_BUSINESS_CATEGORIES = new Set(
+  BUSINESS_CATEGORY_OPTIONS.filter((item) => item.group === "goods").map((item) =>
+    item.value.toLowerCase(),
+  ),
+);
+
+export const SERVICE_BUSINESS_CATEGORIES = new Set(
+  BUSINESS_CATEGORY_OPTIONS.filter((item) => item.group === "services").map((item) =>
+    item.value.toLowerCase(),
+  ),
+);
+
+export function offeringTypeForCategory(category: string): "products" | "services" | null {
+  const normalized = category.trim().toLowerCase();
+  if (!normalized) return null;
+  if (SERVICE_BUSINESS_CATEGORIES.has(normalized)) return "services";
+  if (GOODS_BUSINESS_CATEGORIES.has(normalized)) return "products";
+  return null;
+}
 
 export function resolveOfferingMode(
   knowledge: Pick<
@@ -110,7 +229,8 @@ export function resolveOfferingMode(
 
   if (knowledge.offeringType === "services") return "services";
   if (SERVICE_BUSINESS_CATEGORIES.has(category) && !hasProducts) return "services";
-  if (!hasProducts && hasServices && category !== "retail" && category !== "food and drink") {
+  if (GOODS_BUSINESS_CATEGORIES.has(category) && !hasServices) return "products";
+  if (!hasProducts && hasServices && !GOODS_BUSINESS_CATEGORIES.has(category)) {
     return "services";
   }
   return "products";

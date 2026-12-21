@@ -109,34 +109,49 @@ export function canAccessSession(key: AuthenticatedApiKey, sessionId: string): b
   return key.allowedSessionIds.includes(sessionId);
 }
 
+const BLOCKED_LOG_KEYS = new Set([
+  "authorization",
+  "x-api-key",
+  "api_key",
+  "secret",
+  "secret_encrypted",
+  "key_hash",
+  "password",
+  "token",
+  "data",
+  "message",
+  "text",
+]);
+
+function sanitizeLogValue(value: unknown, depth: number): unknown {
+  if (depth > 3) return "[truncated]";
+  if (typeof value === "number" || typeof value === "boolean" || value === null) {
+    return value;
+  }
+  if (typeof value === "string") {
+    return value.length > 1000 ? `${value.slice(0, 1000)}…` : value;
+  }
+  if (Array.isArray(value)) {
+    return value.slice(0, 20).map((item) => sanitizeLogValue(item, depth + 1));
+  }
+  if (typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (BLOCKED_LOG_KEYS.has(k.toLowerCase())) {
+        out[k] = typeof v === "string" ? `[redacted:${v.length}chars]` : "[redacted]";
+      } else {
+        out[k] = sanitizeLogValue(v, depth + 1);
+      }
+    }
+    return out;
+  }
+  return undefined;
+}
+
 /** Strips sensitive keys before saving API request/response summaries to logs. */
 export function sanitizeSummary(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const blocked = new Set([
-    "authorization",
-    "x-api-key",
-    "api_key",
-    "secret",
-    "password",
-    "token",
-    "data",
-    "message",
-    "text",
-  ]);
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (blocked.has(k.toLowerCase())) {
-      out[k] = typeof v === "string" ? `[redacted:${v.length}chars]` : "[redacted]";
-    } else if (
-      typeof v === "string" ||
-      typeof v === "number" ||
-      typeof v === "boolean" ||
-      v === null
-    ) {
-      out[k] = typeof v === "string" ? v.slice(0, 120) : v;
-    }
-  }
-  return out;
+  return sanitizeLogValue(value, 0) as Record<string, unknown>;
 }
 
 export async function recordApiLog(input: {

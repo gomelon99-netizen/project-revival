@@ -189,7 +189,7 @@ export const ALL_WEBHOOK_EVENTS: WebhookEventType[] = WEBHOOK_EVENT_GROUPS.flatM
 );
 
 export type DeveloperSection =
-  "overview" | "keys" | "numbers" | "docs" | "webhooks" | "logs" | "usage" | "settings";
+  "overview" | "keys" | "numbers" | "docs" | "prompts" | "webhooks" | "logs" | "usage" | "settings";
 
 export const PROVIDER_CAPABILITIES = {
   baileys: {

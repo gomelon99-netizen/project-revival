@@ -583,12 +583,12 @@ function CommerceDashboardPage() {
   };
 
   const activeLabel = sidebarMenus.find((m) => m.id === activeMenu)?.label ?? "Overview";
-  const storeTitle = knowledge?.businessName?.trim() || "Commerce";
+  const storeTitle = knowledge?.businessName?.trim() || (isServices ? "Services" : "Store");
   const categorySubtitle = knowledge?.category?.trim()
-    ? `${knowledge.category.trim()}`
+    ? `${knowledge.category.trim()} · ${isServices ? "Services" : "Goods"}`
     : isServices
-      ? "Services"
-      : "Store";
+      ? "Services & bookings"
+      : "Products & orders";
 
   const searchPlaceholder =
     activeMenu === "orders"
@@ -630,11 +630,14 @@ function CommerceDashboardPage() {
               <Menu className="size-4" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-[min(84vw,19rem)] bg-sidebar px-3">
+          <SheetContent
+            side="left"
+            className="flex w-[min(84vw,19rem)] flex-col overflow-y-auto bg-sidebar px-3 pb-4"
+          >
             <SheetHeader className="border-b border-sidebar-border pb-3 text-left">
               <SheetTitle className="flex items-center gap-2 text-sm font-semibold">
                 <span className="inline-flex size-6 items-center justify-center rounded-md bg-foreground text-background">
-                  <Store className="size-3.5" />
+                  {isServices ? <Briefcase className="size-3.5" /> : <Store className="size-3.5" />}
                 </span>
                 <span className="truncate">{storeTitle}</span>
               </SheetTitle>
@@ -652,7 +655,10 @@ function CommerceDashboardPage() {
               </SheetClose>
             </div>
 
-            <nav className="mt-4 flex flex-col gap-0.5" aria-label="Commerce mobile navigation">
+            <nav
+              className="mt-4 flex flex-1 flex-col gap-0.5"
+              aria-label="Commerce mobile navigation"
+            >
               {sidebarMenus.map((item) => {
                 const Icon = item.icon;
                 const count = menuCount(item.id);
@@ -687,7 +693,15 @@ function CommerceDashboardPage() {
               })}
             </nav>
 
-            <div className="mt-5 border-t border-sidebar-border pt-3">
+            <div className="mt-5 space-y-1 border-t border-sidebar-border pt-3">
+              <SheetClose asChild>
+                <Link
+                  to="/developers"
+                  className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                >
+                  <Code2 className="size-4" /> Developers
+                </Link>
+              </SheetClose>
               <SheetClose asChild>
                 <Link
                   to="/business"
@@ -698,7 +712,7 @@ function CommerceDashboardPage() {
               </SheetClose>
             </div>
 
-            <div className="absolute inset-x-3 bottom-4 border-t border-sidebar-border pt-3">
+            <div className="mt-4 border-t border-sidebar-border pt-3">
               <p className="truncate px-2 text-xs text-muted-foreground" title={user.email}>
                 {user.email}
               </p>
@@ -730,7 +744,7 @@ function CommerceDashboardPage() {
         >
           <div className={cn("flex min-w-0 items-center gap-2", collapsed ? "hidden" : "")}>
             <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-foreground text-background">
-              <Store className="size-3.5" />
+              {isServices ? <Briefcase className="size-3.5" /> : <Store className="size-3.5" />}
             </span>
             <div className="min-w-0">
               <p className="truncate text-[13px] font-semibold leading-tight text-foreground">
@@ -902,11 +916,11 @@ function CommerceDashboardPage() {
             {!settingsQuery.isLoading && activeMenu === "overview" && (
               <div className="space-y-5">
                 {/* Flat hairline-divided KPI bar */}
-                <div className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
                   <button
                     type="button"
                     onClick={() => setMenu("orders")}
-                    className="cursor-pointer p-4 text-left transition-colors hover:bg-muted/40 odd:border-r odd:border-border lg:odd:border-r-0"
+                    className="cursor-pointer bg-card p-4 text-left transition-colors hover:bg-muted/40"
                   >
                     <p className="text-xs font-medium text-muted-foreground">
                       {isServices ? "Booking value" : "Order revenue"}
@@ -922,7 +936,7 @@ function CommerceDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setMenu("orders")}
-                    className="cursor-pointer p-4 text-left transition-colors hover:bg-muted/40"
+                    className="cursor-pointer bg-card p-4 text-left transition-colors hover:bg-muted/40"
                   >
                     <p className="text-xs font-medium text-muted-foreground">
                       {isServices ? "Open bookings" : "Open orders"}
@@ -938,7 +952,7 @@ function CommerceDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setMenu("customers")}
-                    className="cursor-pointer p-4 text-left transition-colors hover:bg-muted/40 odd:border-r odd:border-border lg:odd:border-r-0"
+                    className="cursor-pointer bg-card p-4 text-left transition-colors hover:bg-muted/40"
                   >
                     <p className="text-xs font-medium text-muted-foreground">Customers</p>
                     <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
@@ -953,7 +967,7 @@ function CommerceDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setMenu("inventory")}
-                      className="cursor-pointer p-4 text-left transition-colors hover:bg-muted/40"
+                      className="cursor-pointer bg-card p-4 text-left transition-colors hover:bg-muted/40"
                     >
                       <p className="text-xs font-medium text-muted-foreground">
                         Low / out of stock
@@ -976,7 +990,7 @@ function CommerceDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setMenu("services")}
-                      className="cursor-pointer p-4 text-left transition-colors hover:bg-muted/40"
+                      className="cursor-pointer bg-card p-4 text-left transition-colors hover:bg-muted/40"
                     >
                       <p className="text-xs font-medium text-muted-foreground">Services</p>
                       <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">

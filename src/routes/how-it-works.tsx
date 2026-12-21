@@ -85,7 +85,7 @@ function Step({
         </span>
         <p className="text-sm text-muted-foreground">{kicker}</p>
       </div>
-      <h2 className="mt-3 text-[1.5rem] font-semibold leading-snug tracking-[-0.025em] text-foreground sm:text-[1.85rem]">
+      <h2 className="mt-3 text-[1.3rem] font-semibold leading-snug tracking-[-0.025em] text-foreground sm:text-[1.55rem]">
         {title}
       </h2>
       <div className="mt-5 grid gap-5">{children}</div>
@@ -139,8 +139,8 @@ function HowItWorks() {
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
             <p className="text-sm font-medium text-foreground">How it works</p>
-            <h1 className="mt-4 max-w-3xl text-balance text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground sm:text-[2.45rem]">
-              From setup to a calmer WhatsApp inbox.
+            <h1 className="mt-4 max-w-3xl text-balance text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
+              From setup to a <span className="title-accent">calmer WhatsApp inbox</span>.
             </h1>
             <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted-foreground">
               Everything relay does is set up in a handful of screens, and you can change any of it
@@ -182,17 +182,20 @@ function HowItWorks() {
                 </li>
               ))}
             </ol>
-            <details className="lg:hidden">
+            <details className="rounded-xl border border-border bg-secondary/40 px-4 py-3 lg:hidden">
               <summary className="cursor-pointer text-sm font-medium text-foreground">
-                Show steps
+                Jump to a setup step ({STEPS.length})
               </summary>
-              <ol className="mt-3 grid gap-2">
+              <ol className="mt-3 grid gap-2 border-t border-border pt-3">
                 {STEPS.map((s) => (
                   <li key={s.id} className="flex gap-3 text-[14px]">
-                    <span className="w-5 font-mono tabular-nums text-muted-foreground/70">
+                    <span className="w-5 shrink-0 font-mono tabular-nums text-muted-foreground/70">
                       {s.n}
                     </span>
-                    <a href={`#${s.id}`} className="text-foreground">
+                    <a
+                      href={`#${s.id}`}
+                      className="text-foreground underline-offset-4 hover:underline"
+                    >
                       {s.label}
                     </a>
                   </li>
@@ -201,7 +204,7 @@ function HowItWorks() {
             </details>
           </nav>
 
-          <article className="grid max-w-[46rem] gap-16">
+          <article className="grid min-w-0 max-w-[46rem] gap-16">
             <Step id="link" n="01" kicker="Start here" title="Link your WhatsApp">
               <P>
                 Create an account with email or Google. Then open <strong>Settings</strong> and
@@ -431,7 +434,7 @@ function HowItWorks() {
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div>
               <p className="text-sm font-medium text-foreground">Troubleshooting</p>
-              <h2 className="mt-3 text-[1.5rem] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
+              <h2 className="mt-3 text-[1.3rem] font-semibold leading-snug tracking-[-0.02em] text-foreground sm:text-[1.55rem]">
                 If something doesn’t work
               </h2>
               <p className="mt-5 text-[15.5px] leading-relaxed text-muted-foreground">

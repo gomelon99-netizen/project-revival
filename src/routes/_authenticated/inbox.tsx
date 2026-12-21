@@ -59,7 +59,7 @@ function InboxPage() {
           Connection to WhatsApp dropped. Reconnecting…
         </p>
       )}
-      <div className="grid min-h-0 flex-1 md:grid-cols-[20rem_minmax(0,1fr)] md:gap-3 md:p-3">
+      <div className="grid min-h-0 flex-1 md:grid-cols-[17rem_minmax(0,1fr)] md:gap-3 md:p-3 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <section
           aria-label="Conversations"
           className={cn(

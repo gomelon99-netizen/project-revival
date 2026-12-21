@@ -59,8 +59,8 @@ function SecurityPage() {
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-14 pt-14 sm:px-8 sm:pb-20 sm:pt-20">
             <p className="text-sm font-medium text-foreground">Security</p>
-            <h1 className="mt-4 max-w-3xl text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[3.15rem]">
-              A private inbox, with you in control.
+            <h1 className="mt-4 max-w-3xl text-balance text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
+              A private inbox, with <span className="title-accent">you in control</span>.
             </h1>
             <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">
               relay helps you reply faster without handing your customer relationships to a black
@@ -93,7 +93,7 @@ function SecurityPage() {
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
               <p className="text-sm font-medium text-foreground">Human oversight</p>
-              <h2 className="mt-3 max-w-md text-[1.85rem] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[2.25rem]">
+              <h2 className="mt-3 max-w-md text-[1.35rem] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[1.6rem]">
                 Good automation knows when to stop.
               </h2>
             </div>

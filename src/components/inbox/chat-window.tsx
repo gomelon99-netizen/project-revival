@@ -9,6 +9,7 @@ import { HandlingMenu, StateChip } from "@/components/agent/handling-menu";
 import { SummarySheet } from "@/components/agent/summary-sheet";
 import { Composer, type InsertedText } from "@/components/inbox/composer";
 import { ContactAvatar } from "@/components/inbox/contact-avatar";
+import { ContactDetailsSheet } from "@/components/inbox/contact-details-sheet";
 import { Bubble, DeliveryTicks, MessageBubble } from "@/components/inbox/message-bubble";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
@@ -222,6 +223,16 @@ export function ChatWindow({
                 ? "Group chat"
                 : "Business Account"}
           </p>
+        </div>
+        <div className="shrink-0">
+          <ContactDetailsSheet
+            conversation={data}
+            name={name}
+            mode={mode}
+            messages={messages}
+            connected={connected}
+            onRefreshContact={refreshContact}
+          />
         </div>
         {!group && (
           <div className="shrink-0">

@@ -6,6 +6,7 @@ import { Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useOnboarding } from "@/components/onboarding/onboarding-context";
 import { StatusDot } from "@/components/status-dot";
 import {
   AlertDialog,
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[8rem_minmax(0,1fr)] gap-3 py-2.5 text-sm">
+    <div className="grid grid-cols-1 gap-1 py-2.5 text-sm sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words text-foreground">{children}</dd>
     </div>
@@ -65,6 +66,7 @@ function AgentCard() {
 
 function SettingsPage() {
   const { user } = Route.useRouteContext();
+  const { openOnboarding } = useOnboarding();
   const whatsapp = useWhatsApp();
   const signOut = useSignOut();
   const [busy, setBusy] = useState(false);
@@ -145,6 +147,19 @@ function SettingsPage() {
         </section>
 
         <AgentCard />
+
+        <section className="card-soft flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <h2 className="text-lg text-foreground">Business onboarding</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Walk through the 6-step setup modal to update your business details, catalog, hours,
+              and AI agent together.
+            </p>
+          </div>
+          <Button type="button" variant="outline" className="shrink-0" onClick={openOnboarding}>
+            Open setup guide
+          </Button>
+        </section>
 
         <section className="card-soft p-6">
           <h2 className="text-lg text-foreground">Account</h2>

@@ -122,7 +122,7 @@ function Field({
 }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <Label htmlFor={htmlFor} className="text-sm text-foreground">
           {label}
         </Label>
@@ -294,12 +294,35 @@ function AgentPage() {
         </header>
 
         <div className="mt-7 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-          <aside className="lg:sticky lg:top-6">
-            <div className="border-y border-border py-3">
+          <aside className="min-w-0 lg:sticky lg:top-6">
+            {/* Mobile & tablet horizontal pill nav */}
+            <nav aria-label="AI agent sections" className="lg:hidden">
+              <div className="flex gap-1.5 overflow-x-auto border-b border-border pb-3 [scrollbar-width:none]">
+                {SECTIONS.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => jump(section.id)}
+                    className={cn(
+                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
+                      active === section.id
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <section.icon className="size-3.5 shrink-0" />
+                    <span>{section.label}</span>
+                  </button>
+                ))}
+              </div>
+            </nav>
+
+            {/* Desktop vertical nav */}
+            <div className="hidden border-y border-border py-3 lg:block">
               <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 Configure
               </p>
-              <nav aria-label="AI agent sections">
+              <nav aria-label="AI agent desktop sections">
                 <ul className="space-y-1">
                   {SECTIONS.map((section) => (
                     <li key={section.id}>
@@ -307,7 +330,7 @@ function AgentPage() {
                         type="button"
                         onClick={() => jump(section.id)}
                         className={cn(
-                          "group flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
+                          "group flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
                           active === section.id && "bg-primary/8 text-foreground shadow-sm",
                         )}
                       >
@@ -464,7 +487,7 @@ function AgentPage() {
                         Use the default greeting or replace it with your own message.
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+                    <div className="flex flex-col items-start justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
                       <div>
                         <p className="text-sm font-medium text-foreground">Business knowledge</p>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -472,7 +495,13 @@ function AgentPage() {
                           dedicated source of truth.
                         </p>
                       </div>
-                      <Button asChild type="button" variant="outline" size="sm">
+                      <Button
+                        asChild
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0"
+                      >
                         <Link to="/business">Open Business</Link>
                       </Button>
                     </div>
@@ -858,7 +887,7 @@ function AgentPage() {
                       {draft.assignment.members.map((member, index) => (
                         <div
                           key={member.id}
-                          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2"
+                          className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:border-0 sm:p-0"
                         >
                           <Input
                             aria-label={`Name of person ${index + 1}`}

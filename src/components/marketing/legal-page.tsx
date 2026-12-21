@@ -88,7 +88,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
         if (b.t === "table") {
           return (
             <div key={i} className="my-6 overflow-x-auto rounded-xl border border-border">
-              <table className="w-full border-collapse text-[14px]">
+              <table className="w-full min-w-[460px] border-collapse text-[14px]">
                 <thead>
                   <tr className="bg-secondary text-left">
                     {b.head.map((h) => (
@@ -143,7 +143,7 @@ export function LegalPage({
       <section className="border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
           <p className="text-sm font-medium text-primary">{doc.kicker}</p>
-          <h1 className="mt-4 max-w-3xl text-[2.1rem] font-medium leading-[1.1] tracking-[-0.03em] text-foreground sm:text-[2.75rem]">
+          <h1 className="mt-4 max-w-3xl text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
             {doc.title}
           </h1>
           <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-muted-foreground">

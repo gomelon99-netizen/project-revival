@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Satisfy&display=swap",
       },
     ],
   }),
@@ -134,15 +134,51 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const activeUserIdRef = useRef<string | null | undefined>(undefined);
 
   // The one place that reacts to signing in or out; pages must not add their own listeners.
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    let mounted = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (mounted && activeUserIdRef.current === undefined) {
+        activeUserIdRef.current = data.session?.user?.id ?? null;
+      }
     });
-    return () => data.subscription.unsubscribe();
+
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (event === "INITIAL_SESSION") {
+        activeUserIdRef.current = nextUserId;
+        return;
+      }
+      if (event === "SIGNED_IN") {
+        // Supabase re-emits SIGNED_IN on tab refocus/token recovery/initial hydration for the same user;
+        // only invalidate when transitioning from signed-out (or switching to a different user).
+        const prevUserId = activeUserIdRef.current;
+        activeUserIdRef.current = nextUserId;
+        if (prevUserId === nextUserId || (prevUserId === undefined && nextUserId !== null)) {
+          return;
+        }
+        void router.invalidate();
+        void queryClient.invalidateQueries();
+        return;
+      }
+      if (event === "SIGNED_OUT") {
+        activeUserIdRef.current = null;
+        void router.invalidate();
+        queryClient.clear();
+        return;
+      }
+      if (event === "USER_UPDATED") {
+        activeUserIdRef.current = nextUserId;
+        void router.invalidate();
+        void queryClient.invalidateQueries();
+      }
+    });
+    return () => {
+      mounted = false;
+      data.subscription.unsubscribe();
+    };
   }, [router, queryClient]);
 
   return (

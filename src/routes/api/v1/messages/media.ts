@@ -153,6 +153,14 @@ export const Route = createFileRoute("/api/v1/messages/media")({
         if (parsed.data.media_url) {
           const downloaded = await fetchValidatedMedia(parsed.data.media_url);
           if (!downloaded.ok) {
+            const errBody = {
+              success: false,
+              error: {
+                code: "invalid_media_url",
+                message: downloaded.error,
+                request_id: auth.key.requestId,
+              },
+            };
             await recordApiLog({
               key: auth.key,
               method: "POST",
@@ -160,19 +168,10 @@ export const Route = createFileRoute("/api/v1/messages/media")({
               statusCode: downloaded.status,
               sessionId: connection.id,
               errorMessage: downloaded.error,
+              requestSummary: parsed.data,
+              responseSummary: errBody,
             });
-            return apiJson(
-              {
-                success: false,
-                error: {
-                  code: "invalid_media_url",
-                  message: downloaded.error,
-                  request_id: auth.key.requestId,
-                },
-              },
-              downloaded.status,
-              auth.headers,
-            );
+            return apiJson(errBody, downloaded.status, auth.headers);
           }
           base64Data = downloaded.data;
           mimeType = mimeType || downloaded.mimeType;
@@ -207,6 +206,10 @@ export const Route = createFileRoute("/api/v1/messages/media")({
 
         if (!sent.ok) {
           const status = sent.status === 429 ? 429 : sent.status === 409 ? 409 : 502;
+          const errBody = {
+            success: false,
+            error: { code: "send_failed", message: sent.error, request_id: auth.key.requestId },
+          };
           await recordApiLog({
             key: auth.key,
             method: "POST",
@@ -214,15 +217,10 @@ export const Route = createFileRoute("/api/v1/messages/media")({
             statusCode: status,
             sessionId: connection.id,
             errorMessage: sent.error,
+            requestSummary: parsed.data,
+            responseSummary: errBody,
           });
-          return apiJson(
-            {
-              success: false,
-              error: { code: "send_failed", message: sent.error, request_id: auth.key.requestId },
-            },
-            status,
-            auth.headers,
-          );
+          return apiJson(errBody, status, auth.headers);
         }
 
         const messageId = sent.id || `msg_${auth.key.requestId}`;
