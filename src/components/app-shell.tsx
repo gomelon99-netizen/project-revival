@@ -66,22 +66,23 @@ function SetupBanner() {
   const k = data.knowledge;
   const isBusinessNamePending = !k.businessName.trim();
   const isCategoryPending = !k.category.trim();
+  const isDescriptionPending = !k.business.trim();
   const hasProducts =
     k.productsStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.products.trim());
   const hasServices =
     k.servicesStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.services.trim());
   const isCatalogPending = !hasProducts && !hasServices;
-  const hasHours = k.openingHours.some((r) => r.enabled);
   const hasFaqsOrPolicies =
     Boolean(k.faq.trim()) ||
     Boolean(k.policies.trim()) ||
     k.faqEntries.some((item) => Boolean(item.question.trim() || item.answer.trim())) ||
     k.policyEntries.some((item) => Boolean(item.trim()));
-  const isRulesPending = !hasHours && !hasFaqsOrPolicies;
+  const isRulesPending = !hasFaqsOrPolicies;
+  const isAgentIdentityPending = !data.personality.name.trim();
 
   const firstPendingStep = isBusinessNamePending
     ? 1
-    : isCategoryPending
+    : isCategoryPending || isDescriptionPending
       ? 2
       : isCatalogPending
         ? 3
@@ -93,7 +94,7 @@ function SetupBanner() {
 
   const pending = [
     isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" as const } : null,
-    isCategoryPending
+    isCategoryPending || isDescriptionPending
       ? { label: "Business category & description", step: 2, to: "/business" as const }
       : null,
     isCatalogPending
@@ -103,29 +104,27 @@ function SetupBanner() {
           to: "/commerce" as const,
         }
       : null,
-    isRulesPending ? { label: "Hours, FAQs & policies", step: 4, to: "/business" as const } : null,
-  ].filter((item): item is { label: string; step: number; to: "/business" | "/commerce" } =>
-    Boolean(item),
+    isRulesPending ? { label: "FAQs and policies", step: 4, to: "/business" as const } : null,
+    isAgentIdentityPending
+      ? { label: "Agent identity & persona", step: 1, to: "/agent" as const }
+      : null,
+  ].filter(
+    (item): item is { label: string; step: number; to: "/business" | "/commerce" | "/agent" } =>
+      Boolean(item),
   );
-
-  if (pending.length === 0) return null;
-
-  const currentPendingSection = pending[0]?.label ?? "setup";
 
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
       <p className="min-w-0 flex-1 truncate text-foreground">
-        Complete your setup — your{" "}
-        <span className="font-medium text-foreground">{currentPendingSection.toLowerCase()}</span>{" "}
-        section is still pending.
+        Complete your setup so your agent has the right identity and business answers.
       </p>
       <Button
         type="button"
         size="sm"
         onClick={() => openOnboarding(firstPendingStep)}
-        className="shrink-0"
+        className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
       >
-        {firstPendingStep > 1 ? "Continue setup" : "Start guided setup"}
+        Start guided setup
       </Button>
       <Dialog>
         <DialogTrigger asChild>
@@ -137,22 +136,43 @@ function SetupBanner() {
           <DialogHeader>
             <DialogTitle>Finish your setup</DialogTitle>
             <DialogDescription>
-              Choose a pending section to jump straight to that step.
+              Choose a pending section. You can jump directly into that step in guided setup or view
+              its page.
             </DialogDescription>
           </DialogHeader>
           <div className="divide-y divide-border border-y border-border">
-            {pending.map((item) => (
-              <DialogClose asChild key={item.label}>
-                <button
-                  type="button"
-                  onClick={() => openOnboarding(item.step)}
-                  className="flex w-full items-center justify-between py-3 text-left text-sm hover:text-primary cursor-pointer"
-                >
-                  <span className="font-medium">{item.label}</span>
-                  <span className="text-xs text-muted-foreground">Jump to step {item.step} →</span>
-                </button>
-              </DialogClose>
-            ))}
+            {pending.length > 0 ? (
+              pending.map((item) => (
+                <div key={item.label} className="flex items-center justify-between py-3 gap-2">
+                  <span className="text-sm font-medium text-foreground">{item.label}</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <DialogClose asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openOnboarding(item.step)}
+                        className="h-8 text-xs font-medium cursor-pointer"
+                      >
+                        Step {item.step} →
+                      </Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                      <Link
+                        to={item.to}
+                        className="inline-flex h-8 items-center rounded-lg border border-input bg-white px-2.5 text-xs font-medium text-foreground hover:bg-secondary/50"
+                      >
+                        Open page →
+                      </Link>
+                    </DialogClose>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                All basic setup steps have been completed!
+              </p>
+            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -164,7 +184,7 @@ function SetupBanner() {
         aria-label="Dismiss setup banner"
         onClick={() => setDismissed(true)}
       >
-        <X />
+        <X className="size-4" />
       </Button>
     </div>
   );
