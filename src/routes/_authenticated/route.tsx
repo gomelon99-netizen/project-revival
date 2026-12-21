@@ -1,16 +1,24 @@
 import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { WhatsAppProvider } from "@/hooks/use-whatsapp";
 import { supabase } from "@/integrations/supabase/client";
+import { sanitizeRedirectTarget, saveLastWorkspace } from "@/lib/workspace-route";
 
 // Everything under this layout needs a signed-in user. It renders in the browser only,
 // because the session lives in browser storage the server cannot read.
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    if (!data.user) {
+      const target = sanitizeRedirectTarget(location.pathname);
+      throw redirect({
+        to: "/auth",
+        search: target !== "/inbox" ? { redirect: target } : {},
+      });
+    }
     return { user: { id: data.user.id, email: data.user.email ?? "" } };
   },
   component: AuthenticatedLayout,
@@ -18,12 +26,23 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isCommerceDashboard = pathname === "/commerce" || pathname.startsWith("/commerce/");
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
+
+  useEffect(() => {
+    saveLastWorkspace(pathname);
+  }, [pathname]);
+
+  const isStandaloneDashboard =
+    pathname === "/commerce" ||
+    pathname.startsWith("/commerce/") ||
+    pathname === "/developers" ||
+    pathname.startsWith("/developers/");
 
   return (
     <WhatsAppProvider>
-      {isCommerceDashboard ? (
+      {isStandaloneDashboard ? (
         <Outlet />
       ) : (
         <AppShell email={user.email}>

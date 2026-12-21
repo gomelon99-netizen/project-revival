@@ -22,6 +22,7 @@ import {
 const ACCESS_KEY = ["relay-access"];
 // Tickets last an hour; a new one is fetched well before the old one runs out.
 const ACCESS_FRESH_MS = 45 * 60 * 1000;
+const STATUS_CACHE_KEY = "relay:wa-snapshot-v1";
 
 type Phase = "loading" | "unconfigured" | "unreachable" | "rejected" | "ready";
 
@@ -53,19 +54,60 @@ function readJid(value: unknown): string | null {
   return typeof value.jid === "string" ? value.jid : null;
 }
 
+function readCachedSnapshot(): ConnectionSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(STATUS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = parseSnapshot(JSON.parse(raw));
+    // Only reuse stable linked states so expired/QR screens always verify live.
+    if (parsed && (parsed.status === "connected" || parsed.status === "reconnecting")) {
+      return { ...parsed, qr: null };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSnapshot(next: ConnectionSnapshot | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!next || next.status === "not_connected" || next.status === "auth_expired") {
+      window.sessionStorage.removeItem(STATUS_CACHE_KEY);
+      return;
+    }
+    // Never cache QR codes — only non-secret connection status metadata.
+    window.sessionStorage.setItem(STATUS_CACHE_KEY, JSON.stringify({ ...next, qr: null }));
+  } catch {
+    // Ignore storage quota/privacy mode failures.
+  }
+}
+
 export function WhatsAppProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const fetchAccess = useServerFn(getRelayAccess);
-  const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(null);
-  const [reachable, setReachable] = useState<boolean | null>(null);
+  const [snapshot, setSnapshot] = useState<ConnectionSnapshot | null>(() => readCachedSnapshot());
+  const [reachable, setReachable] = useState<boolean | null>(() =>
+    readCachedSnapshot() ? true : null,
+  );
   // The service answered but refused this app's pass: the shared keys differ.
   const [rejected, setRejected] = useState(false);
+
+  const updateSnapshot = useCallback((next: ConnectionSnapshot) => {
+    setSnapshot(next);
+    writeCachedSnapshot(next);
+  }, []);
 
   const access = useQuery({
     queryKey: ACCESS_KEY,
     queryFn: () => fetchAccess(),
     staleTime: ACCESS_FRESH_MS,
+    gcTime: ACCESS_FRESH_MS,
     refetchInterval: ACCESS_FRESH_MS,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
   });
   const url = access.data?.url ?? null;
 
@@ -125,6 +167,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         timer = null;
         void queryClient.invalidateQueries({ queryKey: ["conversations"] });
         void queryClient.invalidateQueries({ queryKey: ["messages"] });
+        void queryClient.invalidateQueries({ queryKey: ["otp-messages"] });
       }, 300);
     };
 
@@ -140,7 +183,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       socket.on("status", (payload: unknown) => {
         const parsed = parseSnapshot(payload);
         if (parsed) {
-          setSnapshot(parsed);
+          updateSnapshot(parsed);
           setReachable(true);
         }
       });
@@ -176,20 +219,21 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       socket?.disconnect();
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [url, getAccess, queryClient]);
+  }, [url, getAccess, queryClient, updateSnapshot]);
 
   const value = useMemo<WhatsAppContextValue>(() => {
     const applySnapshot = (result: unknown) => {
       const next = parseSnapshot(result);
-      if (next) setSnapshot(next);
+      if (next) updateSnapshot(next);
     };
     let phase: Phase = "ready";
-    if (access.isPending) phase = "loading";
-    else if (access.isError) phase = "unreachable";
-    else if (!access.data.configured) phase = "unconfigured";
+    if (access.isError) phase = "unreachable";
+    else if (access.data && !access.data.configured) phase = "unconfigured";
     else if (rejected) phase = "rejected";
     else if (reachable === false) phase = "unreachable";
-    else if (!snapshot) phase = "loading";
+    else if (snapshot) phase = "ready";
+    else if (access.isPending) phase = "loading";
+    else phase = "loading";
 
     return {
       phase,
@@ -211,7 +255,16 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         await call("/api/whatsapp/refresh-contact", { jid });
       },
     };
-  }, [access.isPending, access.isError, access.data, reachable, rejected, snapshot, call]);
+  }, [
+    access.isPending,
+    access.isError,
+    access.data,
+    reachable,
+    rejected,
+    snapshot,
+    call,
+    updateSnapshot,
+  ]);
 
   return <WhatsAppContext.Provider value={value}>{children}</WhatsAppContext.Provider>;
 }

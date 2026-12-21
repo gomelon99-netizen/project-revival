@@ -55,7 +55,8 @@ function ResetPasswordPage() {
       return;
     }
     toast.success("Your password was changed.");
-    await navigate({ to: "/inbox", replace: true });
+    const { readLastWorkspace } = await import("@/lib/workspace-route");
+    await navigate({ to: readLastWorkspace(), replace: true });
   };
 
   return (

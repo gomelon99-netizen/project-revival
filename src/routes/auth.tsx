@@ -10,8 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { readLastWorkspace, sanitizeRedirectTarget } from "@/lib/workspace-route";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const raw = search["redirect"];
+    return typeof raw === "string" && raw.startsWith("/") ? { redirect: raw } : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in — relay" },
@@ -57,6 +62,10 @@ const inputClass =
 
 function AuthPage() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
+  const targetRoute = search.redirect ? sanitizeRedirectTarget(search.redirect) : null;
+  const resolveDestination = () => targetRoute ?? readLastWorkspace();
+
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -68,9 +77,9 @@ function AuthPage() {
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/inbox", replace: true });
+      if (data.session) void navigate({ to: targetRoute ?? readLastWorkspace(), replace: true });
     });
-  }, [navigate]);
+  }, [navigate, targetRoute]);
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -96,12 +105,12 @@ function AuthPage() {
           options: { emailRedirectTo: window.location.origin },
         });
         if (signUpError) throw signUpError;
-        if (data.session) await navigate({ to: "/inbox", replace: true });
+        if (data.session) await navigate({ to: resolveDestination(), replace: true });
         else setSentTo({ email, kind: "confirm" });
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;
-        await navigate({ to: "/inbox", replace: true });
+        await navigate({ to: resolveDestination(), replace: true });
       }
     } catch (caught) {
       setError(

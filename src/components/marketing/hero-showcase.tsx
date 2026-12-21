@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Globe, QrCode, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
-import heroAsset from "@/assets/images/hero-relay-violet.webp.asset.json";
+import heroRelayMockupImg from "@/assets/images/hero_relay_global_1797506560480.jpg";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,50 +13,32 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** Small mosaic tile for the floating Copilot card. */
-function RelayMosaicThumb() {
-  return (
-    <svg viewBox="0 0 120 120" aria-hidden="true" className="h-full w-full">
-      <rect width="120" height="120" className="fill-sv-lav" />
-      <rect width="60" height="60" className="fill-sv-indigo" />
-      <circle cx="30" cy="30" r="20" className="fill-sv-sun" />
-      <rect x="60" width="60" height="60" className="fill-sv-coral" />
-      <path d="M60 60 A60 60 0 0 1 120 0 L120 60 Z" className="fill-sv-plum" />
-      <rect y="60" width="60" height="60" className="fill-sv-orchid" />
-      <path d="M0 120 A60 60 0 0 1 60 60 L60 120 Z" className="fill-sv-lav" />
-      <circle cx="90" cy="90" r="20" className="fill-sv-violet" />
-      <circle cx="90" cy="90" r="9" className="fill-sv-lav" />
-    </svg>
-  );
-}
-
-/** Hand-held WhatsApp chat on a violet blob, with the frosted Copilot card overlapping it. */
+/** Right-side seamless WhatsApp phone mockup with one concise Copilot draft note. */
 export function HeroVisual() {
-  return (
-    <div className="relative mx-auto flex w-full max-w-[36rem] items-center justify-center">
-      <img
-        src={heroAsset.url}
-        alt="Hand holding a smartphone showing a live WhatsApp customer conversation with Oak & Linen handled through relay"
-        width={1100}
-        height={1100}
-        fetchPriority="high"
-        decoding="async"
-        className="aspect-square w-full select-none object-contain mix-blend-multiply"
-      />
+  const [imgFailed, setImgFailed] = useState(false);
 
-      <div className="float-slow absolute bottom-[19%] left-0 z-20 flex max-w-[16.5rem] items-center gap-3 rounded-2xl border border-white/70 bg-white/75 p-3 shadow-[var(--sv-shadow-card)] backdrop-blur-md sm:-left-6 sm:max-w-[18.5rem] sm:p-3.5">
-        <div className="size-14 shrink-0 overflow-hidden rounded-xl">
-          <RelayMosaicThumb />
+  return (
+    <div className="relative mx-auto flex w-full max-w-[34rem] items-center justify-center">
+      {imgFailed ? (
+        <div className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-secondary p-8 text-center text-sm text-muted-foreground">
+          <span>WhatsApp customer chat preview</span>
         </div>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-primary">Draft ready · Copilot</p>
-          <p className="mt-0.5 text-[12.5px] font-semibold leading-tight text-foreground">
-            “Reserve one for 2:00 pm?”
-          </p>
-          <p className="mt-1 text-[10.5px] text-muted-foreground">
-            Waits until you tap Use or Edit
-          </p>
-        </div>
+      ) : (
+        <img
+          src={heroRelayMockupImg}
+          alt="Hand holding a smartphone showing a live WhatsApp customer conversation handled through relay"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="aspect-square w-full max-w-[32rem] select-none object-contain mix-blend-multiply dark:rounded-2xl dark:mix-blend-normal"
+        />
+      )}
+
+      <div className="absolute bottom-10 left-0 z-20 max-w-[16rem] rounded-xl border border-border bg-background/95 p-3.5 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:bottom-14 sm:-left-2">
+        <p className="text-[11px] font-medium text-muted-foreground">Draft ready · Copilot</p>
+        <p className="mt-1 text-[13px] font-medium leading-snug text-foreground">
+          “Yes, 4 in stock at $890. Want me to hold one for Saturday?”
+        </p>
+        <p className="mt-1.5 text-[11px] text-muted-foreground">Waits until you approve</p>
       </div>
     </div>
   );
@@ -68,34 +50,38 @@ const WALKTHROUGH_STEPS = [
   {
     step: "01",
     icon: QrCode,
-    title: "Link your existing WhatsApp in two minutes",
+    label: "Link",
+    title: "Connect your existing WhatsApp number",
     summary:
-      "Open WhatsApp -> Linked devices on your phone and scan a QR code inside relay. Your existing number, phone app, and message history stay untouched.",
-    highlight: "Session keys encrypted at rest with AES-256-GCM · Disconnect anytime",
+      "Open WhatsApp on your phone, tap Linked devices, and scan the QR code inside relay. Your existing number, chats, and phone app keep working normally.",
+    highlight: "Takes about two minutes · Disconnect anytime",
   },
   {
     step: "02",
     icon: Globe,
-    title: "Train relay on your website, catalog & policies",
+    label: "Catalog",
+    title: "Add your products, services, and store rules",
     summary:
-      "Paste your store URL for automatic import or enter products, variants, stock counts, branch landmarks, opening hours, and delivery rules.",
-    highlight: "Answers strictly from verified business data—never invented prices",
+      "Paste your website URL to import details quickly, or manage your products, services, stock counts, prices, opening hours, and delivery rules directly.",
+    highlight: "Replies use your real business details instead of guessing",
   },
   {
     step: "03",
     icon: SlidersHorizontal,
-    title: "Pick Copilot, Hybrid, or Autonomous per chat",
+    label: "Modes",
+    title: "Choose how much relay handles on its own",
     summary:
-      "Start safely in Copilot (drafts only), run Hybrid (auto-replies to routine questions while pausing for approval on refunds), or switch individual chats anytime.",
-    highlight: "Custom agent name, 6 tones, greeting & sign-off matched to your team",
+      "Start safely in Copilot (drafts only), run Hybrid (handles routine questions and pauses for sensitive topics), or switch individual chats anytime.",
+    highlight: "Override any conversation right from your inbox",
   },
   {
     step: "04",
     icon: ShieldCheck,
-    title: "Enforce 7 permissions, escalation & quiet follow-ups",
+    label: "Handoff",
+    title: "Keep humans in charge of sensitive moments",
     summary:
-      "Keywords like refund or manager, upset tone, or outside-hours messages pause AI and route round-robin to teammates. Quiet leads receive polite follow-ups.",
-    highlight: "Capped at 20 messages/minute—built for real customer conversations",
+      "Refunds, custom discounts, upset messages, or keywords you choose pause the AI and assign the chat to a teammate. Follow-ups run only during open hours.",
+    highlight: "Capped at 20 messages per minute — no bulk spam",
   },
 ];
 
@@ -112,21 +98,17 @@ export function WalkthroughDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="site-violet max-w-xl overflow-hidden rounded-2xl border-border p-0">
-        <DialogHeader className="border-b border-border bg-secondary/70 px-6 py-5 text-left">
-          <div className="inline-flex w-fit items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground">
-            Interactive Walkthrough · Step {stepIdx + 1} of {WALKTHROUGH_STEPS.length}
-          </div>
-          <DialogTitle className="mt-2 font-display text-xl font-bold text-foreground">
-            How relay handles your WhatsApp inbox
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
-            Click through the four core steps from pairing your phone to safe AI handoffs.
+      <DialogContent className="max-w-xl overflow-hidden rounded-2xl border-border p-0">
+        <DialogHeader className="border-b border-border bg-secondary/50 px-6 py-5 text-left">
+          <DialogDescription className="text-xs font-medium text-muted-foreground">
+            Step {stepIdx + 1} of {WALKTHROUGH_STEPS.length}
           </DialogDescription>
+          <DialogTitle className="mt-1 font-display text-xl font-semibold text-foreground">
+            How relay works
+          </DialogTitle>
         </DialogHeader>
 
         <div className="px-6 py-6">
-          {/* Step pills */}
           <div className="grid grid-cols-4 gap-2">
             {WALKTHROUGH_STEPS.map((item, idx) => (
               <button
@@ -134,51 +116,39 @@ export function WalkthroughDialog({
                 type="button"
                 onClick={() => setStepIdx(idx)}
                 className={cn(
-                  "cursor-pointer rounded-xl border px-3 py-2 text-left transition-colors",
+                  "cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors",
                   idx === stepIdx
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background text-muted-foreground hover:border-foreground/40 hover:text-foreground",
                 )}
               >
-                <span className="block font-mono text-[11px] font-semibold">{item.step}</span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium">
-                  {idx === 0
-                    ? "Link QR"
-                    : idx === 1
-                      ? "Knowledge"
-                      : idx === 2
-                        ? "Modes"
-                        : "Guardrails"}
-                </span>
+                <span className="block font-mono text-[11px]">{item.step}</span>
+                <span className="mt-0.5 block truncate text-xs font-medium">{item.label}</span>
               </button>
             ))}
           </div>
 
-          {/* Active step card */}
-          <div
-            key={current.step}
-            className="rise mt-5 rounded-2xl border border-border bg-card p-5"
-          >
+          <div key={current.step} className="rise mt-5 border-y border-border py-5">
             <div className="flex items-start gap-4">
-              <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-primary">
-                <Icon className="size-5" />
+              <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-foreground">
+                <Icon className="size-4.5" />
               </div>
               <div>
-                <h4 className="font-display text-base font-bold text-foreground">
+                <h4 className="font-display text-base font-semibold text-foreground">
                   {current.title}
                 </h4>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {current.summary}
                 </p>
-                <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-foreground">
-                  <Check className="size-3.5 text-primary" />
+                <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground">
+                  <Check className="size-3.5 shrink-0" />
                   <span>{current.highlight}</span>
-                </div>
+                </p>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -198,7 +168,7 @@ export function WalkthroughDialog({
                   onClick={() => setStepIdx((i) => Math.min(WALKTHROUGH_STEPS.length - 1, i + 1))}
                   className="rounded-full px-4"
                 >
-                  Next step
+                  Next
                 </Button>
               )}
             </div>
@@ -206,7 +176,7 @@ export function WalkthroughDialog({
             <Button
               asChild
               size="sm"
-              className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary/90"
+              className="rounded-full bg-foreground px-5 text-background hover:bg-foreground/90"
             >
               <Link to="/auth" onClick={() => onOpenChange(false)}>
                 Connect WhatsApp

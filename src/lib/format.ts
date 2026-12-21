@@ -52,11 +52,17 @@ export function clockTime(iso: string): string {
 export const MESSAGE_TYPE_LABELS: Record<string, string> = {
   image: "Photo",
   video: "Video",
+  video_note: "Video note",
   audio: "Voice message",
   document: "Document",
   sticker: "Sticker",
   location: "Location",
   contact: "Contact card",
+  poll: "Poll",
+  event: "Event",
+  order: "Order",
+  invite: "Group invite",
+  call: "Call",
   unsupported: "Message type not shown here yet",
 };
 

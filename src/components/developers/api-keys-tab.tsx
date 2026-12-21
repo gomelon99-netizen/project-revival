@@ -1,0 +1,456 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Check, Copy, KeyRound, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { createApiKey, regenerateApiKey, revokeApiKey } from "@/lib/developer/portal.functions";
+import { fetchApiKeysDirect, fetchConnectedNumbersDirect } from "@/lib/developer/queries";
+import { API_SCOPE_GROUPS } from "@/lib/developer/types";
+import { cn } from "@/lib/utils";
+
+export function ApiKeysTab({
+  schemaReady,
+  onSchemaMissing,
+}: {
+  schemaReady: boolean;
+  onSchemaMissing?: (missing: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  const createKeyFn = useServerFn(createApiKey);
+  const revokeKeyFn = useServerFn(revokeApiKey);
+  const regenKeyFn = useServerFn(regenerateApiKey);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [revealKey, setRevealKey] = useState<{ name: string; rawKey: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [environment, setEnvironment] = useState<"live" | "test">("live");
+  const [expiry, setExpiry] = useState<"30d" | "90d" | "180d" | "365d" | "never">("90d");
+  const [selectedScopes, setSelectedScopes] = useState<Set<string>>(
+    () => new Set(["messages.send", "messages.read", "business.read"]),
+  );
+  const [selectedNumbers, setSelectedNumbers] = useState<Set<string>>(() => new Set());
+
+  const keysQuery = useQuery({
+    queryKey: ["dev-api-keys"],
+    queryFn: async () => {
+      const res = await fetchApiKeysDirect();
+      onSchemaMissing?.(!res.schemaReady);
+      return res;
+    },
+  });
+
+  const numbersQuery = useQuery({
+    queryKey: ["dev-numbers"],
+    queryFn: fetchConnectedNumbersDirect,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: () =>
+      createKeyFn({
+        data: {
+          name: name.trim(),
+          description: description.trim(),
+          environment,
+          expiry,
+          scopes: [...selectedScopes],
+          allowedSessionIds: selectedNumbers.size > 0 ? [...selectedNumbers] : null,
+        },
+      }),
+    onSuccess: (res) => {
+      setCreateOpen(false);
+      setRevealKey({ name: res.key.name, rawKey: res.rawKey });
+      setName("");
+      setDescription("");
+      setSelectedNumbers(new Set());
+      void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev-overview"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not create API key."),
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (id: string) => revokeKeyFn({ data: { id } }),
+    onSuccess: () => {
+      toast.success("API key revoked.");
+      void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev-overview"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not revoke key."),
+  });
+
+  const regenMutation = useMutation({
+    mutationFn: async (item: { id: string; name: string }) => {
+      const res = await regenKeyFn({ data: { id: item.id } });
+      return { name: item.name, rawKey: res.rawKey };
+    },
+    onSuccess: (res) => {
+      setRevealKey(res);
+      void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not regenerate key."),
+  });
+
+  const toggleScope = (scope: string) => {
+    setSelectedScopes((prev) => {
+      const next = new Set(prev);
+      if (next.has(scope)) next.delete(scope);
+      else next.add(scope);
+      return next;
+    });
+  };
+
+  const toggleNumber = (id: string) => {
+    setSelectedNumbers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const copySecret = async () => {
+    if (!revealKey) return;
+    await navigator.clipboard.writeText(revealKey.rawKey);
+    setCopied(true);
+    toast.success("API key copied to clipboard.");
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  const keys = keysQuery.data?.keys ?? [];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">API Keys</h2>
+          <p className="text-xs text-muted-foreground">
+            Keys are hashed with SHA-256. The full secret is shown once at creation.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          className="h-8 rounded-md px-3 text-xs"
+          disabled={!schemaReady}
+          onClick={() => setCreateOpen(true)}
+        >
+          <Plus className="size-3.5" /> Create API key
+        </Button>
+      </div>
+
+      {keys.length === 0 ? (
+        <div className="flex flex-col items-center rounded-lg border border-border bg-card px-6 py-12 text-center">
+          <KeyRound className="mb-2 size-6 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">No API keys yet</p>
+          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+            Generate a scoped API key to send messages, read conversations, and invoke your AI agent
+            from external software.
+          </p>
+          <Button
+            size="sm"
+            className="mt-4 h-8 rounded-md px-3 text-xs"
+            disabled={!schemaReady}
+            onClick={() => setCreateOpen(true)}
+          >
+            <Plus className="size-3.5" /> Create your first key
+          </Button>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <table className="w-full min-w-[680px] text-left text-xs">
+            <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2.5">Name</th>
+                <th className="px-4 py-2.5">Prefix</th>
+                <th className="px-4 py-2.5">Scopes</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">Last used</th>
+                <th className="px-4 py-2.5">Expires</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {keys.map((k) => (
+                <tr key={k.id} className="hover:bg-muted/30">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-foreground">{k.name}</p>
+                    {k.description && (
+                      <p className="truncate text-[11px] text-muted-foreground">{k.description}</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-foreground">
+                    {k.keyPrefix}•••
+                  </td>
+                  <td className="px-4 py-3 text-[11px] text-muted-foreground">
+                    {k.scopes.length} scope{k.scopes.length === 1 ? "" : "s"}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
+                        k.status === "active"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                          : "bg-destructive/10 text-destructive",
+                      )}
+                    >
+                      {k.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : "Never"}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Regenerate key"
+                        className="h-7 rounded-md px-2 text-xs"
+                        disabled={regenMutation.isPending}
+                        onClick={() => regenMutation.mutate({ id: k.id, name: k.name })}
+                      >
+                        <RefreshCw className="size-3.5" />
+                      </Button>
+                      {k.status === "active" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Revoke key"
+                          className="h-7 rounded-md px-2 text-xs text-destructive hover:text-destructive"
+                          disabled={revokeMutation.isPending}
+                          onClick={() => revokeMutation.mutate(k.id)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Create Key Dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+          <DialogHeader className="border-b border-border px-5 py-4">
+            <DialogTitle className="text-base font-semibold">Create API key</DialogTitle>
+            <DialogDescription className="text-xs">
+              Grant only the permissions and WhatsApp lines this application needs.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="key-name" className="text-xs">
+                  Key name
+                </Label>
+                <Input
+                  id="key-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Shopify order alerts"
+                  className="h-9 rounded-md text-sm"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="key-env" className="text-xs">
+                  Environment
+                </Label>
+                <select
+                  id="key-env"
+                  value={environment}
+                  onChange={(e) => setEnvironment(e.target.value as "live" | "test")}
+                  className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm"
+                >
+                  <option value="live">Live (cc_live_)</option>
+                  <option value="test">Test (cc_test_)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="key-desc" className="text-xs">
+                Description (optional)
+              </Label>
+              <Textarea
+                id="key-desc"
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Used by backend checkout webhook"
+                className="rounded-md text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="key-expiry" className="text-xs">
+                Expiration
+              </Label>
+              <select
+                id="key-expiry"
+                value={expiry}
+                onChange={(e) => setExpiry(e.target.value as typeof expiry)}
+                className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm"
+              >
+                <option value="30d">30 days</option>
+                <option value="90d">90 days</option>
+                <option value="180d">180 days</option>
+                <option value="365d">1 year</option>
+                <option value="never">No expiration</option>
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs">Connected WhatsApp numbers (optional restriction)</Label>
+              {(numbersQuery.data ?? []).length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No WhatsApp numbers connected yet. Key will apply to future connected lines.
+                </p>
+              ) : (
+                <div className="space-y-1 rounded-md border border-border p-2.5">
+                  {(numbersQuery.data ?? []).map((num) => (
+                    <label
+                      key={num.id}
+                      className="flex cursor-pointer items-center gap-2 text-xs text-foreground"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedNumbers.has(num.id)}
+                        onChange={() => toggleNumber(num.id)}
+                        className="size-3.5 accent-foreground"
+                      />
+                      <span>{num.connectionName}</span>
+                      <span className="font-mono text-[10.5px] text-muted-foreground">
+                        ({num.status})
+                      </span>
+                    </label>
+                  ))}
+                  <p className="pt-1 text-[11px] text-muted-foreground">
+                    Leave all unchecked to allow every connected number on your account.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              <Label className="text-xs">
+                Permissions / scopes ({selectedScopes.size} selected)
+              </Label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {API_SCOPE_GROUPS.map((group) => (
+                  <div key={group.group} className="rounded-md border border-border p-3">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {group.group}
+                    </p>
+                    <div className="space-y-2">
+                      {group.scopes.map((scope) => (
+                        <label
+                          key={scope.id}
+                          className="flex cursor-pointer items-start gap-2 text-xs"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedScopes.has(scope.id)}
+                            onChange={() => toggleScope(scope.id)}
+                            className="mt-0.5 size-3.5 shrink-0 accent-foreground"
+                          />
+                          <span>
+                            <span className="block font-mono text-[11px] font-medium text-foreground">
+                              {scope.id}
+                            </span>
+                            <span className="block text-[10.5px] text-muted-foreground">
+                              {scope.description}
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="border-t border-border px-5 py-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-md px-3 text-xs"
+              onClick={() => setCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              className="h-8 rounded-md px-4 text-xs"
+              disabled={!name.trim() || selectedScopes.size === 0 || createMutation.isPending}
+              onClick={() => createMutation.mutate()}
+            >
+              Generate key
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* One-time reveal dialog */}
+      <Dialog open={Boolean(revealKey)} onOpenChange={(open) => !open && setRevealKey(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <ShieldAlert className="size-4" /> Save your API key now
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              This is the only time <strong>{revealKey?.name}</strong> will be displayed. We only
+              store its SHA-256 hash.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 p-3">
+            <code className="min-w-0 flex-1 break-all font-mono text-xs text-foreground">
+              {revealKey?.rawKey}
+            </code>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 shrink-0 rounded-md px-2.5 text-xs"
+              onClick={() => void copySecret()}
+            >
+              {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button
+              size="sm"
+              className="h-8 rounded-md px-4 text-xs"
+              onClick={() => setRevealKey(null)}
+            >
+              I've saved it
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

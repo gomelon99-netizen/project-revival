@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
+  Code2,
   LogOut,
   Menu,
   MessagesSquare,
@@ -205,6 +206,11 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
+                  <Link to="/developers" className={NAV_LINK}>
+                    <Code2 className="size-4" /> Developers
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
                   <Link to="/settings" className={NAV_LINK}>
                     <Settings className="size-4" /> Settings
                   </Link>
@@ -296,6 +302,14 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           >
             <Building2 className="size-4" />{" "}
             <span className={collapsed ? "hidden" : ""}>Business</span>
+          </Link>
+          <Link
+            to="/developers"
+            aria-label="Developers"
+            className={`${NAV_LINK} ${collapsed ? "justify-center px-2" : ""}`}
+          >
+            <Code2 className="size-4" />{" "}
+            <span className={collapsed ? "hidden" : ""}>Developers</span>
           </Link>
           <Link
             to="/settings"

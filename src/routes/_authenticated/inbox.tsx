@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { BulkSendDialog } from "@/components/inbox/bulk-send-dialog";
 import { ChatWindow, EmptyChat } from "@/components/inbox/chat-window";
 import { ConnectPanel } from "@/components/inbox/connect-panel";
 import { ConversationList } from "@/components/inbox/conversation-list";
@@ -28,6 +29,7 @@ function InboxPage() {
   const { chat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [bulkSendOpen, setBulkSendOpen] = useState(false);
   const [visibleChat, setVisibleChat] = useState<string | null>(chat ?? null);
 
   useEffect(() => {
@@ -69,6 +71,7 @@ function InboxPage() {
             selectedId={visibleChat}
             onSelect={openChat}
             onNewChat={() => setNewChatOpen(true)}
+            onBulkSend={() => setBulkSendOpen(true)}
             canStartChat={status === "connected"}
           />
         </section>
@@ -87,6 +90,7 @@ function InboxPage() {
         </section>
       </div>
       <NewChatDialog open={newChatOpen} onOpenChange={setNewChatOpen} onOpened={openChat} />
+      <BulkSendDialog open={bulkSendOpen} onOpenChange={setBulkSendOpen} />
     </div>
   );
 }

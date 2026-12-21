@@ -30,12 +30,12 @@ function QrImage({ value }: { value: string | null }) {
   }, [value]);
 
   return (
-    <div className="flex size-60 items-center justify-center rounded-xl border border-border bg-white p-4 shadow-soft sm:size-72">
+    <div className="flex size-52 items-center justify-center rounded-lg border border-border bg-white p-3 sm:size-60">
       {src ? (
         <img src={src} alt="QR code to link WhatsApp" className="size-full" />
       ) : (
         <>
-          <Loader2 aria-hidden="true" className="size-6 animate-spin text-muted-foreground" />
+          <Loader2 aria-hidden="true" className="size-5 animate-spin text-muted-foreground" />
           <span className="sr-only" role="status">
             Preparing your QR code
           </span>
@@ -55,16 +55,13 @@ function Notice({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex max-w-lg flex-col items-center text-center">
-      <div
-        aria-hidden="true"
-        className="flex size-9 items-center justify-center rounded-xl bg-accent text-primary"
-      >
+    <div className="flex items-start gap-3.5 text-left">
+      <div aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground">
         {icon}
       </div>
-      <h2 className="mt-4 text-2xl text-foreground">{title}</h2>
-      <div className="mt-3 flex flex-col items-center gap-5 text-sm leading-relaxed text-muted-foreground">
-        {children}
+      <div className="min-w-0 flex-1 space-y-2">
+        <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
+        <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
       </div>
     </div>
   );
@@ -72,10 +69,10 @@ function Notice({
 
 function QrStep({ snapshot }: { snapshot: ConnectionSnapshot }) {
   return (
-    <div className="mx-auto grid max-w-2xl items-center gap-8 md:grid-cols-[1fr_auto] md:gap-10">
-      <div className="text-center md:text-left">
-        <h2 className="text-2xl text-foreground">Scan with your phone</h2>
-        <ol className="mt-6 space-y-4 text-left text-sm leading-relaxed text-foreground">
+    <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
+      <div>
+        <h2 className="text-[15px] font-semibold text-foreground">Scan with your phone</h2>
+        <ol className="mt-4 space-y-3 text-sm leading-relaxed text-foreground">
           {[
             "Open WhatsApp on your phone.",
             "Go to Settings → Linked Devices.",
@@ -84,19 +81,19 @@ function QrStep({ snapshot }: { snapshot: ConnectionSnapshot }) {
             <li key={step} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-primary"
+                className="w-4 shrink-0 font-mono text-xs leading-6 text-muted-foreground"
               >
-                {index + 1}
+                {index + 1}.
               </span>
-              <span className="pt-0.5">{step}</span>
+              <span>{step}</span>
             </li>
           ))}
         </ol>
-        <p className="mx-auto mt-6 max-w-xs text-xs leading-relaxed text-muted-foreground md:mx-0">
-          The code refreshes by itself. Keep WhatsApp open and your phone online while you scan.
+        <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+          The code refreshes automatically. Keep WhatsApp open while you scan.
         </p>
       </div>
-      <div className="justify-self-center">
+      <div className="justify-self-center sm:justify-self-end">
         <QrImage value={snapshot.qr} />
       </div>
     </div>
@@ -120,17 +117,17 @@ export function ConnectPanel() {
 
   const connectButton = (label: string) => (
     <Button
-      size="lg"
-      className="h-11 rounded-full shadow-none"
+      size="sm"
+      className="h-9 rounded-md px-4 text-sm font-medium shadow-none"
       onClick={connect}
       disabled={starting}
       aria-busy={starting}
     >
       {starting ? (
-        <Loader2 aria-hidden="true" className="animate-spin" />
+        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
       ) : (
-        <QrCode aria-hidden="true" />
-      )}{" "}
+        <QrCode aria-hidden="true" className="size-4" />
+      )}
       {label}
     </Button>
   );
@@ -138,31 +135,30 @@ export function ConnectPanel() {
   let content: React.ReactNode;
   if (whatsapp.phase === "loading") {
     content = (
-      <Notice icon={<Loader2 className="size-5 animate-spin" />} title="Checking your connection…">
-        <p>One moment while we get things ready.</p>
+      <Notice icon={<Loader2 className="size-4 animate-spin" />} title="Checking connection">
+        <p>One moment while we check your WhatsApp link.</p>
       </Notice>
     );
   } else if (whatsapp.phase === "unconfigured") {
     content = (
-      <Notice icon={<PlugZap className="size-5" />} title="The link service isn't set up yet">
+      <Notice icon={<PlugZap className="size-4" />} title="Link service isn't configured">
         <p>
-          relay needs its always-on link service before it can show a QR code. Once the service is
-          running and its address and shared key are saved in this app, a Connect WhatsApp button
-          appears here.
+          Add the link service URL and shared key to this app's environment variables to enable QR
+          pairing.
         </p>
       </Notice>
     );
   } else if (whatsapp.phase === "rejected") {
     content = (
-      <Notice icon={<ServerOff className="size-5" />} title="This connection needs attention">
+      <Notice icon={<ServerOff className="size-4" />} title="Shared key mismatch">
         <p>
-          The service is running, but its shared key doesn't match the one saved in this app. Save
-          the same key in both places, publish the app again if this is the published site, then
-          reload this page.
+          The link service answered, but rejected this app's key. Check that the same key is set in
+          both places, then reload.
         </p>
         <Button
           variant="outline"
-          className="h-10 rounded-full border-border bg-transparent shadow-none hover:bg-accent"
+          size="sm"
+          className="h-9 rounded-md border-border px-4 text-sm shadow-none"
           onClick={() => window.location.reload()}
         >
           Reload
@@ -171,14 +167,15 @@ export function ConnectPanel() {
     );
   } else if (whatsapp.phase === "unreachable" || !whatsapp.snapshot) {
     content = (
-      <Notice icon={<ServerOff className="size-5" />} title="Can't reach the WhatsApp link service">
+      <Notice icon={<ServerOff className="size-4" />} title="Can't reach the link service">
         <p>
-          The service that keeps WhatsApp linked isn't answering. Check that it is running, then
-          reload this page. Your saved conversations are safe.
+          Check that the WhatsApp link service is running, then reload. Your saved conversations are
+          safe.
         </p>
         <Button
           variant="outline"
-          className="h-10 rounded-full border-border bg-transparent shadow-none hover:bg-accent"
+          size="sm"
+          className="h-9 rounded-md border-border px-4 text-sm shadow-none"
           onClick={() => window.location.reload()}
         >
           Reload
@@ -193,78 +190,74 @@ export function ConnectPanel() {
         break;
       case "initializing":
         content = (
-          <Notice
-            icon={<Loader2 className="size-5 animate-spin" />}
-            title="Preparing your QR code…"
-          >
+          <Notice icon={<Loader2 className="size-4 animate-spin" />} title="Preparing QR code">
             <p>Asking WhatsApp for a pairing code. This takes a few seconds.</p>
           </Notice>
         );
         break;
       case "connecting":
         content = (
-          <Notice
-            icon={<Loader2 className="size-5 animate-spin" />}
-            title="Connecting to WhatsApp…"
-          >
-            <p>Almost there. Keep your phone online while the link is set up.</p>
+          <Notice icon={<Loader2 className="size-4 animate-spin" />} title="Connecting">
+            <p>Keep your phone online while the link finishes setting up.</p>
           </Notice>
         );
         break;
       case "auth_expired":
         content = (
           <Notice
-            icon={<AlertTriangle className="size-5 text-clay" />}
-            title="Your WhatsApp link expired"
+            icon={<AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />}
+            title="WhatsApp link expired"
           >
             <p>
               {snapshot.detail ??
                 "This device was unlinked from WhatsApp. Scan a new QR code to reconnect."}
             </p>
-            {connectButton("Connect WhatsApp again")}
+            <div>{connectButton("Reconnect WhatsApp")}</div>
           </Notice>
         );
         break;
       case "disconnected":
         content = (
           <Notice
-            icon={<AlertTriangle className="size-5 text-clay" />}
+            icon={<AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />}
             title="WhatsApp is disconnected"
           >
             <p>{snapshot.detail ?? "The link to WhatsApp was closed."}</p>
-            {connectButton("Reconnect")}
+            <div>{connectButton("Reconnect")}</div>
           </Notice>
         );
         break;
       default:
         content = (
-          <Notice icon={<Smartphone className="size-5" />} title="WhatsApp is not connected">
+          <Notice icon={<Smartphone className="size-4" />} title="No number linked">
             <p>
               {snapshot.detail ??
-                "Link your existing WhatsApp account to read and answer your chats from this dashboard. Your phone keeps working as usual."}
+                "Link your existing WhatsApp account to read and reply from here. Your phone keeps working normally."}
             </p>
-            {connectButton("Connect WhatsApp")}
+            <div>{connectButton("Connect WhatsApp")}</div>
           </Notice>
         );
     }
   }
 
   return (
-    <div className="paper flex flex-1 items-center justify-center overflow-y-auto bg-background px-5 py-10 sm:px-6">
-      <div className="mx-auto w-full max-w-3xl">
-        <div className="rise mx-auto max-w-xl text-center">
-          <p className="mb-3 text-sm text-clay">Your WhatsApp, your call</p>
-          <h1 className="text-3xl text-foreground sm:text-4xl">Let's connect your WhatsApp</h1>
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Keep your number and the chats you already have. Once connected, you can read and reply
-            from your browser while your phone keeps working as usual.
-          </p>
+    <div className="flex flex-1 items-center justify-center overflow-y-auto bg-background px-4 py-10 sm:px-6">
+      <div className="w-full max-w-xl">
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <div className="border-b border-border px-5 py-4 sm:px-6">
+            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+              Connect WhatsApp
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Link your existing number to manage chats from your browser.
+            </p>
+          </div>
+          <div className="px-5 py-6 sm:px-6" aria-live="polite">
+            {content}
+          </div>
         </div>
-        <div className="rise card-soft mt-8 w-full p-5 sm:p-8" style={{ animationDelay: "80ms" }}>
-          <div aria-live="polite">{content}</div>
-        </div>
-        <p className="mx-auto mt-6 max-w-md text-center text-xs leading-relaxed text-muted-foreground">
-          You can disconnect from WhatsApp's Linked Devices settings at any time.
+        <p className="mt-3 text-xs text-muted-foreground">
+          You can unlink anytime from WhatsApp → Linked devices.
         </p>
       </div>
     </div>

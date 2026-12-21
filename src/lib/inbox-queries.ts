@@ -99,3 +99,52 @@ export function messagesQuery(conversationId: string) {
     },
   });
 }
+
+export interface OtpMessageItem {
+  id: string;
+  conversationId: string;
+  contactName: string | null;
+  whatsappJid: string;
+  profilePictureUrl: string | null;
+  content: string;
+  sentAt: string;
+}
+
+/** Recent incoming messages that contain verification codes / OTPs. */
+export function otpMessagesQuery() {
+  return queryOptions({
+    queryKey: ["otp-messages"],
+    queryFn: async (): Promise<OtpMessageItem[]> => {
+      const { extractOtpCode, isOtpMessage } = await import("@/lib/otp");
+      const { data, error } = await supabase
+        .from("messages")
+        .select(
+          "id, conversation_id, message_content, sent_at, conversations(contact_name, whatsapp_jid, profile_picture_url)",
+        )
+        .eq("direction", "incoming")
+        .not("message_type", "in", "(image,audio,video,video_note,sticker,document)")
+        .or(
+          "message_content.ilike.%otp%,message_content.ilike.%code%,message_content.ilike.%verification%,message_content.ilike.%verify%,message_content.ilike.%passcode%,message_content.ilike.%2fa%,message_content.ilike.%one-time%,message_content.ilike.%one time%,message_content.ilike.%pin%,message_content.ilike.%security%",
+        )
+        .order("sent_at", { ascending: false })
+        .limit(80);
+      if (error) throw new Error(error.message);
+
+      const results: OtpMessageItem[] = [];
+      for (const row of data) {
+        if (!isOtpMessage(row.message_content) || !extractOtpCode(row.message_content)) continue;
+        const conv = Array.isArray(row.conversations) ? row.conversations[0] : row.conversations;
+        results.push({
+          id: row.id,
+          conversationId: row.conversation_id,
+          contactName: conv?.contact_name ?? null,
+          whatsappJid: conv?.whatsapp_jid ?? "",
+          profilePictureUrl: conv?.profile_picture_url ?? null,
+          content: row.message_content,
+          sentAt: row.sent_at,
+        });
+      }
+      return results;
+    },
+  });
+}

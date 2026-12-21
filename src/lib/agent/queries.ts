@@ -90,14 +90,22 @@ export const CHAT_STATE_LABEL: Record<ChatState, string> = {
   done: "Resolved",
 };
 
-export type InboxFilter = "all" | "needs_you" | "ai" | "done";
+export type InboxFilter = "all" | "unread" | "needs_you" | "ai" | "otp" | "groups" | "done";
 
 export function matchesFilter(
-  conversation: { handling: string; sentiment: string | null },
+  conversation: {
+    handling: string;
+    sentiment: string | null;
+    unread_count?: number;
+    whatsapp_jid?: string;
+  },
   filter: InboxFilter,
   mode: AgentMode,
 ): boolean {
   if (filter === "all") return true;
+  if (filter === "unread") return (conversation.unread_count ?? 0) > 0;
+  if (filter === "groups") return Boolean(conversation.whatsapp_jid?.endsWith("@g.us"));
+  if (filter === "otp") return false; // Rendered from otpMessagesQuery in the inbox list.
   const state = chatState(conversation.handling, mode);
   if (filter === "needs_you") {
     return (

@@ -3,6 +3,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  Copy,
   FileText,
   Image as ImageIcon,
   MapPin,
@@ -12,9 +13,11 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
+import { useState } from "react";
 
 import { clockTime, jidPhone, MESSAGE_TYPE_LABELS } from "@/lib/format";
 import type { Message } from "@/lib/inbox-queries";
+import { extractOtpCode } from "@/lib/otp";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICONS: Record<string, LucideIcon> = {
@@ -83,6 +86,7 @@ export function MessageBubble({
   /** True when the AI sent this message, so the owner can tell. */
   byAi?: boolean;
 }) {
+  const [copiedCode, setCopiedCode] = useState(false);
   const outgoing = message.direction === "outgoing";
   const Icon = TYPE_ICONS[message.message_type];
   const isText = message.message_type === "text";
@@ -106,6 +110,22 @@ export function MessageBubble({
     showSender && !outgoing && message.sender_jid
       ? (jidPhone(message.sender_jid) ?? "Member")
       : null;
+  const isJsonMedia = Boolean(media?.dataUrl);
+  const plainText = !isJsonMedia && message.message_content ? message.message_content : "";
+  const isUnsupported =
+    message.message_type === "unsupported" || !MESSAGE_TYPE_LABELS[message.message_type];
+  const otpCode =
+    !outgoing && (isText || (!isJsonMedia && Boolean(plainText)))
+      ? extractOtpCode(plainText)
+      : null;
+
+  const copyOtp = () => {
+    if (!otpCode) return;
+    void navigator.clipboard.writeText(otpCode).then(() => {
+      setCopiedCode(true);
+      window.setTimeout(() => setCopiedCode(false), 1800);
+    });
+  };
 
   return (
     <Bubble
@@ -153,14 +173,31 @@ export function MessageBubble({
           </a>
         </div>
       )}
-      {!isText && !media?.dataUrl && (
+      {!isText && !isJsonMedia && !(isUnsupported && plainText) && (
         <span className="flex items-center gap-1.5 text-muted-foreground">
           {Icon && <Icon className="size-4 shrink-0" />}
           <span className="italic">{label}</span>
         </span>
       )}
-      {message.message_content && (isText || media?.caption) && (
-        <span>{media?.caption || message.message_content}</span>
+      {(plainText || media?.caption) && (
+        <span className={cn(!isText && !isJsonMedia && !isUnsupported && "mt-0.5 block")}>
+          {media?.caption || plainText}
+        </span>
+      )}
+      {otpCode && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-border bg-secondary px-2.5 py-1.5">
+          <span className="font-mono text-sm font-semibold tracking-wider text-foreground">
+            {otpCode}
+          </span>
+          <button
+            type="button"
+            onClick={copyOtp}
+            className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-foreground hover:bg-background"
+          >
+            {copiedCode ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+            {copiedCode ? "Copied" : "Copy code"}
+          </button>
+        </div>
       )}
     </Bubble>
   );
