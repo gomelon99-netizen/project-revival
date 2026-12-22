@@ -68,11 +68,17 @@ async function callAdminOtpEdgeFunction(input: {
   userEmail: string;
   action: "send" | "verify";
   code?: string;
-}) {
+}): Promise<{
+  attempted: boolean;
+  sent?: boolean;
+  ok?: boolean;
+  error?: string | null;
+  devCode?: string;
+}> {
   const supabaseUrl = process.env["SUPABASE_URL"]?.trim().replace(/\/+$/, "");
   const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim();
   if (!supabaseUrl || !serviceKey) {
-    return { sent: false, ok: false, error: "Supabase environment variables missing." };
+    return { attempted: false };
   }
 
   try {
@@ -86,26 +92,34 @@ async function callAdminOtpEdgeFunction(input: {
       signal: AbortSignal.timeout(12_000),
     });
 
+    if (response.status === 404) {
+      // Function not yet deployed on Supabase project
+      return { attempted: false };
+    }
+
     const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
     if (!response.ok) {
-      return {
-        sent: false,
-        ok: false,
-        error:
-          typeof data?.["error"] === "string"
-            ? data["error"]
-            : `Edge function returned HTTP ${response.status}`,
-      };
+      console.warn(
+        `[AdminOtpEdgeFn] HTTP ${response.status}: ${data?.["error"] ?? "Failed"}, falling back to direct DB.`,
+      );
+      return { attempted: false };
     }
-    return data;
-  } catch (err) {
+
     return {
-      sent: false,
-      ok: false,
-      error: err instanceof Error ? err.message : "Could not reach admin-otp edge function.",
+      attempted: true,
+      sent: Boolean(data?.["sent"]),
+      ok: Boolean(data?.["ok"]),
+      error: typeof data?.["error"] === "string" ? data["error"] : null,
+      devCode: typeof data?.["devCode"] === "string" ? data["devCode"] : undefined,
     };
+  } catch {
+    // Network / timeout failure reaching edge function
+    return { attempted: false };
   }
 }
+
+// In-memory fallback if platform_admins table column is not migrated yet
+const localOtpCache = new Map<string, { code: string; expiresAt: number }>();
 
 export async function sendSysOpsOtp(
   userId: string,
@@ -121,18 +135,90 @@ export async function sendSysOpsOtp(
     return { sent: false, error: "Admin email not found in database.", email: undefined };
   }
 
-  const result = await callAdminOtpEdgeFunction({
+  // 1. Try edge function first
+  const edgeRes = await callAdminOtpEdgeFunction({
     userId,
     userEmail: adminEmail,
     action: "send",
   });
 
-  return {
-    sent: Boolean(result.sent),
-    error: typeof result.error === "string" ? result.error : null,
-    email: adminEmail,
-    devCode: typeof result.devCode === "string" ? result.devCode : undefined,
-  };
+  if (edgeRes.attempted) {
+    return {
+      sent: Boolean(edgeRes.sent),
+      error: edgeRes.error ?? null,
+      email: adminEmail,
+      devCode: edgeRes.devCode,
+    };
+  }
+
+  // 2. Direct database handler fallback
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  // Save OTP to DB
+  try {
+    await teamDb
+      .from("platform_admins")
+      .update({ otp_code: code, otp_expires_at: expiresAt })
+      .or(`user_id.eq.${userId},email.ilike.${adminEmail}`);
+  } catch {
+    // fallback to memory
+  }
+  localOtpCache.set(adminEmail, {
+    code,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  });
+
+  const subject = "System Console Security Verification Code";
+  const text = `Your security verification code for the System Operations Console is: ${code}\n\nThis code expires in 10 minutes.`;
+  const html = `<!doctype html><html><body style="font-family:sans-serif;padding:24px;"><h2>System Console Verification</h2><p>Your security verification code is:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#111;">${code}</p><p style="color:#666;font-size:12px;margin-top:20px;">This code expires in 10 minutes.</p></body></html>`;
+
+  const apiKey = process.env["RESEND_API_KEY"]?.trim();
+  const fromEmail = process.env["RESEND_SENDER_EMAIL"]?.trim();
+
+  if (!apiKey || !fromEmail) {
+    console.log(`[SYS_OPS_OTP_DB] Admin: ${adminEmail}, Code: ${code}`);
+    return { sent: true, error: null, email: adminEmail, devCode: code };
+  }
+
+  try {
+    const resendRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: `Relay <${fromEmail}>`,
+        to: [adminEmail],
+        subject,
+        html,
+        text,
+      }),
+    });
+
+    const resendData = (await resendRes.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!resendRes.ok) {
+      return {
+        sent: false,
+        error:
+          typeof resendData?.["message"] === "string"
+            ? resendData["message"]
+            : "Failed to send email via Resend.",
+        email: adminEmail,
+        devCode: code,
+      };
+    }
+
+    return { sent: true, error: null, email: adminEmail };
+  } catch (e) {
+    return {
+      sent: false,
+      error: e instanceof Error ? e.message : "Failed to reach email service.",
+      email: adminEmail,
+      devCode: code,
+    };
+  }
 }
 
 export async function verifySysOpsOtp(
@@ -146,17 +232,62 @@ export async function verifySysOpsOtp(
   const adminEmail = await getAdminEmailForUser(userId, claimsEmail);
   if (!adminEmail) return { ok: false, error: "Admin email not found." };
 
-  const result = await callAdminOtpEdgeFunction({
+  // 1. Try edge function first
+  const edgeRes = await callAdminOtpEdgeFunction({
     userId,
     userEmail: adminEmail,
     action: "verify",
     code: code.trim(),
   });
 
-  return {
-    ok: Boolean(result.ok),
-    error: typeof result.error === "string" ? result.error : null,
-  };
+  if (edgeRes.attempted) {
+    return {
+      ok: Boolean(edgeRes.ok),
+      error: edgeRes.error ?? null,
+    };
+  }
+
+  // 2. Direct database verification
+  try {
+    const { data: adminRow } = await teamDb
+      .from("platform_admins")
+      .select("otp_code, otp_expires_at")
+      .or(`user_id.eq.${userId},email.ilike.${adminEmail}`)
+      .maybeSingle();
+
+    if (adminRow && adminRow.otp_code) {
+      const expiresAt = adminRow.otp_expires_at
+        ? new Date(String(adminRow.otp_expires_at)).getTime()
+        : 0;
+      if (Date.now() > expiresAt) {
+        return { ok: false, error: "Verification code has expired. Request a new one." };
+      }
+      if (adminRow.otp_code !== code.trim()) {
+        return { ok: false, error: "Incorrect verification code." };
+      }
+
+      // Clear from DB
+      await teamDb
+        .from("platform_admins")
+        .update({ otp_code: null, otp_expires_at: null })
+        .or(`user_id.eq.${userId},email.ilike.${adminEmail}`);
+
+      return { ok: true, error: null };
+    }
+  } catch {
+    // fallback to cache
+  }
+
+  const cached = localOtpCache.get(adminEmail);
+  if (!cached || Date.now() > cached.expiresAt) {
+    return { ok: false, error: "Verification code has expired. Request a new one." };
+  }
+  if (cached.code !== code.trim()) {
+    return { ok: false, error: "Incorrect verification code." };
+  }
+
+  localOtpCache.delete(adminEmail);
+  return { ok: true, error: null };
 }
 
 export async function getSysOpsOverview(userId: string, claimsEmail?: unknown) {

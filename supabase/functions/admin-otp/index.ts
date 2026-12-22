@@ -12,6 +12,15 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: corsHeaders });
 }
 
+type AdminOtpPayload = {
+  action?: string;
+  code?: string;
+  userId?: string;
+  userEmail?: string;
+};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -26,6 +35,17 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Parse request JSON body once
+  let body: AdminOtpPayload = {};
+  try {
+    const raw = await request.text();
+    if (raw && raw.trim().length > 0) {
+      body = JSON.parse(raw) as AdminOtpPayload;
+    }
+  } catch {
+    return json({ error: "Invalid JSON body" }, 400);
+  }
+
   // Verify authorization (Bearer token of authenticated user or service role)
   const authHeader = request.headers.get("authorization")?.trim() ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
@@ -38,31 +58,44 @@ Deno.serve(async (request: Request) => {
 
   if (token === serviceKey) {
     // Service role call from backend
-    const bodyInit = await request.json().catch(() => ({}));
-    userId = typeof bodyInit.userId === "string" ? bodyInit.userId : "";
-    userEmail = typeof bodyInit.userEmail === "string" ? bodyInit.userEmail : "";
+    userId = typeof body.userId === "string" ? body.userId.trim() : "";
+    userEmail = typeof body.userEmail === "string" ? body.userEmail.trim().toLowerCase() : "";
   } else {
     const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
     if (userErr || !userData?.user) {
       return json({ error: "Invalid or expired session token." }, 401);
     }
     userId = userData.user.id;
-    userEmail = userData.user.email ?? "";
+    userEmail = (userData.user.email ?? "").trim().toLowerCase();
   }
 
-  // Check if user is in platform_admins or app_metadata
+  // Check if user is an authorized platform admin
   let isAdmin = false;
   try {
-    const { data: adminRow } = await supabaseAdmin
-      .from("platform_admins")
-      .select("id, email")
-      .or(`user_id.eq.${userId},email.ilike.${userEmail}`)
-      .maybeSingle();
+    if (userEmail) {
+      const byEmail = await supabaseAdmin
+        .from("platform_admins")
+        .select("id, email")
+        .ilike("email", userEmail)
+        .maybeSingle();
+      if (!byEmail.error && byEmail.data) {
+        isAdmin = true;
+      }
+    }
 
-    if (adminRow) {
-      isAdmin = true;
-      if (!userEmail && adminRow.email) userEmail = adminRow.email;
-    } else {
+    if (!isAdmin && userId && UUID_REGEX.test(userId)) {
+      const byId = await supabaseAdmin
+        .from("platform_admins")
+        .select("id, email")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!byId.error && byId.data) {
+        isAdmin = true;
+        if (!userEmail && byId.data.email) userEmail = byId.data.email.trim().toLowerCase();
+      }
+    }
+
+    if (!isAdmin && userId && UUID_REGEX.test(userId)) {
       const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(userId);
       const meta = (authUser?.user?.app_metadata ?? {}) as Record<string, unknown>;
       if (
@@ -72,39 +105,41 @@ Deno.serve(async (request: Request) => {
         meta["role"] === "super_admin"
       ) {
         isAdmin = true;
-        if (authUser?.user?.email) userEmail = authUser.user.email;
+        if (!userEmail && authUser?.user?.email) {
+          userEmail = authUser.user.email.trim().toLowerCase();
+        }
       }
     }
-  } catch {
-    // ignore
+  } catch (err) {
+    console.error("Error verifying admin permissions:", err);
   }
 
   if (!isAdmin || !userEmail) {
     return json({ error: "Unauthorized access to system console." }, 403);
   }
 
-  let body: { action?: string; code?: string; userId?: string; userEmail?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "Invalid JSON body" }, 400);
-  }
-
-  const action = typeof body.action === "string" ? body.action.trim() : "send";
+  const action = typeof body.action === "string" ? body.action.trim().toLowerCase() : "send";
 
   if (action === "send") {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-    // Store OTP in database (platform_admins table)
-    const { error: updateErr } = await supabaseAdmin
-      .from("platform_admins")
-      .update({ otp_code: code, otp_expires_at: expiresAt })
-      .or(`user_id.eq.${userId},email.ilike.${userEmail}`);
+    // Store OTP in database (platform_admins table) using upsert so it always persists
+    const upsertData: Record<string, unknown> = {
+      email: userEmail,
+      otp_code: code,
+      otp_expires_at: expiresAt,
+    };
+    if (userId && UUID_REGEX.test(userId)) {
+      upsertData["user_id"] = userId;
+    }
 
-    if (updateErr) {
-      // If table doesn't have otp_code columns yet, upsert or try fallback
-      console.error("Failed to store OTP in platform_admins:", updateErr.message);
+    const { error: upsertErr } = await supabaseAdmin
+      .from("platform_admins")
+      .upsert(upsertData, { onConflict: "email" });
+
+    if (upsertErr) {
+      console.error("Failed to store OTP in platform_admins:", upsertErr.message);
     }
 
     const apiKey = Deno.env.get("RESEND_API_KEY")?.trim();
@@ -112,7 +147,7 @@ Deno.serve(async (request: Request) => {
 
     if (!apiKey || !fromEmail) {
       console.log(`[SYS_OPS_OTP_DB] Admin: ${userEmail}, Code: ${code}`);
-      return json({ sent: true, devCode: code, message: "OTP generated (Dev Mode)." });
+      return json({ sent: true, devCode: code, message: "OTP generated and stored in DB." });
     }
 
     const subject = "System Console Security Verification Code";
@@ -135,15 +170,18 @@ Deno.serve(async (request: Request) => {
         }),
       });
 
-      const resendData = await resendRes.json().catch(() => null);
+      const resendData = (await resendRes.json().catch(() => null)) as Record<
+        string,
+        unknown
+      > | null;
       if (!resendRes.ok) {
         return json({
           sent: false,
           error:
-            typeof resendData?.message === "string"
-              ? resendData.message
+            typeof resendData?.["message"] === "string"
+              ? resendData["message"]
               : "Failed to send email via Resend.",
-          devCode: code, // Fallback return for testing
+          devCode: code,
         });
       }
 
@@ -163,14 +201,31 @@ Deno.serve(async (request: Request) => {
       return json({ ok: false, error: "Verification code is required." }, 400);
     }
 
-    const { data: adminRow, error: fetchErr } = await supabaseAdmin
-      .from("platform_admins")
-      .select("otp_code, otp_expires_at")
-      .or(`user_id.eq.${userId},email.ilike.${userEmail}`)
-      .maybeSingle();
+    let adminRow: { otp_code?: string | null; otp_expires_at?: string | null } | null = null;
+    if (userEmail) {
+      const byEmail = await supabaseAdmin
+        .from("platform_admins")
+        .select("otp_code, otp_expires_at")
+        .ilike("email", userEmail)
+        .maybeSingle();
+      if (!byEmail.error && byEmail.data) {
+        adminRow = byEmail.data;
+      }
+    }
 
-    if (fetchErr || !adminRow) {
-      return json({ ok: false, error: "Admin verification record not found." }, 400);
+    if (!adminRow && userId && UUID_REGEX.test(userId)) {
+      const byId = await supabaseAdmin
+        .from("platform_admins")
+        .select("otp_code, otp_expires_at")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!byId.error && byId.data) {
+        adminRow = byId.data;
+      }
+    }
+
+    if (!adminRow) {
+      return json({ ok: false, error: "Admin verification record not found in DB." }, 400);
     }
 
     const storedCode = adminRow.otp_code;
@@ -184,11 +239,18 @@ Deno.serve(async (request: Request) => {
       return json({ ok: false, error: "Incorrect verification code." }, 400);
     }
 
-    // Clear OTP after successful verification
-    await supabaseAdmin
-      .from("platform_admins")
-      .update({ otp_code: null, otp_expires_at: null })
-      .or(`user_id.eq.${userId},email.ilike.${userEmail}`);
+    // Clear OTP in DB after successful verification
+    if (userEmail) {
+      await supabaseAdmin
+        .from("platform_admins")
+        .update({ otp_code: null, otp_expires_at: null })
+        .ilike("email", userEmail);
+    } else if (userId && UUID_REGEX.test(userId)) {
+      await supabaseAdmin
+        .from("platform_admins")
+        .update({ otp_code: null, otp_expires_at: null })
+        .eq("user_id", userId);
+    }
 
     return json({ ok: true, error: null });
   }
