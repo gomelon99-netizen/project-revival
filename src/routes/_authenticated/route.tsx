@@ -5,6 +5,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -12,6 +13,7 @@ import { OnboardingProvider } from "@/components/onboarding/onboarding-host";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WhatsAppProvider } from "@/hooks/use-whatsapp";
 import { supabase } from "@/integrations/supabase/client";
+import { checkMyDeletionStatus } from "@/lib/account.functions";
 import { sanitizeRedirectTarget, saveLastWorkspace } from "@/lib/workspace-route";
 
 const AUTH_RECHECK_TTL_MS = 60_000;
@@ -159,6 +161,7 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
+  const checkDeletionFn = useServerFn(checkMyDeletionStatus);
   // Read resolvedLocation so the shell only swaps once the destination route actually commits,
   // preventing the previous route (e.g. Conversations) from flashing without its sidebar.
   const pathname = useRouterState({
@@ -188,7 +191,13 @@ function AuthenticatedLayout() {
       if (cancelled) return;
       if (data.user) {
         const userMetaStatus = data.user.app_metadata?.["deletion_status"];
-        if (userMetaStatus === "pending" || userMetaStatus === "restoration_requested") {
+        const serverDeletion = await checkDeletionFn().catch(() => null);
+        if (cancelled) return;
+        if (
+          userMetaStatus === "pending" ||
+          userMetaStatus === "restoration_requested" ||
+          serverDeletion?.scheduledForDeletion
+        ) {
           verifiedAuthCache.current = null;
           await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
           if (!cancelled) {
@@ -236,13 +245,15 @@ function AuthenticatedLayout() {
     return () => {
       cancelled = true;
     };
-  }, [navigate, pathname]);
+  }, [checkDeletionFn, navigate, pathname]);
 
   const isStandaloneDashboard =
     pathname === "/commerce" ||
     pathname.startsWith("/commerce/") ||
     pathname === "/developers" ||
-    pathname.startsWith("/developers/");
+    pathname.startsWith("/developers/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
 
   return (
     <WhatsAppProvider>

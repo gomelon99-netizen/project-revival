@@ -399,7 +399,6 @@ export const createApiKey = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }): Promise<{ rawKey: string; key: ApiKeySummary }> => {
     const db = await getDb();
-    const { generateApiKey } = await import("./crypto.server");
 
     const { data: devSettings } = await db
       .from("developer_settings")
@@ -428,25 +427,34 @@ export const createApiKey = createServerFn({ method: "POST" })
       sessionIds = (owned ?? []).map((o) => o.id);
     }
 
+    const { encryptSecret, generateApiKey } = await import("./crypto.server");
     const { rawKey, keyPrefix, keyHash } = generateApiKey(data.environment);
-    const { data: created, error } = await db
+    const keyEncrypted = encryptSecret(rawKey);
+    const baseInsert = {
+      user_id: context.userId,
+      name: data.name,
+      description: data.description,
+      environment: data.environment,
+      key_prefix: keyPrefix,
+      key_hash: keyHash,
+      status: "active",
+      allowed_session_ids: sessionIds,
+      rate_limit_per_min: rateLimit,
+      expires_at: expiresAt,
+    };
+    const selectCols =
+      "id, name, description, environment, key_prefix, status, allowed_session_ids, rate_limit_per_min, expires_at, last_used_at, revoked_at, created_at";
+
+    let { data: created, error } = await db
       .from("api_keys")
-      .insert({
-        user_id: context.userId,
-        name: data.name,
-        description: data.description,
-        environment: data.environment,
-        key_prefix: keyPrefix,
-        key_hash: keyHash,
-        status: "active",
-        allowed_session_ids: sessionIds,
-        rate_limit_per_min: rateLimit,
-        expires_at: expiresAt,
-      })
-      .select(
-        "id, name, description, environment, key_prefix, status, allowed_session_ids, rate_limit_per_min, expires_at, last_used_at, revoked_at, created_at",
-      )
+      .insert({ ...baseInsert, key_encrypted: keyEncrypted })
+      .select(selectCols)
       .single();
+    if (error?.message?.includes("key_encrypted")) {
+      const retry = await db.from("api_keys").insert(baseInsert).select(selectCols).single();
+      created = retry.data;
+      error = retry.error;
+    }
     if (error || !created) throw new Error(error?.message ?? "Failed to create API key.");
 
     await db.from("api_key_permissions").insert(
@@ -507,24 +515,203 @@ export const regenerateApiKey = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (readErr || !existing) throw new Error("API key not found.");
-    const { generateApiKey } = await import("./crypto.server");
+    const { encryptSecret, generateApiKey } = await import("./crypto.server");
     const { rawKey, keyPrefix, keyHash } = generateApiKey(
       existing.environment === "test" ? "test" : "live",
     );
-    const { error } = await db
+    const baseUpdate = {
+      key_prefix: keyPrefix,
+      key_hash: keyHash,
+      status: "active",
+      revoked_at: null,
+      updated_at: new Date().toISOString(),
+    };
+    let { error } = await db
       .from("api_keys")
-      .update({
-        key_prefix: keyPrefix,
-        key_hash: keyHash,
-        status: "active",
-        revoked_at: null,
-        updated_at: new Date().toISOString(),
-      })
+      .update({ ...baseUpdate, key_encrypted: encryptSecret(rawKey) })
       .eq("user_id", context.userId)
       .eq("id", data.id);
+    if (error?.message?.includes("key_encrypted")) {
+      const retry = await db
+        .from("api_keys")
+        .update(baseUpdate)
+        .eq("user_id", context.userId)
+        .eq("id", data.id);
+      error = retry.error;
+    }
     if (error) throw new Error(error.message);
     return { rawKey, keyPrefix };
   });
+
+export const getCopyableApiKey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(
+    async ({
+      context,
+      data,
+    }): Promise<{ ok: true; rawKey: string; name: string } | { ok: false; reason: string }> => {
+      const db = await getDb();
+      const { data: row, error } = await db
+        .from("api_keys")
+        .select("name, status, key_encrypted")
+        .eq("user_id", context.userId)
+        .eq("id", data.id)
+        .maybeSingle();
+      if (error) {
+        if (error.message?.includes("key_encrypted")) {
+          return { ok: false, reason: "legacy_unencrypted" };
+        }
+        throw new Error(error.message);
+      }
+      if (!row) return { ok: false, reason: "not_found" };
+      if (row.status !== "active") return { ok: false, reason: "revoked" };
+      if (typeof row.key_encrypted !== "string" || !row.key_encrypted) {
+        return { ok: false, reason: "legacy_unencrypted" };
+      }
+      try {
+        const { decryptSecret } = await import("./crypto.server");
+        return { ok: true, rawKey: decryptSecret(row.key_encrypted), name: String(row.name) };
+      } catch {
+        return { ok: false, reason: "legacy_unencrypted" };
+      }
+    },
+  );
+
+export const ensureDefaultApiKey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(
+    async ({
+      context,
+    }): Promise<{
+      schemaReady: boolean;
+      created: boolean;
+      keyId: string | null;
+      keyName: string | null;
+      keyPrefix: string | null;
+      rawKey: string | null;
+    }> => {
+      const db = await getDb();
+      let { data: existingRows, error: listErr } = await db
+        .from("api_keys")
+        .select("id, name, key_prefix, status, key_encrypted")
+        .eq("user_id", context.userId)
+        .order("created_at", { ascending: true })
+        .limit(5);
+
+      if (listErr?.message?.includes("key_encrypted")) {
+        const retry = await db
+          .from("api_keys")
+          .select("id, name, key_prefix, status")
+          .eq("user_id", context.userId)
+          .order("created_at", { ascending: true })
+          .limit(5);
+        existingRows = retry.data;
+        listErr = retry.error;
+      }
+
+      if (listErr) {
+        if (await isMissing(listErr)) {
+          return {
+            schemaReady: false,
+            created: false,
+            keyId: null,
+            keyName: null,
+            keyPrefix: null,
+            rawKey: null,
+          };
+        }
+        throw new Error(listErr.message);
+      }
+
+      const rows = (existingRows ?? []) as {
+        id: string;
+        name: string;
+        key_prefix: string;
+        status: string;
+        key_encrypted?: string | null;
+      }[];
+      if (rows.length > 0) {
+        const chosen = rows.find((r) => r.status === "active") ?? rows[0]!;
+        let decrypted: string | null = null;
+        if (typeof chosen.key_encrypted === "string" && chosen.key_encrypted) {
+          try {
+            const { decryptSecret } = await import("./crypto.server");
+            decrypted = decryptSecret(chosen.key_encrypted);
+          } catch {
+            decrypted = null;
+          }
+        }
+        return {
+          schemaReady: true,
+          created: false,
+          keyId: chosen.id,
+          keyName: chosen.name,
+          keyPrefix: chosen.key_prefix,
+          rawKey: decrypted,
+        };
+      }
+
+      const { encryptSecret, generateApiKey } = await import("./crypto.server");
+      const { rawKey, keyPrefix, keyHash } = generateApiKey("test");
+      const starterScopes = [
+        "messages.send",
+        "messages.read",
+        "business.read",
+        "otp.send",
+        "sandbox.send",
+      ];
+      const baseInsert = {
+        user_id: context.userId,
+        name: "Default Starter Key",
+        description: "Auto-generated starter key for WhatsApp messaging, OTPs, and Test Number",
+        environment: "test",
+        key_prefix: keyPrefix,
+        key_hash: keyHash,
+        status: "active",
+        allowed_session_ids: null,
+        rate_limit_per_min: 60,
+        expires_at: null,
+      };
+
+      let { data: created, error: insertErr } = await db
+        .from("api_keys")
+        .insert({ ...baseInsert, key_encrypted: encryptSecret(rawKey) })
+        .select("id, name, key_prefix")
+        .single();
+
+      if (insertErr?.message?.includes("key_encrypted")) {
+        const retry = await db
+          .from("api_keys")
+          .insert(baseInsert)
+          .select("id, name, key_prefix")
+          .single();
+        created = retry.data;
+        insertErr = retry.error;
+      }
+
+      if (insertErr || !created) {
+        throw new Error(insertErr?.message ?? "Could not create default API key.");
+      }
+
+      await db.from("api_key_permissions").insert(
+        starterScopes.map((scope) => ({
+          api_key_id: created.id,
+          user_id: context.userId,
+          scope,
+        })),
+      );
+
+      return {
+        schemaReady: true,
+        created: true,
+        keyId: String(created.id),
+        keyName: String(created.name),
+        keyPrefix: String(created.key_prefix),
+        rawKey,
+      };
+    },
+  );
 
 /* ------------------------------------------------------- Connected Numbers */
 
@@ -537,22 +724,26 @@ export const listConnectedNumbers = createServerFn({ method: "POST" })
         "id, phone_number, connection_status, status_detail, last_connected_at, created_at, updated_at",
       )
       .eq("user_id", context.userId)
+      .not("phone_number", "is", null)
+      .neq("phone_number", "")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     const capabilities = PROVIDER_CAPABILITIES.whatsapp_web;
-    return (rows ?? []).map((r, idx) => ({
-      id: r.id,
-      phoneNumber: r.phone_number ? `+${r.phone_number}` : null,
-      connectionName: r.phone_number ? `WhatsApp +${r.phone_number}` : `WhatsApp Line ${idx + 1}`,
-      provider: "whatsapp_web",
-      providerLabel: capabilities.label,
-      status: r.connection_status,
-      detail: r.status_detail,
-      connectedAt: r.created_at,
-      lastActivityAt: r.last_connected_at ?? r.updated_at,
-      apiAvailable: r.connection_status === "connected",
-      capabilities,
-    }));
+    return (rows ?? [])
+      .filter((r) => Boolean(r.phone_number?.trim()))
+      .map((r) => ({
+        id: r.id,
+        phoneNumber: `+${r.phone_number}`,
+        connectionName: `WhatsApp +${r.phone_number}`,
+        provider: "whatsapp_web",
+        providerLabel: capabilities.label,
+        status: r.connection_status,
+        detail: r.status_detail,
+        connectedAt: r.created_at,
+        lastActivityAt: r.last_connected_at ?? r.updated_at,
+        apiAvailable: r.connection_status === "connected",
+        capabilities,
+      }));
   });
 
 /* ---------------------------------------------------------------- Webhooks */
@@ -1051,4 +1242,280 @@ export const updateDeveloperSettings = createServerFn({ method: "POST" })
     );
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/* ----------------------------------------------------- Test Number Sandbox */
+
+export const getSandboxConsole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { getSandboxLiveStatus, listSandboxMessages } = await import("./sandbox.server");
+    const userEmail = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    const [status, logsRes] = await Promise.all([
+      getSandboxLiveStatus({ userId: context.userId, userEmail }),
+      listSandboxMessages(context.userId),
+    ]);
+    return {
+      status,
+      schemaReady: logsRes.schemaReady,
+      messages: logsRes.messages,
+    };
+  });
+
+export const getAdminSandboxConsole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { getAdminSandboxOverview } = await import("./sandbox.server");
+    const userEmail = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return getAdminSandboxOverview({ userId: context.userId, userEmail });
+  });
+
+export const pairSandboxNumber = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { connectSandboxNumber } = await import("./sandbox.server");
+    const userEmail = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return connectSandboxNumber({ userId: context.userId, userEmail });
+  });
+
+export const unlinkSandboxNumber = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { disconnectSandboxNumber } = await import("./sandbox.server");
+    const userEmail = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return disconnectSandboxNumber({ userId: context.userId, userEmail });
+  });
+
+export const sendSandboxTest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { to: string; message: string }) =>
+    z
+      .object({
+        to: z.string().trim().min(7).max(40),
+        message: z.string().trim().min(1).max(2000),
+      })
+      .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { sendViaSandbox } = await import("./sandbox.server");
+    const res = await sendViaSandbox({
+      userId: context.userId,
+      to: data.to,
+      text: data.message,
+      kind: "message",
+    });
+    if (!res.ok) throw new Error(res.error);
+    return res;
+  });
+
+/* ----------------------------------------------------- OTP Verification Lab */
+
+export const listOtpFlows = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { listOtpTemplates, listOtpChallenges } = await import("./otp.server");
+    const [templatesRes, logsRes] = await Promise.all([
+      listOtpTemplates(context.userId),
+      listOtpChallenges(context.userId),
+    ]);
+    return {
+      schemaReady: templatesRes.schemaReady && logsRes.schemaReady,
+      templatesReady: templatesRes.schemaReady,
+      otpsReady: logsRes.schemaReady,
+      templates: templatesRes.templates,
+      otps: logsRes.otps,
+    };
+  });
+
+export const createOtpFlow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      name: string;
+      purpose: "auth" | "login" | "signup" | "reset_password" | "transaction" | "custom";
+      appName: string;
+      phoneNumberId: string;
+      codeLength: number;
+      expiryMinutes: number;
+      maxAttempts: number;
+      messageTemplate?: string;
+    }) =>
+      z
+        .object({
+          name: z.string().trim().min(1).max(80),
+          purpose: z.enum(["auth", "login", "signup", "reset_password", "transaction", "custom"]),
+          appName: z.string().trim().min(1).max(60),
+          phoneNumberId: z.string().uuid().or(z.literal("sandbox")),
+          codeLength: z.number().int().min(4).max(8),
+          expiryMinutes: z.number().int().min(1).max(30),
+          maxAttempts: z.number().int().min(1).max(10),
+          messageTemplate: z.string().trim().max(400).optional(),
+        })
+        .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { createOtpTemplate } = await import("./otp.server");
+    return createOtpTemplate({
+      userId: context.userId,
+      name: data.name,
+      purpose: data.purpose,
+      appName: data.appName,
+      phoneNumberId: data.phoneNumberId,
+      codeLength: data.codeLength,
+      expiryMinutes: data.expiryMinutes,
+      maxAttempts: data.maxAttempts,
+      ...(data.messageTemplate ? { messageTemplate: data.messageTemplate } : {}),
+    });
+  });
+
+export const deleteOtpFlow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { id: string }) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ context, data }) => {
+    const { deleteOtpTemplate } = await import("./otp.server");
+    await deleteOtpTemplate(context.userId, data.id);
+    return { ok: true };
+  });
+
+export const listDashboardOtps = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { listOtpChallenges } = await import("./otp.server");
+    return listOtpChallenges(context.userId);
+  });
+
+export const sendDashboardOtp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      apiKey: string;
+      templateId?: string;
+      phoneNumberId?: string;
+      to: string;
+      code?: string;
+      purpose?: "auth" | "login" | "signup" | "reset_password" | "transaction" | "custom";
+      appName?: string;
+      codeLength?: number;
+      expiryMinutes?: number;
+      template?: string;
+    }) =>
+      z
+        .object({
+          apiKey: z.string().trim().min(10, "Enter an active Relay API key."),
+          templateId: z.string().uuid().optional(),
+          phoneNumberId: z.string().uuid().or(z.literal("sandbox")).optional(),
+          to: z.string().trim().min(7).max(40),
+          code: z.string().trim().min(4).max(16).optional(),
+          purpose: z
+            .enum(["auth", "login", "signup", "reset_password", "transaction", "custom"])
+            .optional(),
+          appName: z.string().trim().max(60).optional(),
+          codeLength: z.number().int().min(4).max(8).optional(),
+          expiryMinutes: z.number().int().min(1).max(30).optional(),
+          template: z.string().trim().max(400).optional(),
+        })
+        .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { authenticateApiRequest, canAccessSession, recordApiLog } =
+      await import("./auth.server");
+    const authReq = new Request("https://relay.internal/api/v1/otp/send", {
+      headers: { Authorization: `Bearer ${data.apiKey}` },
+    });
+    const auth = await authenticateApiRequest(authReq, ["otp.send", "messages.send"]);
+    if (!auth.ok) {
+      const errBody = (await auth.response.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      throw new Error(
+        errBody?.error?.message ?? "Valid API key required to send test OTP messages.",
+      );
+    }
+    if (auth.key.userId !== context.userId) {
+      throw new Error("This API key does not belong to your account.");
+    }
+    const targetSender = data.phoneNumberId ?? "sandbox";
+    if (targetSender === "sandbox" && !auth.key.scopes.has("sandbox.send")) {
+      throw new Error("API key lacks the sandbox.send permission required for the Test Number.");
+    }
+    if (targetSender !== "sandbox" && !canAccessSession(auth.key, targetSender)) {
+      throw new Error("API key does not have access to this WhatsApp number.");
+    }
+
+    const { sendOtpChallenge } = await import("./otp.server");
+    const res = await sendOtpChallenge({
+      userId: context.userId,
+      ...(data.templateId ? { templateId: data.templateId } : {}),
+      ...(data.phoneNumberId ? { phoneNumberId: data.phoneNumberId } : {}),
+      to: data.to,
+      ...(data.code ? { code: data.code } : {}),
+      ...(data.purpose ? { purpose: data.purpose } : {}),
+      ...(data.appName ? { appName: data.appName } : {}),
+      ...(data.codeLength !== undefined ? { codeLength: data.codeLength } : {}),
+      ...(data.expiryMinutes !== undefined ? { expiryMinutes: data.expiryMinutes } : {}),
+      ...(data.template ? { template: data.template } : {}),
+      allowSandbox: auth.key.scopes.has("sandbox.send"),
+      allowedSessionIds: auth.key.allowedSessionIds,
+    });
+
+    if (!res.ok) {
+      await recordApiLog({
+        key: auth.key,
+        method: "POST",
+        endpoint: "/api/v1/otp/send",
+        statusCode: res.status,
+        errorMessage: res.error,
+      });
+      throw new Error(res.error);
+    }
+
+    await recordApiLog({
+      key: auth.key,
+      method: "POST",
+      endpoint: "/api/v1/otp/send",
+      statusCode: 200,
+      messageId: res.messageId,
+      sessionId: res.senderKind === "sandbox" ? null : res.sessionId,
+      incrementMessagesSent: true,
+    });
+    return res;
+  });
+
+export const verifyDashboardOtp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { otpId?: string; to?: string; code: string }) =>
+    z
+      .object({
+        otpId: z.string().uuid().optional(),
+        to: z.string().trim().optional(),
+        code: z.string().trim().min(4).max(8),
+      })
+      .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { verifyOtpChallenge } = await import("./otp.server");
+    const res = await verifyOtpChallenge({
+      userId: context.userId,
+      ...(data.otpId ? { otpId: data.otpId } : {}),
+      ...(data.to ? { to: data.to } : {}),
+      code: data.code,
+    });
+    if (!res.ok) throw new Error(res.error);
+    return res;
+  });
+
+export const getDeveloperSchemaSql = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ authorized: boolean; sql: string | null }> => {
+    const { isPlatformAdmin } = await import("./sandbox.server");
+    const userEmail = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    const allowed = await isPlatformAdmin({ userId: context.userId, userEmail });
+    if (!allowed) {
+      return { authorized: false, sql: null };
+    }
+    const fs = await import("node:fs/promises");
+    const path = await import("node:path");
+    const sqlPath = path.resolve(process.cwd(), "supabase/developer_portal_schema.sql");
+    const sql = await fs.readFile(sqlPath, "utf8");
+    return { authorized: true, sql };
   });

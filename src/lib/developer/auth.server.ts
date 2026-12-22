@@ -121,6 +121,9 @@ const BLOCKED_LOG_KEYS = new Set([
   "data",
   "message",
   "text",
+  "code",
+  "otp",
+  "code_hash",
 ]);
 
 function sanitizeLogValue(value: unknown, depth: number): unknown {

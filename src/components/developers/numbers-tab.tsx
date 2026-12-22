@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { fetchConnectedNumbersDirect } from "@/lib/developer/queries";
+import type { DeveloperSection } from "@/lib/developer/types";
 import { cn } from "@/lib/utils";
 
 function InlineQrCode({ value }: { value: string | null }) {
@@ -52,7 +53,7 @@ function InlineQrCode({ value }: { value: string | null }) {
   );
 }
 
-export function NumbersTab() {
+export function NumbersTab({ onNavigate }: { onNavigate?: (section: DeveloperSection) => void }) {
   const whatsapp = useWhatsApp();
   const queryClient = useQueryClient();
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -169,7 +170,8 @@ export function NumbersTab() {
           <div>
             <p className="text-sm font-medium text-foreground">No WhatsApp numbers connected</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Connect your WhatsApp number to expose it to API keys and webhooks.
+              Connect your WhatsApp number, or use the built-in Test Number to send test messages
+              right away.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -180,6 +182,16 @@ export function NumbersTab() {
             >
               <QrCode className="size-3.5" /> Connect WhatsApp
             </Button>
+            {onNavigate && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 rounded-md px-3 text-xs"
+                onClick={() => onNavigate("sandbox")}
+              >
+                Use Test Number
+              </Button>
+            )}
             <Button size="sm" variant="outline" className="h-8 rounded-md px-3 text-xs" asChild>
               <Link to="/inbox">Open Conversations</Link>
             </Button>

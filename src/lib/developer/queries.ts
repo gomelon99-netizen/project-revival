@@ -89,23 +89,27 @@ export async function fetchConnectedNumbersDirect(): Promise<ConnectedNumberItem
     .select(
       "id, phone_number, connection_status, status_detail, last_connected_at, created_at, updated_at",
     )
+    .not("phone_number", "is", null)
+    .neq("phone_number", "")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
 
   const capabilities = PROVIDER_CAPABILITIES.whatsapp_web;
-  return (data ?? []).map((r, idx) => ({
-    id: r.id,
-    phoneNumber: r.phone_number ? `+${r.phone_number}` : null,
-    connectionName: r.phone_number ? `WhatsApp +${r.phone_number}` : `WhatsApp Line ${idx + 1}`,
-    provider: "whatsapp_web",
-    providerLabel: capabilities.label,
-    status: r.connection_status,
-    detail: r.status_detail,
-    connectedAt: r.created_at,
-    lastActivityAt: r.last_connected_at ?? r.updated_at,
-    apiAvailable: r.connection_status === "connected",
-    capabilities,
-  }));
+  return (data ?? [])
+    .filter((r) => Boolean(r.phone_number?.trim()))
+    .map((r, idx) => ({
+      id: r.id,
+      phoneNumber: `+${r.phone_number}`,
+      connectionName: `WhatsApp +${r.phone_number}`,
+      provider: "whatsapp_web",
+      providerLabel: capabilities.label,
+      status: r.connection_status,
+      detail: r.status_detail,
+      connectedAt: r.created_at,
+      lastActivityAt: r.last_connected_at ?? r.updated_at,
+      apiAvailable: r.connection_status === "connected",
+      capabilities,
+    }));
 }
 
 export async function fetchDeveloperOverviewDirect(

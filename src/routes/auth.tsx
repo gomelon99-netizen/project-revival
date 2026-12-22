@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { checkMyDeletionStatus } from "@/lib/account.functions";
+import { checkMyDeletionStatus, sendMyWelcomeEmail } from "@/lib/account.functions";
 import { cn } from "@/lib/utils";
 import { readLastWorkspace, sanitizePostAuthRedirect } from "@/lib/workspace-route";
 
@@ -77,6 +77,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
   const checkDeletionFn = useServerFn(checkMyDeletionStatus);
+  const sendWelcomeEmailFn = useServerFn(sendMyWelcomeEmail);
   const targetRoute = search.redirect ? sanitizePostAuthRedirect(search.redirect) : null;
   const resolveDestination = () => targetRoute ?? readLastWorkspace();
 
@@ -162,8 +163,14 @@ function AuthPage() {
           options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
         if (signUpError) throw signUpError;
-        if (data.session) await navigate({ to: resolveDestination(), replace: true });
-        else setSentTo({ email, kind: "confirm" });
+        if (data.session) {
+          void sendWelcomeEmailFn({ data: { origin: window.location.origin } }).catch(
+            () => undefined,
+          );
+          await navigate({ to: resolveDestination(), replace: true });
+        } else {
+          setSentTo({ email, kind: "confirm" });
+        }
       } else {
         const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
           email,
@@ -184,6 +191,7 @@ function AuthPage() {
               ? signInData.user.app_metadata["deletion_scheduled_for"]
               : null);
           await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+          setPassword("");
           setDeletionNotice({
             email: deletionStatus?.email || signInData.user?.email || email.trim(),
             scheduledFor,
@@ -299,7 +307,72 @@ function AuthPage() {
 
         <main className="flex flex-1 items-center justify-center px-6 py-6 sm:px-10 lg:py-4">
           <div className="rise w-full max-w-[390px]">
-            {sentTo ? (
+            {deletionNotice ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeletionNotice(null);
+                    setError(null);
+                    setPassword("");
+                  }}
+                  className="mb-5 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                  Back to sign in
+                </button>
+
+                <h2 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground [text-wrap:balance]">
+                  Account scheduled for deletion
+                </h2>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                  Sign-in is paused while deletion is pending. Once processed, all conversations,
+                  contacts, and settings will be permanently wiped out.
+                </p>
+
+                <dl className="mt-5 divide-y divide-border border-y border-border text-[13px]">
+                  {deletionNotice.email && (
+                    <div className="flex items-center justify-between gap-4 py-2.5">
+                      <dt className="text-muted-foreground">Account</dt>
+                      <dd className="min-w-0 truncate font-medium text-foreground">
+                        {deletionNotice.email}
+                      </dd>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="text-muted-foreground">Status</dt>
+                    <dd className="font-medium text-amber-700 dark:text-amber-400">
+                      Pending deletion
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="text-muted-foreground">Data wipe date</dt>
+                    <dd className="font-medium tabular-nums text-foreground">
+                      {deletionNotice.scheduledFor
+                        ? format(new Date(deletionNotice.scheduledFor), "d MMM yyyy")
+                        : "Within 7 days"}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-6 space-y-2.5">
+                  <Button
+                    asChild
+                    className="h-10 w-full rounded-lg bg-foreground text-sm font-semibold text-background shadow-none transition-colors hover:bg-foreground/90"
+                  >
+                    <Link
+                      to="/restore"
+                      search={deletionNotice.email ? { email: deletionNotice.email } : {}}
+                    >
+                      Request restoration
+                    </Link>
+                  </Button>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    You can cancel deletion and restore access at any time before the wipe date.
+                  </p>
+                </div>
+              </div>
+            ) : sentTo ? (
               <div className="rounded-2xl border border-border bg-card p-6 text-center sm:p-7">
                 <div
                   aria-hidden="true"
@@ -449,38 +522,6 @@ function AuthPage() {
                           Minimum 8 characters. Keep it unique to this workspace.
                         </p>
                       )}
-                    </div>
-                  )}
-
-                  {deletionNotice && (
-                    <div
-                      role="alert"
-                      className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-foreground"
-                    >
-                      <p className="font-semibold">Account scheduled for deletion</p>
-                      <p className="text-muted-foreground">
-                        {deletionNotice.email ? (
-                          <>
-                            <span className="font-medium text-foreground">
-                              {deletionNotice.email}
-                            </span>{" "}
-                            is scheduled for permanent deletion
-                          </>
-                        ) : (
-                          "This account is scheduled for permanent deletion"
-                        )}
-                        {deletionNotice.scheduledFor
-                          ? ` on ${format(new Date(deletionNotice.scheduledFor), "d MMM yyyy")}`
-                          : " within 7 days"}
-                        . You cannot sign in while deletion is pending.
-                      </p>
-                      <Link
-                        to="/restore"
-                        search={deletionNotice.email ? { email: deletionNotice.email } : {}}
-                        className="inline-block font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
-                      >
-                        Request restoration
-                      </Link>
                     </div>
                   )}
 

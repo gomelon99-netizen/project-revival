@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
-import { ArrowLeft, CheckCircle2, Loader2, MailCheck, RotateCcw } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -98,95 +98,116 @@ function RestoreAccountPage() {
   const info = preview.data;
 
   return (
-    <div className="paper flex min-h-dvh flex-col items-center justify-center px-4 py-12">
-      <div className="mb-8">
-        <Link to="/">
-          <Logo />
-        </Link>
-      </div>
+    <div className="min-h-dvh bg-background px-5 py-10 text-foreground sm:px-8 sm:py-16">
+      <div className="mx-auto w-full max-w-[420px]">
+        <div className="mb-10 flex items-center justify-between gap-4">
+          <Link to="/" className="w-fit">
+            <Logo tone="mono" />
+          </Link>
+          <Link
+            to="/auth"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Sign in
+          </Link>
+        </div>
 
-      <div className="card-soft w-full max-w-md space-y-5 p-6">
         {restoredEmail ? (
-          <div className="space-y-4 text-center">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-border bg-secondary text-foreground">
-              <CheckCircle2 className="size-5 text-emerald-600" />
-            </div>
-            <h1 className="text-xl text-foreground">Account restored</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              The scheduled deletion for{" "}
+          <div>
+            <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+              Account restored
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Scheduled deletion for{" "}
               <span className="font-medium text-foreground">{restoredEmail}</span> has been
-              canceled. Your data is safe and you can sign back in now.
+              canceled. Your conversations and settings remain intact, and you can sign back in now.
             </p>
-            <Button asChild className="w-full rounded-full">
+            <Button
+              asChild
+              className="mt-6 h-10 w-full rounded-lg bg-foreground text-sm font-semibold text-background shadow-none hover:bg-foreground/90"
+            >
               <Link to="/auth">Sign in to your workspace</Link>
             </Button>
           </div>
         ) : hasToken ? (
           preview.isLoading ? (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">Checking restoration link…</p>
+            <div className="flex items-center gap-3 py-6 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              Checking restoration link…
             </div>
           ) : !info || !info.found || info.status === "invalid" ? (
-            <div className="space-y-4 text-center">
-              <h1 className="text-xl text-foreground">Restoration link not valid</h1>
-              <p className="text-sm text-muted-foreground">
+            <div>
+              <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                Restoration link not valid
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 This restoration link is invalid or has already been used. You can still submit a
-                restoration request with your account email below.
+                restoration request using your account email.
               </p>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="mt-6 h-10 w-full rounded-lg shadow-none">
                 <Link to="/restore" search={email ? { email } : {}}>
                   Request a new restoration link
                 </Link>
               </Button>
             </div>
           ) : info.status === "restored" ? (
-            <div className="space-y-4 text-center">
-              <h1 className="text-xl text-foreground">Account already restored</h1>
-              <p className="text-sm text-muted-foreground">
+            <div>
+              <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                Account already restored
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 <span className="font-medium text-foreground">{info.email}</span> is active again
                 and no longer scheduled for deletion.
               </p>
-              <Button asChild className="w-full rounded-full">
+              <Button
+                asChild
+                className="mt-6 h-10 w-full rounded-lg bg-foreground text-sm font-semibold text-background shadow-none hover:bg-foreground/90"
+              >
                 <Link to="/auth">Continue to sign in</Link>
               </Button>
             </div>
           ) : info.expired || info.status === "completed" ? (
-            <div className="space-y-4 text-center">
-              <h1 className="text-xl text-foreground">Restoration window ended</h1>
-              <p className="text-sm text-muted-foreground">
+            <div>
+              <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                Restoration window ended
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 The 7-day restoration window for{" "}
                 <span className="font-medium text-foreground">{info.email}</span> has expired.
               </p>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="mt-6 h-10 w-full rounded-lg shadow-none">
                 <Link to="/auth">Back to sign in</Link>
               </Button>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-foreground">
-                  <RotateCcw className="size-4" />
-                </div>
-                <div className="min-w-0">
-                  <h1 className="text-lg font-medium text-foreground">Restore your account</h1>
-                  <p className="truncate text-xs text-muted-foreground">{info.email}</p>
-                </div>
-              </div>
-
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                This account is queued to be wiped out on{" "}
-                <span className="font-medium text-foreground">
-                  {info.scheduledFor
-                    ? format(new Date(info.scheduledFor), "d MMM yyyy")
-                    : "the end of the 7-day window"}
-                </span>
-                . Confirm below to cancel deletion and unlock sign-in.
+            <div>
+              <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                Restore your account
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Confirm below to cancel the scheduled deletion and unlock sign-in for your
+                workspace.
               </p>
+
+              <dl className="mt-5 divide-y divide-border border-y border-border text-[13px]">
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-muted-foreground">Account</dt>
+                  <dd className="min-w-0 truncate font-medium text-foreground">{info.email}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-2.5">
+                  <dt className="text-muted-foreground">Scheduled wipe</dt>
+                  <dd className="font-medium tabular-nums text-foreground">
+                    {info.scheduledFor
+                      ? format(new Date(info.scheduledFor), "d MMM yyyy")
+                      : "Within 7 days"}
+                  </dd>
+                </div>
+              </dl>
 
               <Button
                 type="button"
-                className="w-full rounded-full"
+                className="mt-6 h-10 w-full rounded-lg bg-foreground text-sm font-semibold text-background shadow-none hover:bg-foreground/90"
                 disabled={confirmMutation.isPending}
                 onClick={() => confirmMutation.mutate()}
               >
@@ -196,13 +217,12 @@ function RestoreAccountPage() {
             </div>
           )
         ) : requestResult ? (
-          <div className="space-y-4 text-center">
-            <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-border bg-secondary text-foreground">
-              <MailCheck className="size-5" />
-            </div>
-            <h1 className="text-xl text-foreground">Restoration request received</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">{requestResult}</p>
-            <Button asChild variant="outline" className="w-full">
+          <div>
+            <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+              Check your email
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{requestResult}</p>
+            <Button asChild variant="outline" className="mt-6 h-10 w-full rounded-lg shadow-none">
               <Link to="/auth">Back to sign in</Link>
             </Button>
           </div>
@@ -215,15 +235,17 @@ function RestoreAccountPage() {
             }}
           >
             <div>
-              <h1 className="text-xl text-foreground">Request account restoration</h1>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <h1 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-foreground">
+                Request account restoration
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Accounts scheduled for deletion can be restored within 7 days. Enter your account
-                email and we&apos;ll send you a restoration link.
+                email and we&apos;ll send a restoration link.
               </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="restore-email" className="text-xs font-medium text-foreground">
+            <div className="space-y-1.5 pt-1">
+              <Label htmlFor="restore-email" className="text-xs font-semibold text-foreground">
                 Account email
               </Label>
               <Input
@@ -234,11 +256,12 @@ function RestoreAccountPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={requestMutation.isPending}
+                className="h-10 rounded-lg border-border bg-background px-3.5 text-sm shadow-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="restore-note" className="text-xs font-medium text-foreground">
+              <Label htmlFor="restore-note" className="text-xs font-semibold text-foreground">
                 Note (optional)
               </Label>
               <Textarea
@@ -249,27 +272,18 @@ function RestoreAccountPage() {
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 disabled={requestMutation.isPending}
+                className="rounded-lg border-border bg-background text-sm shadow-none"
               />
             </div>
 
             <Button
               type="submit"
-              className="w-full rounded-full"
+              className="h-10 w-full rounded-lg bg-foreground text-sm font-semibold text-background shadow-none hover:bg-foreground/90"
               disabled={!email.trim() || requestMutation.isPending}
             >
               {requestMutation.isPending && <Loader2 className="size-4 animate-spin" />}
               Request restoration
             </Button>
-
-            <div className="pt-1 text-center">
-              <Link
-                to="/auth"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="size-3.5" />
-                Back to sign in
-              </Link>
-            </div>
           </form>
         )}
       </div>

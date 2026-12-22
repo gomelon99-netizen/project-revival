@@ -163,10 +163,14 @@ function FireworksCanvas() {
 export function WelcomeCelebration({
   businessName,
   offeringType = "products",
+  skipped = false,
+  welcomeEmailSent = false,
   onContinue,
 }: {
   businessName: string;
   offeringType?: "products" | "services";
+  skipped?: boolean | undefined;
+  welcomeEmailSent?: boolean | undefined;
   onContinue: () => void;
 }) {
   useEffect(() => {
@@ -205,9 +209,11 @@ export function WelcomeCelebration({
         </h1>
 
         <p className="mt-3.5 max-w-lg text-pretty text-[15px] leading-relaxed text-[#141413]/85 sm:mt-4 sm:text-lg">
-          {offeringType === "services"
-            ? "Your WhatsApp AI agent is trained, your service bookings workspace is ready, and your shared inbox is open."
-            : "Your WhatsApp AI agent is trained, your store catalog & orders workspace is ready, and your shared inbox is open."}
+          {skipped
+            ? "Your workspace is ready and your dashboard is open. You can finish setting up your business details anytime in Settings."
+            : offeringType === "services"
+              ? "Your WhatsApp AI agent is trained, your service bookings workspace is ready, and your shared inbox is open."
+              : "Your WhatsApp AI agent is trained, your store catalog & orders workspace is ready, and your shared inbox is open."}
         </p>
 
         <div className="mt-8 flex w-full flex-col items-center gap-3 sm:mt-9">
@@ -217,10 +223,14 @@ export function WelcomeCelebration({
             onClick={onContinue}
             className="h-11 w-full max-w-xs rounded-full bg-[#141413] px-7 text-sm font-medium text-[#cbf976] shadow-none hover:bg-[#141413]/90 sm:w-auto"
           >
-            <span>Open your inbox</span>
+            <span>Go to dashboard</span>
             <ArrowRight className="ml-2 size-4" />
           </Button>
-          <p className="text-xs font-medium text-[#141413]/65">Directing you to your inbox…</p>
+          <p className="text-xs font-medium text-[#141413]/65">
+            {welcomeEmailSent
+              ? "Welcome email sent · Directing you to your dashboard…"
+              : "Directing you to your dashboard…"}
+          </p>
         </div>
       </div>
     </div>

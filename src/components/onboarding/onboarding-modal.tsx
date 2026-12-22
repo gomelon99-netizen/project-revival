@@ -31,6 +31,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
+import { sendMyWelcomeEmail } from "@/lib/account.functions";
 import {
   buildBusinessProfile,
   refineBusinessDescription,
@@ -301,10 +302,16 @@ export function OnboardingModal({
   required?: boolean;
   initialStep?: number | undefined;
   onClose?: () => void;
-  onComplete: (result: { businessName: string; offeringType: "products" | "services" }) => void;
+  onComplete: (result: {
+    businessName: string;
+    offeringType: "products" | "services";
+    skipped?: boolean;
+    welcomeEmailSent?: boolean;
+  }) => void;
 }) {
   const queryClient = useQueryClient();
   const save = useServerFn(saveAgentSettings);
+  const sendWelcomeEmailFn = useServerFn(sendMyWelcomeEmail);
   const buildProfile = useServerFn(buildBusinessProfile);
   const whatsapp = useWhatsApp();
   const scrollBodyRef = useRef<HTMLDivElement>(null);
@@ -349,7 +356,8 @@ export function OnboardingModal({
   const [importedUrl, setImportedUrl] = useState<string | null>(() =>
     typeof stored?.importedUrl === "string" ? stored.importedUrl : null,
   );
-  const [saving, setSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState<"finish" | "skip" | null>(null);
+  const saving = savingAction !== null;
   const [startingWa, setStartingWa] = useState(false);
   const [stepError, setStepError] = useState<string | null>(null);
   const [refiningDesc, setRefiningDesc] = useState(false);
@@ -579,8 +587,9 @@ export function OnboardingModal({
     void handleFinish();
   };
 
-  const handleFinish = async () => {
-    setSaving(true);
+  const completeOnboarding = async (skipped: boolean) => {
+    setStepError(null);
+    setSavingAction(skipped ? "skip" : "finish");
     const { assignmentCursor: _cursor, ...rest } = draft;
     void _cursor;
 
@@ -614,8 +623,8 @@ export function OnboardingModal({
     };
 
     const result = await save({ data: payload });
-    setSaving(false);
     if (!result.ok) {
+      setSavingAction(null);
       toast.error(
         result.error.startsWith("[")
           ? "Please check your entries — one of the fields needs a valid value."
@@ -623,6 +632,18 @@ export function OnboardingModal({
       );
       return;
     }
+
+    const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+    const welcomeRes = await sendWelcomeEmailFn({
+      data: {
+        ...(origin ? { origin } : {}),
+        ...(draft.knowledge.businessName.trim()
+          ? { businessName: draft.knowledge.businessName.trim() }
+          : {}),
+      },
+    }).catch(() => ({ sent: false, alreadySent: false, error: null }));
+
+    setSavingAction(null);
     try {
       window.localStorage.removeItem(storageKey);
     } catch {
@@ -632,8 +653,13 @@ export function OnboardingModal({
     onComplete({
       businessName: draft.knowledge.businessName.trim(),
       offeringType: finalOfferingType,
+      skipped,
+      welcomeEmailSent: welcomeRes.sent,
     });
   };
+
+  const handleFinish = () => completeOnboarding(false);
+  const handleSkip = () => completeOnboarding(true);
 
   const startWhatsAppLink = async () => {
     setStartingWa(true);
@@ -1809,8 +1835,8 @@ export function OnboardingModal({
           </div>
         </div>
 
-        {/* Seamless Footer: No border line, Back left (when >1), Continue right */}
-        <footer className="flex shrink-0 items-center justify-between gap-3 px-5 pt-2 pb-5 sm:px-9 sm:pt-3 sm:pb-7">
+        {/* Seamless Footer: Back left (when >1), Skip + Continue right */}
+        <footer className="flex shrink-0 items-center justify-between gap-2 px-5 pt-2 pb-5 sm:gap-3 sm:px-9 sm:pt-3 sm:pb-7">
           <div>
             {step > 1 && (
               <Button
@@ -1821,22 +1847,36 @@ export function OnboardingModal({
                   setStepError(null);
                   setStep((s) => Math.max(1, s - 1));
                 }}
-                className="h-10 rounded-lg px-5"
+                className="h-10 rounded-lg px-4 sm:px-5"
               >
                 Back
               </Button>
             )}
           </div>
 
-          <Button
-            type="button"
-            disabled={saving || importing || !canContinue}
-            onClick={handleNext}
-            className="ml-auto h-10 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
-          >
-            {saving && <Loader2 className="mr-2 size-4 animate-spin" />}
-            {step === TOTAL_STEPS ? "Finish & launch" : "Continue"}
-          </Button>
+          <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={saving || importing}
+              onClick={() => void handleSkip()}
+              className="h-10 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:px-4"
+            >
+              {savingAction === "skip" && <Loader2 className="mr-1.5 size-4 animate-spin" />}
+              <span className="sm:hidden">Skip</span>
+              <span className="hidden sm:inline">Skip for now</span>
+            </Button>
+
+            <Button
+              type="button"
+              disabled={saving || importing || !canContinue}
+              onClick={handleNext}
+              className="h-10 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 sm:px-6"
+            >
+              {savingAction === "finish" && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {step === TOTAL_STEPS ? "Finish & launch" : "Continue"}
+            </Button>
+          </div>
         </footer>
       </div>
 

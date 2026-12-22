@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Copy, KeyRound, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, KeyRound, Loader2, Plus, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { createApiKey, regenerateApiKey, revokeApiKey } from "@/lib/developer/portal.functions";
+import {
+  createApiKey,
+  ensureDefaultApiKey,
+  getCopyableApiKey,
+  regenerateApiKey,
+  revokeApiKey,
+} from "@/lib/developer/portal.functions";
 import { fetchApiKeysDirect, fetchConnectedNumbersDirect } from "@/lib/developer/queries";
 import { API_SCOPE_GROUPS } from "@/lib/developer/types";
 import { cn } from "@/lib/utils";
@@ -36,15 +42,18 @@ export function ApiKeysTab({
   const [createOpen, setCreateOpen] = useState(false);
   const [revealKey, setRevealKey] = useState<{ name: string; rawKey: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyingKeyId, setCopyingKeyId] = useState<string | null>(null);
+  const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [environment, setEnvironment] = useState<"live" | "test">("live");
   const [expiry, setExpiry] = useState<"30d" | "90d" | "180d" | "365d" | "never">("90d");
   const [selectedScopes, setSelectedScopes] = useState<Set<string>>(
-    () => new Set(["messages.send", "messages.read", "business.read"]),
+    () => new Set(["messages.send", "messages.read", "business.read", "otp.send", "sandbox.send"]),
   );
   const [selectedNumbers, setSelectedNumbers] = useState<Set<string>>(() => new Set());
+  const autoProvisionedRef = useRef(false);
 
   const keysQuery = useQuery({
     queryKey: ["dev-api-keys"],
@@ -54,6 +63,33 @@ export function ApiKeysTab({
       return res;
     },
   });
+
+  useEffect(() => {
+    if (
+      autoProvisionedRef.current ||
+      !schemaReady ||
+      !keysQuery.data?.schemaReady ||
+      keysQuery.data.keys.length > 0
+    ) {
+      return;
+    }
+    autoProvisionedRef.current = true;
+    void ensureDefaultApiKey()
+      .then((res) => {
+        if (res.keyId && res.rawKey) {
+          queryClient.setQueryData(["dev-key-secret", res.keyId], res.rawKey);
+        }
+        if (res.created && res.rawKey && res.keyName) {
+          setRevealKey({ name: res.keyName, rawKey: res.rawKey });
+          void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
+          void queryClient.invalidateQueries({ queryKey: ["dev-overview"] });
+          void queryClient.invalidateQueries({ queryKey: ["dev-default-key"] });
+        }
+      })
+      .catch(() => {
+        autoProvisionedRef.current = false;
+      });
+  }, [schemaReady, keysQuery.data, queryClient]);
 
   const numbersQuery = useQuery({
     queryKey: ["dev-numbers"],
@@ -73,6 +109,7 @@ export function ApiKeysTab({
         },
       }),
     onSuccess: (res) => {
+      queryClient.setQueryData(["dev-key-secret", res.key.id], res.rawKey);
       setCreateOpen(false);
       setRevealKey({ name: res.key.name, rawKey: res.rawKey });
       setName("");
@@ -80,16 +117,19 @@ export function ApiKeysTab({
       setSelectedNumbers(new Set());
       void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
       void queryClient.invalidateQueries({ queryKey: ["dev-overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev-default-key"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not create API key."),
   });
 
   const revokeMutation = useMutation({
     mutationFn: (id: string) => revokeKeyFn({ data: { id } }),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
+      queryClient.removeQueries({ queryKey: ["dev-key-secret", id] });
       toast.success("API key revoked.");
       void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
       void queryClient.invalidateQueries({ queryKey: ["dev-overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev-default-key"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not revoke key."),
   });
@@ -97,11 +137,13 @@ export function ApiKeysTab({
   const regenMutation = useMutation({
     mutationFn: async (item: { id: string; name: string }) => {
       const res = await regenKeyFn({ data: { id: item.id } });
-      return { name: item.name, rawKey: res.rawKey };
+      return { id: item.id, name: item.name, rawKey: res.rawKey };
     },
     onSuccess: (res) => {
-      setRevealKey(res);
+      queryClient.setQueryData(["dev-key-secret", res.id], res.rawKey);
+      setRevealKey({ name: res.name, rawKey: res.rawKey });
       void queryClient.invalidateQueries({ queryKey: ["dev-api-keys"] });
+      void queryClient.invalidateQueries({ queryKey: ["dev-default-key"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not regenerate key."),
   });
@@ -132,6 +174,42 @@ export function ApiKeysTab({
     window.setTimeout(() => setCopied(false), 1800);
   };
 
+  const handleCopyRowKey = async (k: { id: string; name: string; status: string }) => {
+    if (k.status !== "active") {
+      toast.error("Revoked keys cannot be copied. Click Regenerate to issue a new active key.");
+      return;
+    }
+    const cached = queryClient.getQueryData<string>(["dev-key-secret", k.id]);
+    if (cached) {
+      await navigator.clipboard.writeText(cached);
+      setCopiedKeyId(k.id);
+      toast.success(`${k.name} copied to clipboard.`);
+      window.setTimeout(() => setCopiedKeyId((prev) => (prev === k.id ? null : prev)), 1800);
+      return;
+    }
+    setCopyingKeyId(k.id);
+    try {
+      const res = await getCopyableApiKey({ data: { id: k.id } });
+      if (res.ok) {
+        queryClient.setQueryData(["dev-key-secret", k.id], res.rawKey);
+        await navigator.clipboard.writeText(res.rawKey);
+        setCopiedKeyId(k.id);
+        toast.success(`${k.name} copied to clipboard.`);
+        window.setTimeout(() => setCopiedKeyId((prev) => (prev === k.id ? null : prev)), 1800);
+      } else if (res.reason === "legacy_unencrypted") {
+        toast.error(
+          "This older key cannot be copied directly — click Regenerate once to issue a copyable key.",
+        );
+      } else {
+        toast.error("Could not copy this API key.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not copy API key.");
+    } finally {
+      setCopyingKeyId(null);
+    }
+  };
+
   const keys = keysQuery.data?.keys ?? [];
 
   return (
@@ -142,7 +220,7 @@ export function ApiKeysTab({
             API Keys
           </h2>
           <p className="text-[11px] text-muted-foreground sm:text-xs">
-            Keys are hashed with SHA-256. The full secret is shown once at creation.
+            Use the copy button on any active key, or rotate and revoke keys at any time.
           </p>
         </div>
         <Button
@@ -205,6 +283,26 @@ export function ApiKeysTab({
                     {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
                   </span>
                   <div className="inline-flex items-center gap-1">
+                    {k.status === "active" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title="Copy API key"
+                        aria-label={`Copy ${k.name}`}
+                        className="h-7 rounded-md px-2 text-[11px]"
+                        disabled={copyingKeyId === k.id}
+                        onClick={() => void handleCopyRowKey(k)}
+                      >
+                        {copyingKeyId === k.id ? (
+                          <Loader2 className="size-3 animate-spin" />
+                        ) : copiedKeyId === k.id ? (
+                          <Check className="size-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="size-3" />
+                        )}
+                        {copiedKeyId === k.id ? "Copied" : "Copy"}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -286,10 +384,31 @@ export function ApiKeysTab({
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-1">
+                        {k.status === "active" && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Copy API key"
+                            aria-label={`Copy ${k.name}`}
+                            className="h-7 rounded-md px-2 text-xs"
+                            disabled={copyingKeyId === k.id}
+                            onClick={() => void handleCopyRowKey(k)}
+                          >
+                            {copyingKeyId === k.id ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : copiedKeyId === k.id ? (
+                              <Check className="size-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="size-3.5" />
+                            )}
+                            {copiedKeyId === k.id ? "Copied" : "Copy"}
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"
                           title="Regenerate key"
+                          aria-label={`Regenerate ${k.name}`}
                           className="h-7 rounded-md px-2 text-xs"
                           disabled={regenMutation.isPending}
                           onClick={() => regenMutation.mutate({ id: k.id, name: k.name })}
@@ -301,6 +420,7 @@ export function ApiKeysTab({
                             variant="ghost"
                             size="sm"
                             title="Revoke key"
+                            aria-label={`Revoke ${k.name}`}
                             className="h-7 rounded-md px-2 text-xs text-destructive hover:text-destructive"
                             disabled={revokeMutation.isPending}
                             onClick={() => revokeMutation.mutate(k.id)}
@@ -490,8 +610,8 @@ export function ApiKeysTab({
               <ShieldAlert className="size-4" /> Save your API key now
             </DialogTitle>
             <DialogDescription className="text-xs">
-              This is the only time <strong>{revealKey?.name}</strong> will be displayed. We only
-              store its SHA-256 hash.
+              Copy and store <strong>{revealKey?.name}</strong> in your server environment
+              variables. You can also copy active keys later from the API Keys list.
             </DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 p-3">

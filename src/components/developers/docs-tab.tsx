@@ -37,12 +37,12 @@ export function DocsTab() {
         category: "Messaging",
         method: "POST",
         path: "/messages/send",
-        scope: "messages.send",
+        scope: "messages.send or sandbox.send",
         summary:
-          "Send a WhatsApp text message through a connected number. Respects human-takeover locks and supports Idempotency-Key.",
+          "Send a WhatsApp text message through a connected number or pass phone_number_id: 'sandbox' to use the Test Number. Respects human-takeover locks and supports Idempotency-Key.",
         body: JSON.stringify(
           {
-            phone_number_id: "CONNECTION_UUID",
+            phone_number_id: "CONNECTION_UUID (or 'sandbox')",
             to: "+254712345678",
             type: "text",
             message: "Hello! Your order has been received.",
@@ -117,6 +117,62 @@ curl_setopt_array($ch, [
   ]),
 ]);
 echo curl_exec($ch);`,
+        },
+      },
+      {
+        id: "send-otp",
+        category: "OTP Delivery",
+        method: "POST",
+        path: "/otp/send",
+        scope: "otp.send or messages.send",
+        summary:
+          "Deliver a backend-generated OTP code over WhatsApp. Your system generates and verifies the OTP; Relay formats and delivers the message.",
+        body: JSON.stringify(
+          {
+            phone_number_id: "sandbox",
+            to: "+254712345678",
+            code: "482910",
+            purpose: "login",
+            app_name: "Acme App",
+            expiry_minutes: 10,
+          },
+          null,
+          2,
+        ),
+        response: JSON.stringify(
+          {
+            success: true,
+            message_id: "3EB0123456789ABCDEF",
+            to: "+254712345678",
+            purpose: "login",
+            app_name: "Acme App",
+            sender_kind: "sandbox",
+          },
+          null,
+          2,
+        ),
+        snippets: {
+          curl: `curl -X POST "${origin}/otp/send" \\
+  -H "Authorization: Bearer cc_live_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"phone_number_id":"sandbox","to":"+254712345678","code":"482910","purpose":"login","app_name":"Acme App"}'`,
+          node: `const res = await fetch("${origin}/otp/send", {
+  method: "POST",
+  headers: { Authorization: "Bearer cc_live_YOUR_KEY", "Content-Type": "application/json" },
+  body: JSON.stringify({
+    phone_number_id: "sandbox",
+    to: "+254712345678",
+    code: generatedOtp,
+    purpose: "login",
+    app_name: "Acme App",
+  }),
+});`,
+          python: `requests.post(
+    "${origin}/otp/send",
+    headers={"Authorization": "Bearer cc_live_YOUR_KEY"},
+    json={"phone_number_id": "sandbox", "to": "+254712345678", "code": generated_otp, "purpose": "login", "app_name": "Acme App"},
+)`,
+          php: `// POST ${origin}/otp/send with phone_number_id, to, code, purpose, app_name`,
         },
       },
       {
@@ -206,7 +262,7 @@ echo curl_exec($ch);`,
         path: "/numbers",
         scope: "business.read or messages.read",
         summary:
-          "List connected WhatsApp lines accessible to this API key and their real provider capabilities.",
+          "List connected WhatsApp lines accessible to this API key (including the platform sandbox test number) and their capabilities.",
         response: JSON.stringify(
           {
             success: true,

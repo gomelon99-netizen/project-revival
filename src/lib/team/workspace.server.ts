@@ -271,6 +271,13 @@ export type EdgeEmailPayload =
       displayName?: string;
       scheduledFor: string;
       restoreUrl: string;
+    }
+  | {
+      kind: "welcome";
+      to: string;
+      displayName?: string;
+      businessName?: string;
+      dashboardUrl: string;
     };
 
 /**

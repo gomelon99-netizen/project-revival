@@ -27,8 +27,19 @@ type AccountRestorationEmailPayload = {
   restoreUrl: string;
 };
 
+type WelcomeEmailPayload = {
+  kind: "welcome";
+  to: string;
+  displayName?: string;
+  businessName?: string;
+  dashboardUrl: string;
+};
+
 type EmailPayload =
-  InviteEmailPayload | AccountDeletionEmailPayload | AccountRestorationEmailPayload;
+  | InviteEmailPayload
+  | AccountDeletionEmailPayload
+  | AccountRestorationEmailPayload
+  | WelcomeEmailPayload;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -299,6 +310,80 @@ Deno.serve(async (request: Request) => {
 
       <p style="margin:0 0 32px 0;font-size:13px;line-height:1.55;color:#6b7280;">
         If you did not request restoration, you can safely ignore this email.
+      </p>`,
+    );
+
+    return sendViaResend({
+      apiKey,
+      fromHeader: `Relay <${fromEmail}>`,
+      to,
+      subject,
+      html,
+      text,
+      replyTo,
+    });
+  }
+
+  if (body.kind === "welcome") {
+    const dashboardUrl = typeof body.dashboardUrl === "string" ? body.dashboardUrl.trim() : "";
+    if (!dashboardUrl || !isSafeHttpUrl(dashboardUrl)) {
+      return json({ sent: false, error: "A valid dashboard URL is required." }, 400);
+    }
+
+    const displayName =
+      typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : "";
+    const businessName =
+      typeof body.businessName === "string" ? body.businessName.trim().slice(0, 120) : "";
+    const greeting = displayName ? `Hi ${escapeHtml(displayName)},` : "Hi there,";
+    const safeBusiness = escapeHtml(businessName);
+    const safeUrl = escapeHtml(dashboardUrl);
+    const subject = businessName ? `Welcome to Relay, ${businessName}` : "Welcome to Relay";
+
+    const text = [
+      displayName ? `Hi ${displayName},` : "Hi there,",
+      "",
+      businessName
+        ? `Welcome to Relay! Your workspace for ${businessName} is ready.`
+        : "Welcome to Relay! Your WhatsApp AI agent and shared inbox workspace is ready.",
+      "",
+      "Here is how to get started whenever you are ready:",
+      "1. Open your dashboard to preview your shared WhatsApp inbox.",
+      "2. Link your WhatsApp number via QR code or test messages in Developers.",
+      "3. Customize your AI agent mode (Copilot, Hybrid, or Autonomous) and business answers in Settings.",
+      "",
+      `Open your dashboard: ${dashboardUrl}`,
+      "",
+      "---",
+      "Powered by Gomelon (https://gomelon.shop)",
+    ].join("\n");
+
+    const html = wrapCardlessEmail(
+      subject,
+      `<p style="margin:0 0 28px 0;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#111827;">Relay</p>
+
+      <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#374151;">${greeting}</p>
+
+      <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#374151;">
+        ${
+          businessName
+            ? `Welcome to Relay! Your workspace for <strong style="color:#111827;font-weight:600;">${safeBusiness}</strong> is set up and ready.`
+            : "Welcome to Relay! Your WhatsApp AI agent and shared inbox workspace is set up and ready."
+        }
+      </p>
+
+      <ul style="margin:0 0 24px 0;padding-left:20px;font-size:14px;line-height:1.7;color:#374151;">
+        <li>Explore your shared WhatsApp inbox and dashboard.</li>
+        <li>Pair your WhatsApp Business number anytime via QR code.</li>
+        <li>Tune your AI agent replies, catalog, or Developer API keys whenever you need.</li>
+      </ul>
+
+      <p style="margin:0 0 28px 0;">
+        <a href="${safeUrl}" style="display:inline-block;padding:12px 22px;background-color:#111827;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600;">Go to dashboard</a>
+      </p>
+
+      <p style="margin:0 0 32px 0;font-size:13px;line-height:1.55;color:#6b7280;">
+        Or open this link in your browser:<br />
+        <a href="${safeUrl}" style="color:#111827;text-decoration:underline;word-break:break-all;">${safeUrl}</a>
       </p>`,
     );
 

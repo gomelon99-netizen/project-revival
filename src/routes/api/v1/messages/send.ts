@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const sendTextSchema = z.object({
-  phone_number_id: z.string().uuid(),
+  phone_number_id: z.string().uuid().or(z.literal("sandbox")),
   to: z.string().min(7).max(120),
   type: z.literal("text").optional().default("text"),
   message: z.string().min(1).max(4096),
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/v1/messages/send")({
           recordApiLog,
           saveIdempotency,
         } = await import("@/lib/developer/auth.server");
-        const auth = await authenticateApiRequest(request, ["messages.send"]);
+        const auth = await authenticateApiRequest(request, ["messages.send", "sandbox.send"]);
         if (!auth.ok) return auth.response;
 
         const endpoint = "/api/v1/messages/send";
@@ -74,6 +74,71 @@ export const Route = createFileRoute("/api/v1/messages/send")({
             requestSummary: raw,
           });
           return apiJson(body, 400, auth.headers);
+        }
+
+        const { isSandboxReference, sendViaSandbox } =
+          await import("@/lib/developer/sandbox.server");
+        if (isSandboxReference(parsed.data.phone_number_id)) {
+          const sandboxSent = await sendViaSandbox({
+            userId: auth.key.userId,
+            to: parsed.data.to,
+            text: parsed.data.message,
+            kind: "message",
+          });
+          if (!sandboxSent.ok) {
+            const body = {
+              success: false,
+              error: {
+                code:
+                  sandboxSent.status === 429
+                    ? "rate_limit_exceeded"
+                    : sandboxSent.status === 400
+                      ? "invalid_recipient"
+                      : "sandbox_unavailable",
+                message: sandboxSent.error,
+                request_id: auth.key.requestId,
+              },
+            };
+            await recordApiLog({
+              key: auth.key,
+              method: "POST",
+              endpoint,
+              statusCode: sandboxSent.status,
+              errorMessage: sandboxSent.error,
+              requestSummary: parsed.data,
+            });
+            return apiJson(body, sandboxSent.status, auth.headers);
+          }
+
+          const messageId = sandboxSent.id || `msg_${auth.key.requestId}`;
+          const responseBody = {
+            success: true,
+            message_id: messageId,
+            status: "sent",
+            provider: "whatsapp_web",
+            sandbox: true,
+            phone_number_id: "sandbox",
+            from: sandboxSent.senderPhone,
+            to: sandboxSent.recipient,
+          };
+          await saveIdempotency({
+            userId: auth.key.userId,
+            idempotencyKey,
+            endpoint,
+            statusCode: 200,
+            responseBody,
+          });
+          await recordApiLog({
+            key: auth.key,
+            method: "POST",
+            endpoint,
+            statusCode: 200,
+            messageId,
+            incrementMessagesSent: true,
+            requestSummary: parsed.data,
+            responseSummary: responseBody,
+          });
+          return apiJson(responseBody, 200, auth.headers);
         }
 
         const { getOwnedConnection, normalizeRecipientJid, sendProviderText } =

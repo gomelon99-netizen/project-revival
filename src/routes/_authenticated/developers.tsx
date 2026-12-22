@@ -4,7 +4,11 @@ import {
   ArrowLeft,
   BarChart3,
   BookOpen,
+  Check,
   Code2,
+  Copy,
+  FileCode2,
+  FlaskConical,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -12,18 +16,22 @@ import {
   PanelLeft,
   Phone,
   Settings,
+  ShieldCheck,
   Store,
   Terminal,
   Webhook,
 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { AiPromptsTab } from "@/components/developers/ai-prompts-tab";
 import { ApiKeysTab } from "@/components/developers/api-keys-tab";
 import { DocsTab } from "@/components/developers/docs-tab";
 import { LogsTab } from "@/components/developers/logs-tab";
 import { NumbersTab } from "@/components/developers/numbers-tab";
+import { OtpTab } from "@/components/developers/otp-tab";
 import { OverviewTab } from "@/components/developers/overview-tab";
+import { SandboxTab } from "@/components/developers/sandbox-tab";
 import { SettingsTab } from "@/components/developers/settings-tab";
 import { UsageTab } from "@/components/developers/usage-tab";
 import { WebhooksTab } from "@/components/developers/webhooks-tab";
@@ -37,7 +45,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useQuery } from "@tanstack/react-query";
 import { useSignOut } from "@/hooks/use-sign-out";
+import { getDeveloperSchemaSql, getSandboxConsole } from "@/lib/developer/portal.functions";
 import type { DeveloperSection } from "@/lib/developer/types";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +66,8 @@ const SECTIONS: { key: DeveloperSection; label: string; icon: typeof LayoutDashb
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "keys", label: "API Keys", icon: KeyRound },
   { key: "numbers", label: "Connected Numbers", icon: Phone },
+  { key: "sandbox", label: "Test Number", icon: FlaskConical },
+  { key: "otp", label: "OTP & Verification", icon: ShieldCheck },
   { key: "docs", label: "API Documentation", icon: BookOpen },
   { key: "prompts", label: "AI Prompts", icon: Terminal },
   { key: "webhooks", label: "Webhooks", icon: Webhook },
@@ -74,6 +86,49 @@ function DevelopersPage() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [schemaMissing, setSchemaMissing] = useState(false);
+  const [sqlText, setSqlText] = useState<string | null>(null);
+  const [sqlLoading, setSqlLoading] = useState(false);
+  const [sqlVisible, setSqlVisible] = useState(false);
+  const [sqlCopied, setSqlCopied] = useState(false);
+
+  const sandboxAdminQuery = useQuery({
+    queryKey: ["dev-sandbox"],
+    queryFn: () => getSandboxConsole(),
+  });
+  const isAdmin = Boolean(sandboxAdminQuery.data?.status.canManage);
+
+  const loadSql = async (): Promise<string | null> => {
+    if (!isAdmin) return null;
+    if (sqlText) return sqlText;
+    setSqlLoading(true);
+    try {
+      const res = await getDeveloperSchemaSql();
+      if (!res.authorized || !res.sql) return null;
+      setSqlText(res.sql);
+      return res.sql;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not load SQL script.");
+      return null;
+    } finally {
+      setSqlLoading(false);
+    }
+  };
+
+  const handleCopySql = async () => {
+    const text = await loadSql();
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    setSqlCopied(true);
+    toast.success("SQL copied. Paste and run it in your Supabase SQL Editor.");
+    window.setTimeout(() => setSqlCopied(false), 1800);
+  };
+
+  const handleToggleSql = async () => {
+    if (!sqlVisible && !sqlText) {
+      await loadSql();
+    }
+    setSqlVisible((v) => !v);
+  };
 
   const activeLabel = SECTIONS.find((s) => s.key === section)?.label ?? "Overview";
 
@@ -303,18 +358,65 @@ function DevelopersPage() {
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6">
           <div className="mx-auto w-full min-w-0 max-w-6xl">
-            {schemaMissing && (
+            {schemaMissing && isAdmin && (
               <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] text-foreground sm:mb-5 sm:p-4 sm:text-xs">
-                <p className="font-semibold">Database setup required</p>
-                <p className="mt-1 leading-relaxed text-muted-foreground">
-                  The Developer Portal tables aren't fully set up (or are missing read grants) in
-                  your Supabase database yet. Run{" "}
-                  <code className="rounded bg-background px-1.5 py-0.5 font-mono text-foreground">
-                    supabase/developer_portal_schema.sql
-                  </code>{" "}
-                  in your Supabase SQL Editor, then refresh this page to enable API keys, webhooks,
-                  logs, and live metrics.
-                </p>
+                <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <p className="font-semibold">Admin notice: database tables incomplete</p>
+                    <p className="mt-1 leading-relaxed text-muted-foreground">
+                      One or more Developer Portal tables are missing in Supabase (only visible to
+                      site admins). Run{" "}
+                      <code className="rounded bg-background px-1.5 py-0.5 font-mono text-foreground">
+                        supabase/developer_portal_schema.sql
+                      </code>{" "}
+                      in your Supabase SQL Editor, then refresh.
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 rounded-md px-3 text-xs"
+                      asChild
+                    >
+                      <Link to="/admin">Admin Console</Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 rounded-md px-3 text-xs"
+                      disabled={sqlLoading}
+                      onClick={() => void handleToggleSql()}
+                    >
+                      <FileCode2 className="size-3.5" />
+                      {sqlVisible ? "Hide SQL" : "View SQL"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 rounded-md px-3 text-xs"
+                      disabled={sqlLoading}
+                      onClick={() => void handleCopySql()}
+                    >
+                      {sqlCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                      {sqlCopied ? "Copied" : "Copy SQL"}
+                    </Button>
+                  </div>
+                </div>
+                {sqlVisible && sqlText && (
+                  <pre className="mt-3 max-h-72 overflow-auto rounded-md border border-border bg-zinc-950 p-3 font-mono text-[10.5px] leading-relaxed text-zinc-100">
+                    {sqlText}
+                  </pre>
+                )}
+              </div>
+            )}
+
+            {schemaMissing && !isAdmin && (
+              <div className="mb-4 rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5 text-[11.5px] text-muted-foreground sm:mb-5">
+                Some developer portal tables are currently being initialized by the site
+                administrator. API documentation, AI prompts, and inline OTP tools remain available.
               </div>
             )}
 
@@ -324,7 +426,11 @@ function DevelopersPage() {
             {section === "keys" && (
               <ApiKeysTab schemaReady={!schemaMissing} onSchemaMissing={setSchemaMissing} />
             )}
-            {section === "numbers" && <NumbersTab />}
+            {section === "numbers" && <NumbersTab onNavigate={setSection} />}
+            {section === "sandbox" && (
+              <SandboxTab onNavigate={setSection} onSchemaMissing={setSchemaMissing} />
+            )}
+            {section === "otp" && <OtpTab onNavigate={setSection} />}
             {section === "docs" && <DocsTab />}
             {section === "prompts" && <AiPromptsTab />}
             {section === "webhooks" && (

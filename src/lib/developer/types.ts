@@ -16,6 +16,31 @@ export const API_SCOPE_GROUPS = [
     ],
   },
   {
+    group: "Verification & OTP",
+    scopes: [
+      {
+        id: "otp.send",
+        label: "Send OTP codes",
+        description: "POST /v1/otp/send (Auth, login & transaction codes)",
+      },
+      {
+        id: "otp.verify",
+        label: "Verify OTP codes",
+        description: "POST /v1/otp/verify (Constant-time code validation)",
+      },
+    ],
+  },
+  {
+    group: "Test Sandbox",
+    scopes: [
+      {
+        id: "sandbox.send",
+        label: "Send via Test Number",
+        description: "Allow phone_number_id: 'sandbox' for real test sends",
+      },
+    ],
+  },
+  {
     group: "Contacts",
     scopes: [
       { id: "contacts.read", label: "Read contacts", description: "GET /v1/contacts" },
@@ -112,6 +137,23 @@ export const WEBHOOK_EVENT_GROUPS = [
     ],
   },
   {
+    group: "OTP Verification",
+    events: [
+      {
+        id: "otp.sent",
+        label: "otp.sent",
+        description: "Fired when a verification OTP is generated and sent.",
+        supported: true,
+      },
+      {
+        id: "otp.verified",
+        label: "otp.verified",
+        description: "Fired when a recipient successfully verifies an OTP.",
+        supported: true,
+      },
+    ],
+  },
+  {
     group: "Conversations",
     events: [
       {
@@ -189,7 +231,20 @@ export const ALL_WEBHOOK_EVENTS: WebhookEventType[] = WEBHOOK_EVENT_GROUPS.flatM
 );
 
 export type DeveloperSection =
-  "overview" | "keys" | "numbers" | "docs" | "prompts" | "webhooks" | "logs" | "usage" | "settings";
+  | "overview"
+  | "keys"
+  | "numbers"
+  | "otp"
+  | "sandbox"
+  | "docs"
+  | "prompts"
+  | "webhooks"
+  | "logs"
+  | "usage"
+  | "settings";
+
+export const SANDBOX_NUMBER_ALIAS = "sandbox";
+export const SANDBOX_SESSION_UUID = "00000000-0000-4000-8000-000000000001";
 
 export const PROVIDER_CAPABILITIES = {
   whatsapp_web: {

@@ -90,6 +90,8 @@ export function OnboardingProvider({
   const [celebration, setCelebration] = useState<{
     businessName: string;
     offeringType: "products" | "services";
+    skipped?: boolean;
+    welcomeEmailSent?: boolean;
   } | null>(null);
 
   const openOnboarding = useCallback((step?: number) => {
@@ -125,7 +127,7 @@ export function OnboardingProvider({
 
   const onboardingCompleted = settings.data.knowledge.onboardingCompleted === true;
 
-  // Hard gate: nobody accesses the real dashboard routes until onboarding is finished.
+  // Hard gate: nobody accesses the real dashboard routes until onboarding is finished or skipped.
   if (!onboardingCompleted || celebration !== null) {
     return (
       <OnboardingContext.Provider value={{ openOnboarding }}>
@@ -135,6 +137,8 @@ export function OnboardingProvider({
           <WelcomeCelebration
             businessName={celebration.businessName}
             offeringType={celebration.offeringType}
+            skipped={celebration.skipped}
+            welcomeEmailSent={celebration.welcomeEmailSent}
             onContinue={handleFinishCelebration}
           />
         ) : (

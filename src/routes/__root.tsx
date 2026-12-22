@@ -12,7 +12,6 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { readLastWorkspace, sanitizeRedirectTarget } from "@/lib/workspace-route";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -146,31 +145,38 @@ function RootComponent() {
       }
     });
 
-    const redirectIfOnAuthPage = () => {
-      const { pathname, search } = router.state.location;
-      if (pathname === "/auth") {
-        const raw = (search as Record<string, unknown>)["redirect"];
-        const destination =
-          typeof raw === "string" && raw.startsWith("/")
-            ? sanitizeRedirectTarget(raw)
-            : readLastWorkspace();
-        void router.navigate({ to: destination, replace: true });
+    const enforceNotDeleted = (
+      session: { user?: { email?: string; app_metadata?: Record<string, unknown> } } | null,
+    ) => {
+      const status = session?.user?.app_metadata?.["deletion_status"];
+      if (status !== "pending" && status !== "restoration_requested") return false;
+      activeUserIdRef.current = null;
+      queryClient.clear();
+      void supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      const email = session?.user?.email?.trim() ?? "";
+      if (router.state.location.pathname !== "/auth") {
+        void router.navigate({
+          to: "/auth",
+          search: { scheduled: "1", ...(email ? { email } : {}) },
+          replace: true,
+        });
       }
+      return true;
     };
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUserId = session?.user?.id ?? null;
       if (event === "INITIAL_SESSION") {
+        if (enforceNotDeleted(session)) return;
         activeUserIdRef.current = nextUserId;
-        if (nextUserId) redirectIfOnAuthPage();
         return;
       }
       if (event === "SIGNED_IN") {
+        if (enforceNotDeleted(session)) return;
         // Supabase re-emits SIGNED_IN on tab refocus/token recovery/initial hydration for the same user;
         // only invalidate when transitioning from signed-out (or switching to a different user).
         const prevUserId = activeUserIdRef.current;
         activeUserIdRef.current = nextUserId;
-        if (nextUserId) redirectIfOnAuthPage();
         if (prevUserId === nextUserId || (prevUserId === undefined && nextUserId !== null)) {
           return;
         }
@@ -185,6 +191,7 @@ function RootComponent() {
         return;
       }
       if (event === "USER_UPDATED") {
+        if (enforceNotDeleted(session)) return;
         activeUserIdRef.current = nextUserId;
         void router.invalidate();
         void queryClient.invalidateQueries();

@@ -11,20 +11,38 @@ export const Route = createFileRoute("/api/v1/numbers/")({
 
         const { getConnectionCapabilities, listOwnedConnections } =
           await import("@/lib/developer/provider.server");
-        const rows = await listOwnedConnections(auth.key.userId);
+        const { getSandboxLiveStatus } = await import("@/lib/developer/sandbox.server");
+        const [rows, sandbox] = await Promise.all([
+          listOwnedConnections(auth.key.userId),
+          getSandboxLiveStatus({ userId: auth.key.userId }),
+        ]);
         const capabilities = getConnectionCapabilities();
-        const data = rows
-          .filter((r) => canAccessSession(auth.key, r.id))
-          .map((r) => ({
-            id: r.id,
-            phone_number: r.phone_number ? `+${r.phone_number}` : null,
+        const data = [
+          ...rows
+            .filter((r) => canAccessSession(auth.key, r.id))
+            .map((r) => ({
+              id: r.id,
+              phone_number: r.phone_number ? `+${r.phone_number}` : null,
+              provider: "whatsapp_web",
+              sandbox: false,
+              status: r.connection_status,
+              api_available: r.connection_status === "connected",
+              last_connected_at: r.last_connected_at,
+              updated_at: r.updated_at,
+              capabilities,
+            })),
+          {
+            id: "sandbox",
+            phone_number: sandbox.phoneNumber,
             provider: "whatsapp_web",
-            status: r.connection_status,
-            api_available: r.connection_status === "connected",
-            last_connected_at: r.last_connected_at,
-            updated_at: r.updated_at,
+            sandbox: true,
+            status: sandbox.status,
+            api_available: sandbox.status === "connected",
+            last_connected_at: sandbox.lastConnectedAt,
+            updated_at: null,
             capabilities,
-          }));
+          },
+        ];
 
         await recordApiLog({
           key: auth.key,

@@ -232,11 +232,12 @@ export const requestAccountRestoration = createServerFn({ method: "POST" })
       .in("status", ["pending", "restoration_requested"])
       .maybeSingle();
 
-    if (!queueRes.error && queueRes.data) {
-      targetUserId = queueRes.data.user_id;
+    if (!queueRes.error && queueRes.data && typeof queueRes.data.user_id === "string") {
+      const uid = queueRes.data.user_id;
+      targetUserId = uid;
       displayName = queueRes.data.display_name || displayName;
       scheduledFor = queueRes.data.scheduled_for;
-      const u = await supabaseAdmin.auth.admin.getUserById(targetUserId);
+      const u = await supabaseAdmin.auth.admin.getUserById(uid);
       if (u.data.user?.app_metadata) {
         appMeta = u.data.user.app_metadata as Record<string, unknown>;
       }
@@ -449,5 +450,30 @@ export const confirmAccountRestoration = createServerFn({ method: "POST" })
       }
 
       return { ok: true, email };
+    },
+  );
+
+const welcomeEmailInputSchema = z.object({
+  origin: z.string().trim().max(300).optional(),
+  businessName: z.string().trim().max(160).optional(),
+});
+
+export const sendMyWelcomeEmail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data?: { origin?: string; businessName?: string }) =>
+    welcomeEmailInputSchema.parse(data ?? {}),
+  )
+  .handler(
+    async ({
+      context,
+      data,
+    }): Promise<{ sent: boolean; alreadySent: boolean; error: string | null }> => {
+      const { maybeSendWelcomeEmail } = await import("./welcome-email.server");
+      return maybeSendWelcomeEmail({
+        userId: context.userId,
+        claimsEmail: context.claims["email"],
+        businessName: data.businessName,
+        origin: data.origin,
+      });
     },
   );

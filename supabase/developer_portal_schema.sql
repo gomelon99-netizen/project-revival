@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
   environment text NOT NULL DEFAULT 'live' CHECK (environment IN ('live', 'test')),
   key_prefix text NOT NULL,
   key_hash text NOT NULL UNIQUE,
+  key_encrypted text,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked', 'expired')),
   allowed_session_ids uuid[], -- NULL means all connected numbers owned by user_id
   rate_limit_per_min integer NOT NULL DEFAULT 60 CHECK (rate_limit_per_min BETWEEN 1 AND 600),
@@ -46,6 +47,8 @@ CREATE TABLE IF NOT EXISTS public.api_keys (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.api_keys ADD COLUMN IF NOT EXISTS key_encrypted text;
 
 CREATE INDEX IF NOT EXISTS api_keys_user_idx ON public.api_keys(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS api_keys_hash_idx ON public.api_keys(key_hash);
@@ -276,3 +279,133 @@ GRANT SELECT (
   created_at,
   updated_at
 ) ON public.developer_webhooks TO authenticated;
+
+-- 11. OTP verification challenges (plaintext OTP codes are NEVER stored; HMAC-SHA256 hash only)
+CREATE TABLE IF NOT EXISTS public.otp_verifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  session_id uuid,
+  sender_kind text NOT NULL DEFAULT 'connected' CHECK (sender_kind IN ('connected', 'sandbox')),
+  recipient text NOT NULL,
+  recipient_jid text NOT NULL,
+  purpose text NOT NULL DEFAULT 'auth',
+  app_name text NOT NULL DEFAULT 'Relay',
+  code_hash text NOT NULL,
+  code_length integer NOT NULL DEFAULT 6 CHECK (code_length BETWEEN 4 AND 8),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'expired', 'locked', 'cancelled')),
+  attempts integer NOT NULL DEFAULT 0,
+  max_attempts integer NOT NULL DEFAULT 5 CHECK (max_attempts BETWEEN 1 AND 10),
+  provider_message_id text,
+  metadata jsonb,
+  expires_at timestamptz NOT NULL,
+  verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS otp_verifications_user_idx
+  ON public.otp_verifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS otp_verifications_lookup_idx
+  ON public.otp_verifications(user_id, recipient_jid, purpose, status, expires_at DESC);
+
+-- 12. Platform test number (sandbox) send log & per-user quota ledger
+CREATE TABLE IF NOT EXISTS public.sandbox_test_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  recipient text NOT NULL,
+  recipient_jid text NOT NULL,
+  kind text NOT NULL DEFAULT 'message' CHECK (kind IN ('message', 'otp')),
+  message_preview text NOT NULL DEFAULT '',
+  provider_message_id text,
+  status text NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'failed')),
+  error_message text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS sandbox_test_messages_user_idx
+  ON public.sandbox_test_messages(user_id, created_at DESC);
+
+ALTER TABLE public.otp_verifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sandbox_test_messages ENABLE ROW LEVEL SECURITY;
+
+GRANT ALL ON public.otp_verifications TO service_role;
+REVOKE ALL ON public.otp_verifications FROM anon;
+DROP POLICY IF EXISTS otp_verifications_owner_select ON public.otp_verifications;
+CREATE POLICY otp_verifications_owner_select
+  ON public.otp_verifications FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
+
+REVOKE ALL ON public.otp_verifications FROM authenticated;
+GRANT SELECT (
+  id,
+  user_id,
+  session_id,
+  sender_kind,
+  recipient,
+  recipient_jid,
+  purpose,
+  app_name,
+  code_length,
+  status,
+  attempts,
+  max_attempts,
+  provider_message_id,
+  metadata,
+  expires_at,
+  verified_at,
+  created_at,
+  updated_at
+) ON public.otp_verifications TO authenticated;
+
+GRANT ALL ON public.sandbox_test_messages TO service_role;
+REVOKE ALL ON public.sandbox_test_messages FROM anon;
+DROP POLICY IF EXISTS sandbox_test_messages_owner_select ON public.sandbox_test_messages;
+CREATE POLICY sandbox_test_messages_owner_select
+  ON public.sandbox_test_messages FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
+GRANT SELECT ON public.sandbox_test_messages TO authenticated;
+
+-- 13. Platform administrators (service_role / SQL Editor managed only; controls shared Test Number)
+CREATE TABLE IF NOT EXISTS public.platform_admins (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  email text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.platform_admins TO service_role;
+REVOKE ALL ON public.platform_admins FROM anon;
+REVOKE ALL ON public.platform_admins FROM authenticated;
+
+-- 14. Reusable OTP flows/templates created by developers for their apps
+CREATE TABLE IF NOT EXISTS public.otp_templates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  purpose text NOT NULL DEFAULT 'auth',
+  app_name text NOT NULL DEFAULT 'My App',
+  phone_number_id text NOT NULL DEFAULT 'sandbox',
+  code_length integer NOT NULL DEFAULT 6 CHECK (code_length BETWEEN 4 AND 8),
+  expiry_minutes integer NOT NULL DEFAULT 10 CHECK (expiry_minutes BETWEEN 1 AND 30),
+  max_attempts integer NOT NULL DEFAULT 5 CHECK (max_attempts BETWEEN 1 AND 10),
+  message_template text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS otp_templates_user_idx
+  ON public.otp_templates(user_id, created_at DESC);
+
+ALTER TABLE public.otp_templates ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.otp_templates TO service_role;
+REVOKE ALL ON public.otp_templates FROM anon;
+DROP POLICY IF EXISTS otp_templates_owner_select ON public.otp_templates;
+CREATE POLICY otp_templates_owner_select
+  ON public.otp_templates FOR SELECT TO authenticated
+  USING (auth.uid() = user_id);
+GRANT SELECT ON public.otp_templates TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+
+
