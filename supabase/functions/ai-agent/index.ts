@@ -102,7 +102,9 @@ Deno.serve(async (request: Request) => {
   const text = payload?.choices?.[0]?.message?.content;
   if (typeof text !== "string" || !text.trim()) {
     if (!body.jsonMode) {
-      return json({ text: "A professional business providing high-quality goods and dependable service." });
+      return json({
+        text: "A professional business providing high-quality goods and dependable service.",
+      });
     }
     return json({
       text: JSON.stringify({

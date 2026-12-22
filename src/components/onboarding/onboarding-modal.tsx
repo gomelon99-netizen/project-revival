@@ -265,22 +265,25 @@ function readStoredOnboardingDraft(
   }
 }
 
-export function resolveFirstPendingStep(settings: AgentSettings): number {
-  const k = settings.knowledge;
+export function resolveFirstPendingStep(
+  settings: AgentSettings,
+  draftSettings?: Partial<AgentSettings>,
+): number {
+  const merged = draftSettings ? mergeDraftWithInitial(settings, draftSettings) : settings;
+  const k = merged.knowledge;
   if (!k.businessName.trim()) return 1;
-  if (!k.category.trim()) return 2;
+  if (!k.category.trim() || !k.business.trim()) return 2;
 
   const hasProducts = k.productsStructured.some(isPopulatedProduct) || Boolean(k.products.trim());
   const hasServices = k.servicesStructured.some(isPopulatedService) || Boolean(k.services.trim());
   if (!hasProducts && !hasServices) return 3;
 
-  const hasHours = k.openingHours.some((row) => row.enabled);
   const hasFaqs =
     k.faqEntries.some((faq) => Boolean(faq.question.trim() || faq.answer.trim())) ||
     Boolean(k.faq.trim());
   const hasPolicies =
     k.policyEntries.some((policy) => Boolean(policy.trim())) || Boolean(k.policies.trim());
-  if (!hasHours && !hasFaqs && !hasPolicies) return 4;
+  if (!hasFaqs && !hasPolicies) return 4;
 
   return 1;
 }
@@ -316,11 +319,17 @@ export function OnboardingModal({
     if (typeof initialStep === "number" && initialStep >= 1 && initialStep <= TOTAL_STEPS) {
       return initialStep;
     }
+    const effectiveDraft = mergeDraftWithInitial(initialSettings, stored?.draft);
     const savedStep = stored?.step;
-    if (typeof savedStep === "number" && savedStep >= 1 && savedStep <= TOTAL_STEPS) {
+    if (
+      typeof savedStep === "number" &&
+      savedStep >= 1 &&
+      savedStep <= TOTAL_STEPS &&
+      (savedStep > 1 || !effectiveDraft.knowledge.businessName.trim())
+    ) {
       return savedStep;
     }
-    return resolveFirstPendingStep(initialSettings);
+    return resolveFirstPendingStep(initialSettings, stored?.draft);
   });
 
   useEffect(() => {

@@ -156,7 +156,12 @@ function SettingsPage() {
               and AI agent together.
             </p>
           </div>
-          <Button type="button" variant="outline" className="shrink-0" onClick={openOnboarding}>
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            onClick={() => openOnboarding()}
+          >
             Open setup guide
           </Button>
         </section>

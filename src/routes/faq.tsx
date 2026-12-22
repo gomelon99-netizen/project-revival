@@ -39,7 +39,11 @@ export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
       { title: "FAQs — relay" },
-      { name: "description", content: "Frequently asked questions about linking WhatsApp, privacy, AI reply modes, and security." },
+      {
+        name: "description",
+        content:
+          "Frequently asked questions about linking WhatsApp, privacy, AI reply modes, and security.",
+      },
     ],
   }),
   component: FaqPage,
@@ -64,7 +68,8 @@ function FaqPage() {
               Frequently Asked Questions
             </h1>
             <p className="mt-3 text-base text-muted-foreground">
-              Everything you need to know about setting up and running relay on your WhatsApp business number.
+              Everything you need to know about setting up and running relay on your WhatsApp
+              business number.
             </p>
           </Reveal>
 
@@ -73,8 +78,12 @@ function FaqPage() {
           </div>
 
           <div className="mt-16 rounded-2xl border border-border bg-secondary/30 p-8 text-center">
-            <h2 className="font-display text-xl font-semibold text-foreground">Have another question?</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Our support team is always happy to help.</p>
+            <h2 className="font-display text-xl font-semibold text-foreground">
+              Have another question?
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Our support team is always happy to help.
+            </p>
             <Button asChild variant="outline" className="mt-6 rounded-full">
               <a href={`mailto:${SITE.email}`}>Email support</a>
             </Button>

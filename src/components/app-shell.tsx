@@ -59,6 +59,7 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
 function SetupBanner() {
   const settings = useQuery(agentSettingsQuery());
   const { openOnboarding } = useOnboarding();
+  const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(false);
   const data = settings.data;
   if (!data || dismissed) return null;
@@ -80,19 +81,15 @@ function SetupBanner() {
   const isRulesPending = !hasFaqsOrPolicies;
   const isAgentIdentityPending = !data.personality.name.trim();
 
-  const firstPendingStep = isBusinessNamePending
-    ? 1
-    : isCategoryPending || isDescriptionPending
-      ? 2
-      : isCatalogPending
-        ? 3
-        : isRulesPending
-          ? 4
-          : 1;
-
   const offeringMode = resolveOfferingMode(k);
 
-  const pending = [
+  type PendingSection = {
+    label: string;
+    step: 1 | 2 | 3 | 4 | null;
+    to: "/business" | "/commerce" | "/agent";
+  };
+
+  const pending: PendingSection[] = [
     isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" as const } : null,
     isCategoryPending || isDescriptionPending
       ? { label: "Business category & description", step: 2, to: "/business" as const }
@@ -106,12 +103,21 @@ function SetupBanner() {
       : null,
     isRulesPending ? { label: "FAQs and policies", step: 4, to: "/business" as const } : null,
     isAgentIdentityPending
-      ? { label: "Agent identity & persona", step: 1, to: "/agent" as const }
+      ? { label: "Agent identity & persona", step: null, to: "/agent" as const }
       : null,
-  ].filter(
-    (item): item is { label: string; step: number; to: "/business" | "/commerce" | "/agent" } =>
-      Boolean(item),
-  );
+  ].filter((item): item is PendingSection => Boolean(item));
+
+  if (pending.length === 0) return null;
+
+  const firstPending = pending[0]!;
+
+  const handleStartSetup = () => {
+    if (typeof firstPending.step === "number") {
+      openOnboarding(firstPending.step);
+    } else {
+      void navigate({ to: firstPending.to });
+    }
+  };
 
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
@@ -121,8 +127,8 @@ function SetupBanner() {
       <Button
         type="button"
         size="sm"
-        onClick={() => openOnboarding(firstPendingStep)}
-        className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
+        onClick={handleStartSetup}
+        className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
       >
         Start guided setup
       </Button>
@@ -146,17 +152,19 @@ function SetupBanner() {
                 <div key={item.label} className="flex items-center justify-between py-3 gap-2">
                   <span className="text-sm font-medium text-foreground">{item.label}</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <DialogClose asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openOnboarding(item.step)}
-                        className="h-8 text-xs font-medium cursor-pointer"
-                      >
-                        Step {item.step} →
-                      </Button>
-                    </DialogClose>
+                    {typeof item.step === "number" && (
+                      <DialogClose asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openOnboarding(item.step!)}
+                          className="h-8 text-xs font-medium cursor-pointer"
+                        >
+                          Step {item.step} →
+                        </Button>
+                      </DialogClose>
+                    )}
                     <DialogClose asChild>
                       <Link
                         to={item.to}

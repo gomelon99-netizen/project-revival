@@ -15,9 +15,12 @@ export const Route = createFileRoute("/_authenticated")({
     const { data, error } = await supabase.auth.getUser();
     let user = data.user;
     if (!user && error) {
-      const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
+      const status =
+        "status" in error && typeof error.status === "number" ? error.status : undefined;
       const isRetryable =
-        error.name === "AuthRetryableFetchError" || status === 0 || (status !== undefined && status >= 500);
+        error.name === "AuthRetryableFetchError" ||
+        status === 0 ||
+        (status !== undefined && status >= 500);
       if (isRetryable) {
         const { data: sessionData } = await supabase.auth.getSession();
         user = sessionData.session?.user ?? null;
