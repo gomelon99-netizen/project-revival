@@ -84,6 +84,10 @@ function AuthPage() {
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [country, setCountry] = useState("United States");
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,9 +147,31 @@ function AuthPage() {
     setDeletionNotice(null);
     setSentTo(null);
     setShowPassword(false);
+    setFirstName("");
+    setLastName("");
+    setCountry("United States");
+    setTermsAccepted(false);
   };
 
   const submit = async () => {
+    if (mode === "sign-up") {
+      if (!firstName.trim()) {
+        setError("Please enter your first name.");
+        return;
+      }
+      if (!lastName.trim()) {
+        setError("Please enter your second name.");
+        return;
+      }
+      if (!country.trim()) {
+        setError("Please select your country.");
+        return;
+      }
+      if (!termsAccepted) {
+        setError("You must accept the terms and confirm you are 18 or older to create an account.");
+        return;
+      }
+    }
     setBusy(true);
     setError(null);
     setDeletionNotice(null);
@@ -160,13 +186,26 @@ function AuthPage() {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/auth` },
+          options: {
+            data: {
+              first_name: firstName.trim(),
+              last_name: lastName.trim(),
+              full_name: `${firstName.trim()} ${lastName.trim()}`,
+              country: country.trim(),
+              age_verified: true,
+              terms_accepted: true,
+            },
+            emailRedirectTo: `${window.location.origin}/auth`,
+          },
         });
         if (signUpError) throw signUpError;
         if (data.session) {
-          void sendWelcomeEmailFn({ data: { origin: window.location.origin } }).catch(
-            () => undefined,
-          );
+          void sendWelcomeEmailFn({
+            data: {
+              origin: window.location.origin,
+              businessName: `${firstName.trim()}'s Workspace`,
+            },
+          }).catch(() => undefined);
           await navigate({ to: resolveDestination(), replace: true });
         } else {
           setSentTo({ email, kind: "confirm" });
@@ -458,6 +497,47 @@ function AuthPage() {
                     void submit();
                   }}
                 >
+                  {mode === "sign-up" && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="first-name"
+                          className="text-xs font-semibold text-foreground"
+                        >
+                          First name
+                        </Label>
+                        <Input
+                          id="first-name"
+                          type="text"
+                          autoComplete="given-name"
+                          placeholder="Jane"
+                          required
+                          value={firstName}
+                          onChange={(event) => setFirstName(event.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="last-name"
+                          className="text-xs font-semibold text-foreground"
+                        >
+                          Second name
+                        </Label>
+                        <Input
+                          id="last-name"
+                          type="text"
+                          autoComplete="family-name"
+                          placeholder="Doe"
+                          required
+                          value={lastName}
+                          onChange={(event) => setLastName(event.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-semibold text-foreground">
                       Work email
@@ -473,6 +553,49 @@ function AuthPage() {
                       className={inputClass}
                     />
                   </div>
+
+                  {mode === "sign-up" && (
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="country-select"
+                        className="text-xs font-semibold text-foreground"
+                      >
+                        Country
+                      </Label>
+                      <select
+                        id="country-select"
+                        value={country}
+                        onChange={(event) => setCountry(event.target.value)}
+                        className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-foreground focus:ring-2 focus:ring-foreground/15 focus:outline-none"
+                      >
+                        {[
+                          "United States",
+                          "United Kingdom",
+                          "Kenya",
+                          "Canada",
+                          "Australia",
+                          "Germany",
+                          "France",
+                          "India",
+                          "Nigeria",
+                          "South Africa",
+                          "Ghana",
+                          "Uganda",
+                          "Tanzania",
+                          "Rwanda",
+                          "Brazil",
+                          "Mexico",
+                          "United Arab Emirates",
+                          "Singapore",
+                          "Other",
+                        ].map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {mode !== "forgot" && (
                     <div className="space-y-1.5">
@@ -522,6 +645,41 @@ function AuthPage() {
                           Minimum 8 characters. Keep it unique to this workspace.
                         </p>
                       )}
+                    </div>
+                  )}
+
+                  {mode === "sign-up" && (
+                    <div className="space-y-2 pt-1">
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={termsAccepted}
+                          onChange={(e) => setTermsAccepted(e.target.checked)}
+                          required
+                          className="mt-0.5 size-4 rounded border-border accent-foreground"
+                        />
+                        <span>
+                          I confirm that I am{" "}
+                          <strong className="text-foreground font-semibold">
+                            18 years of age or older
+                          </strong>{" "}
+                          and agree to the{" "}
+                          <Link
+                            to="/terms"
+                            className="font-medium text-foreground underline underline-offset-2"
+                          >
+                            Terms of Service
+                          </Link>{" "}
+                          and{" "}
+                          <Link
+                            to="/privacy"
+                            className="font-medium text-foreground underline underline-offset-2"
+                          >
+                            Privacy Policy
+                          </Link>
+                          .
+                        </span>
+                      </label>
                     </div>
                   )}
 
