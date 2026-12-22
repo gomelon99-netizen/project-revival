@@ -52,7 +52,7 @@ const PROMISES = [
 
 function SecurityPage() {
   return (
-    <div className="site-violet flex min-h-dvh flex-col bg-background">
+    <div className="site-violet flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
 
       <main className="flex-1">

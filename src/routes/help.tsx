@@ -236,7 +236,7 @@ const HELP_CATEGORIES: HelpCategory[] = [
       },
       {
         q: "Which media types and file sizes does the API support?",
-        a: "On Baileys-linked WhatsApp numbers, POST /api/v1/messages/media supports image, audio, and document files up to 5 MB via public HTTPS media_url or base64 data with mime_type. Video returns HTTP 400 unsupported_media_type.",
+        a: "On connected WhatsApp numbers, POST /api/v1/messages/media supports image, audio, and document files up to 5 MB via public HTTPS media_url or base64 data with mime_type. Video returns HTTP 400 unsupported_media_type.",
       },
       {
         q: "Which webhook events are delivered and how do I verify them?",
@@ -386,7 +386,7 @@ function HelpPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
 
       <main className="flex-1">
@@ -592,7 +592,7 @@ function HelpPage() {
                         )}
                       </Reveal>
 
-                      <Reveal variant="right" delay={80}>
+                      <Reveal variant="right" delay={80} className="min-w-0">
                         <FaqList
                           items={cat.items}
                           defaultOpen={normalizedQuery ? 0 : idx === 0 ? 0 : null}

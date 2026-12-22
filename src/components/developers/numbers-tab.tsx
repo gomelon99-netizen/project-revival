@@ -42,7 +42,7 @@ function InlineQrCode({ value }: { value: string | null }) {
   }, [value]);
 
   return (
-    <div className="mx-auto flex size-52 items-center justify-center rounded-lg border border-border bg-white p-3">
+    <div className="mx-auto flex size-44 items-center justify-center rounded-lg border border-border bg-white p-2.5 sm:size-52 sm:p-3">
       {src ? (
         <img src={src} alt="QR code to link WhatsApp" className="size-full" />
       ) : (
@@ -111,18 +111,18 @@ export function NumbersTab() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             Connected Numbers
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Use a line's <code className="font-mono">phone_number_id</code> in every Messaging API
             request.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -203,88 +203,139 @@ export function NumbersTab() {
           )}
 
           {dbNumbers.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-border bg-card">
-              <table className="w-full min-w-[680px] text-left text-xs">
-                <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2.5">Connection</th>
-                    <th className="px-4 py-2.5">phone_number_id</th>
-                    <th className="px-4 py-2.5">Provider</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5">API available</th>
-                    <th className="px-4 py-2.5">Connected</th>
-                    <th className="px-4 py-2.5">Last activity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {dbNumbers.map((n) => (
-                    <tr key={n.id}>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-foreground">{n.connectionName}</p>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              {/* Mobile compact cards */}
+              <div className="divide-y divide-border sm:hidden">
+                {dbNumbers.map((n) => (
+                  <div key={n.id} className="space-y-2 p-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">{n.connectionName}</p>
                         <p className="font-mono text-[11px] text-muted-foreground">
                           {n.phoneNumber ?? "Not paired"}
                         </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <code className="font-mono text-[11px] text-foreground" title={n.id}>
-                            {n.id}
-                          </code>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-6 rounded-md"
-                            aria-label="Copy phone_number_id"
-                            onClick={() => void copyId(n.id)}
-                          >
-                            {copiedId === n.id ? (
-                              <Check className="size-3" />
-                            ) : (
-                              <Copy className="size-3" />
-                            )}
-                          </Button>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{n.providerLabel}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={cn(
-                            "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
-                            n.status === "connected"
-                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                              : "bg-secondary text-muted-foreground",
-                          )}
-                        >
-                          {n.status.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {n.apiAvailable ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                            <Check className="size-3.5" /> Yes
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-muted-foreground">
-                            <X className="size-3.5" /> No
-                          </span>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] capitalize",
+                          n.status === "connected"
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "bg-secondary text-muted-foreground",
                         )}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(n.connectedAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(n.lastActivityAt).toLocaleString()}
-                      </td>
+                      >
+                        {n.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 rounded border border-border bg-secondary/30 px-2 py-1">
+                      <code className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-foreground">
+                        {n.id}
+                      </code>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 shrink-0 rounded-md"
+                        aria-label="Copy phone_number_id"
+                        onClick={() => void copyId(n.id)}
+                      >
+                        {copiedId === n.id ? (
+                          <Check className="size-3" />
+                        ) : (
+                          <Copy className="size-3" />
+                        )}
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
+                      <span>{n.providerLabel}</span>
+                      <span>API: {n.apiAvailable ? "Available" : "Unavailable"}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2.5">Connection</th>
+                      <th className="px-4 py-2.5">phone_number_id</th>
+                      <th className="px-4 py-2.5">Provider</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      <th className="px-4 py-2.5">API available</th>
+                      <th className="px-4 py-2.5">Connected</th>
+                      <th className="px-4 py-2.5">Last activity</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {dbNumbers.map((n) => (
+                      <tr key={n.id}>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-foreground">{n.connectionName}</p>
+                          <p className="font-mono text-[11px] text-muted-foreground">
+                            {n.phoneNumber ?? "Not paired"}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5">
+                            <code className="font-mono text-[11px] text-foreground" title={n.id}>
+                              {n.id}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-6 rounded-md"
+                              aria-label="Copy phone_number_id"
+                              onClick={() => void copyId(n.id)}
+                            >
+                              {copiedId === n.id ? (
+                                <Check className="size-3" />
+                              ) : (
+                                <Copy className="size-3" />
+                              )}
+                            </Button>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{n.providerLabel}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
+                              n.status === "connected"
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "bg-secondary text-muted-foreground",
+                            )}
+                          >
+                            {n.status.replace("_", " ")}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {n.apiAvailable ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                              <Check className="size-3.5" /> Yes
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-muted-foreground">
+                              <X className="size-3.5" /> No
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {new Date(n.connectedAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {new Date(n.lastActivityAt).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           <div className="rounded-lg border border-border bg-card p-4 text-xs">
             <h3 className="mb-2 font-semibold text-foreground">
-              Provider capabilities (WhatsApp Web / Baileys)
+              Provider capabilities (WhatsApp Web)
             </h3>
             <div className="grid gap-2 text-muted-foreground sm:grid-cols-3">
               <p>
@@ -295,8 +346,7 @@ export function NumbersTab() {
                 <strong className="text-foreground">Supported (≤ 5 MB)</strong>
               </p>
               <p>
-                Video & Meta templates:{" "}
-                <strong className="text-foreground">Not supported on Baileys</strong>
+                Video & Meta templates: <strong className="text-foreground">Not supported</strong>
               </p>
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
@@ -309,7 +359,7 @@ export function NumbersTab() {
 
       {/* Connect / Add / Switch WhatsApp Dialog */}
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto p-4 sm:w-full sm:max-w-md sm:p-6">
           <DialogHeader>
             <DialogTitle>
               {hasConnectedDb || liveSnapshot?.status === "connected"
@@ -317,8 +367,7 @@ export function NumbersTab() {
                 : "Connect a WhatsApp number"}
             </DialogTitle>
             <DialogDescription>
-              Each workspace currently supports one active WhatsApp Web (Baileys) connection at a
-              time.
+              Each workspace currently supports one active WhatsApp Web connection at a time.
             </DialogDescription>
           </DialogHeader>
 
@@ -405,7 +454,7 @@ export function NumbersTab() {
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-between">
+          <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-between sm:space-x-0">
             <Button size="sm" variant="outline" className="h-8 rounded-md px-3 text-xs" asChild>
               <Link to="/inbox" onClick={() => setConnectOpen(false)}>
                 Open Conversations

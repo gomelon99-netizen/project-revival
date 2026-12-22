@@ -139,7 +139,7 @@ export function LegalPage({
   children?: ReactNode;
 }) {
   return (
-    <div className="bg-background">
+    <div className="overflow-x-clip bg-background">
       <section className="border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
           <p className="text-sm font-medium text-primary">{doc.kicker}</p>
@@ -165,7 +165,7 @@ export function LegalPage({
       </section>
 
       <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 lg:py-20">
-        <article className="legal-prose mx-auto max-w-[46rem]">
+        <article className="legal-prose mx-auto min-w-0 max-w-[46rem]">
           {children}
           {doc.sections.map((s, i) => (
             <section key={s.id} id={s.id}>

@@ -186,18 +186,20 @@ export function WebhooksTab({
   const deliveries = deliveriesQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Webhooks</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            Webhooks
+          </h2>
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Receive real-time signed HTTPS events for incoming WhatsApp messages, statuses,
             conversations, and AI actions.
           </p>
         </div>
         <Button
           size="sm"
-          className="h-8 rounded-md px-3 text-xs"
+          className="h-8 w-fit shrink-0 rounded-md px-3 text-xs"
           disabled={!schemaReady}
           onClick={() => setCreateOpen(true)}
         >
@@ -207,7 +209,7 @@ export function WebhooksTab({
 
       {/* Registered endpoints */}
       {hooks.length === 0 ? (
-        <div className="flex flex-col items-center rounded-lg border border-border bg-card px-6 py-12 text-center">
+        <div className="flex flex-col items-center rounded-lg border border-border bg-card px-4 py-10 text-center sm:px-6 sm:py-12">
           <Webhook className="mb-2 size-6 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">No webhooks registered</p>
           <p className="mt-1 max-w-sm text-xs text-muted-foreground">
@@ -218,8 +220,11 @@ export function WebhooksTab({
       ) : (
         <div className="space-y-3">
           {hooks.map((hook) => (
-            <div key={hook.id} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <div
+              key={hook.id}
+              className="min-w-0 overflow-hidden rounded-lg border border-border bg-card p-3 sm:p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-foreground">{hook.name}</span>
@@ -296,12 +301,12 @@ export function WebhooksTab({
 
       {/* Delivery history */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h3 className="text-sm font-semibold text-foreground">Delivery history</h3>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-8 rounded-md border border-border bg-card px-2 text-xs"
+            className="h-8 w-full rounded-md border border-border bg-card px-2 text-xs sm:w-auto"
           >
             <option value="all">All statuses</option>
             <option value="delivered">Delivered</option>
@@ -310,44 +315,28 @@ export function WebhooksTab({
           </select>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
           {deliveries.length === 0 ? (
             <p className="px-4 py-8 text-center text-xs text-muted-foreground">
               No webhook deliveries recorded yet.
             </p>
           ) : (
-            <table className="w-full min-w-[680px] text-left text-xs">
-              <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5">Time</th>
-                  <th className="px-4 py-2.5">Event</th>
-                  <th className="px-4 py-2.5">Destination</th>
-                  <th className="px-4 py-2.5">HTTP</th>
-                  <th className="px-4 py-2.5">Attempt</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+            <>
+              <div className="divide-y divide-border sm:hidden">
                 {deliveries.map((d) => (
-                  <tr key={d.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {new Date(d.createdAt).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-foreground">
-                      {d.eventType}
-                    </td>
-                    <td className="max-w-[200px] truncate px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
-                      {d.destinationUrl}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px]">{d.httpStatus ?? "—"}</td>
-                    <td className="px-4 py-2.5 font-mono text-[11px]">
-                      {d.attemptNumber}/{d.maxAttempts}
-                    </td>
-                    <td className="px-4 py-2.5">
+                  <div key={d.id} className="space-y-2 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-mono text-[11px] font-medium text-foreground">
+                          {d.eventType}
+                        </p>
+                        <p className="truncate font-mono text-[10.5px] text-muted-foreground">
+                          {d.destinationUrl}
+                        </p>
+                      </div>
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
+                          "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] capitalize",
                           d.status === "delivered"
                             ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                             : d.status === "failed"
@@ -357,49 +346,128 @@ export function WebhooksTab({
                       >
                         {d.status}
                       </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="inline-flex items-center gap-1">
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-muted-foreground">
+                      <span>HTTP {d.httpStatus ?? "—"}</span>
+                      <span>·</span>
+                      <span>
+                        Attempt {d.attemptNumber}/{d.maxAttempts}
+                      </span>
+                      <span>·</span>
+                      <span className="font-sans">{new Date(d.createdAt).toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 rounded-md px-2.5 text-xs"
+                        onClick={() => setInspectDelivery(d)}
+                      >
+                        Inspect
+                      </Button>
+                      {d.status !== "delivered" && (
                         <Button
                           size="sm"
-                          variant="ghost"
-                          className="h-7 rounded-md px-2 text-xs"
-                          onClick={() => setInspectDelivery(d)}
+                          variant="outline"
+                          className="h-7 rounded-md px-2.5 text-xs"
+                          disabled={retryMutation.isPending}
+                          onClick={() => retryMutation.mutate(d.id)}
                         >
-                          Inspect
+                          <RotateCw className="size-3" /> Retry
                         </Button>
-                        {d.status !== "delivered" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 rounded-md px-2 text-xs"
-                            disabled={retryMutation.isPending}
-                            onClick={() => retryMutation.mutate(d.id)}
-                          >
-                            <RotateCw className="size-3" /> Retry
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                      )}
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2.5">Time</th>
+                      <th className="px-4 py-2.5">Event</th>
+                      <th className="px-4 py-2.5">Destination</th>
+                      <th className="px-4 py-2.5">HTTP</th>
+                      <th className="px-4 py-2.5">Attempt</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      <th className="px-4 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {deliveries.map((d) => (
+                      <tr key={d.id} className="hover:bg-muted/30">
+                        <td className="px-4 py-2.5 text-muted-foreground">
+                          {new Date(d.createdAt).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-foreground">
+                          {d.eventType}
+                        </td>
+                        <td className="max-w-[200px] truncate px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
+                          {d.destinationUrl}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11px]">{d.httpStatus ?? "—"}</td>
+                        <td className="px-4 py-2.5 font-mono text-[11px]">
+                          {d.attemptNumber}/{d.maxAttempts}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
+                              d.status === "delivered"
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : d.status === "failed"
+                                  ? "bg-destructive/10 text-destructive"
+                                  : "bg-secondary text-muted-foreground",
+                            )}
+                          >
+                            {d.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 rounded-md px-2 text-xs"
+                              onClick={() => setInspectDelivery(d)}
+                            >
+                              Inspect
+                            </Button>
+                            {d.status !== "delivered" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 rounded-md px-2 text-xs"
+                                disabled={retryMutation.isPending}
+                                onClick={() => retryMutation.mutate(d.id)}
+                              >
+                                <RotateCw className="size-3" /> Retry
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       </div>
 
       {/* Create Webhook Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-          <DialogHeader className="border-b border-border px-5 py-4">
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-xl">
+          <DialogHeader className="border-b border-border px-4 py-3 sm:px-5 sm:py-4">
             <DialogTitle className="text-base font-semibold">Create webhook</DialogTitle>
             <DialogDescription className="text-xs">
               Destination URLs must be public HTTPS endpoints. Local and private networks are
               blocked.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3 sm:px-5 sm:py-4">
             <div className="space-y-1.5">
               <Label htmlFor="wh-name" className="text-xs">
                 Name
@@ -471,7 +539,7 @@ export function WebhooksTab({
               </div>
             </div>
           </div>
-          <DialogFooter className="border-t border-border px-5 py-3">
+          <DialogFooter className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:flex sm:flex-row sm:justify-end sm:space-x-0 sm:px-5">
             <Button
               variant="outline"
               size="sm"
@@ -496,10 +564,10 @@ export function WebhooksTab({
 
       {/* Signing secret reveal */}
       <Dialog open={Boolean(revealSecret)} onOpenChange={(o) => !o && setRevealSecret(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="w-[calc(100vw-1.5rem)] p-4 sm:w-full sm:max-w-lg sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <ShieldAlert className="size-4" /> Save your signing secret
+              <ShieldAlert className="size-4 shrink-0" /> Save your signing secret
             </DialogTitle>
             <DialogDescription className="text-xs">
               Use this secret to verify <code className="font-mono">X-CC-Signature</code> on
@@ -507,7 +575,7 @@ export function WebhooksTab({
               again.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex items-center gap-2 rounded-md border border-border bg-secondary/50 p-3">
+          <div className="flex flex-col items-stretch gap-2 rounded-md border border-border bg-secondary/50 p-3 sm:flex-row sm:items-center">
             <code className="min-w-0 flex-1 break-all font-mono text-xs text-foreground">
               {revealSecret?.secret}
             </code>
@@ -524,7 +592,7 @@ export function WebhooksTab({
           <DialogFooter>
             <Button
               size="sm"
-              className="h-8 rounded-md px-4 text-xs"
+              className="h-8 w-full rounded-md px-4 text-xs sm:w-auto"
               onClick={() => setRevealSecret(null)}
             >
               Done
@@ -535,10 +603,10 @@ export function WebhooksTab({
 
       {/* Delivery payload inspector */}
       <Dialog open={Boolean(inspectDelivery)} onOpenChange={(o) => !o && setInspectDelivery(null)}>
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[85dvh] w-[calc(100vw-1.5rem)] overflow-y-auto p-4 sm:w-full sm:max-w-xl sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">Delivery details</DialogTitle>
-            <DialogDescription className="font-mono text-xs">
+            <DialogDescription className="break-all font-mono text-xs">
               {inspectDelivery?.eventType} · {inspectDelivery?.eventId}
             </DialogDescription>
           </DialogHeader>

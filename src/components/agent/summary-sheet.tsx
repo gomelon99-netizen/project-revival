@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
-import { AlignLeft, Loader2, Sparkle } from "lucide-react";
+import { AlignLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { SentimentDot } from "@/components/agent/ai-cards";
@@ -97,7 +97,7 @@ export function SummarySheet({ conversation, name }: { conversation: Conversatio
                   <ul className="mt-2 space-y-1.5">
                     {result.nextSteps.map((step) => (
                       <li key={step} className="flex gap-2 text-sm leading-snug text-foreground">
-                        <Sparkle className="mt-0.5 size-3.5 shrink-0 text-clay" aria-hidden />{" "}
+                        <ChevronRight className="mt-0.5 size-3.5 shrink-0 text-clay" aria-hidden />{" "}
                         {step}
                       </li>
                     ))}
@@ -123,7 +123,7 @@ export function SummarySheet({ conversation, name }: { conversation: Conversatio
 
           {error && <p className="text-sm text-destructive">{error}</p>}
           <Button onClick={run} disabled={busy} variant={result || saved ? "outline" : "default"}>
-            {busy ? <Loader2 className="animate-spin" /> : <Sparkle />}
+            {busy ? <Loader2 className="animate-spin" /> : null}
             {result || saved ? "Write it again" : "Summarise this chat"}
           </Button>
         </div>

@@ -34,7 +34,8 @@ import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { agentSettingsQuery } from "@/lib/agent/queries";
 import { resolveOfferingMode } from "@/lib/commerce/catalog";
-import { STATUS_LABELS } from "@/lib/whatsapp-api";
+import { cn } from "@/lib/utils";
+import { STATUS_LABELS, type ConnectionStatus } from "@/lib/whatsapp-api";
 import { useQuery } from "@tanstack/react-query";
 import {
   Sheet,
@@ -54,6 +55,63 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
   if (phase === "rejected") return "Link service refused this app";
   if (phase === "unreachable") return "Link service unreachable";
   return label ?? "Checking…";
+}
+
+function WorkspaceHeader({
+  businessLabel,
+  status,
+  label,
+  phone,
+  canStartConnection,
+  onConnect,
+  className,
+}: {
+  businessLabel: string;
+  status: ConnectionStatus | null;
+  label: string;
+  phone: string | null | undefined;
+  canStartConnection: boolean;
+  onConnect: () => void;
+  className?: string;
+}) {
+  const isConnected = status === "connected";
+  const displayTitle = businessLabel || "WhatsApp line";
+
+  return (
+    <div className={cn("border-b border-sidebar-border pb-4", className)}>
+      <div className="flex items-baseline justify-between gap-2">
+        <p
+          className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.015em] text-foreground"
+          title={displayTitle}
+        >
+          {displayTitle}
+        </p>
+        {isConnected && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            <StatusDot status={status} className="size-1.5" />
+            <span>{label}</span>
+          </span>
+        )}
+      </div>
+
+      {isConnected ? (
+        phone ? (
+          <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">+{phone}</p>
+        ) : null
+      ) : (
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <StatusDot status={status} className="size-1.5" />
+          <span className="truncate">{label}</span>
+        </p>
+      )}
+
+      {canStartConnection && (
+        <Button size="sm" className="mt-3 h-8 w-full rounded-full text-xs" onClick={onConnect}>
+          <Plus className="size-3.5" /> Connect WhatsApp
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function SetupBanner() {
@@ -89,23 +147,22 @@ function SetupBanner() {
     to: "/business" | "/commerce" | "/agent";
   };
 
-  const pending: PendingSection[] = [
-    isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" as const } : null,
+  const pendingCandidates: (PendingSection | null)[] = [
+    isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" } : null,
     isCategoryPending || isDescriptionPending
-      ? { label: "Business category & description", step: 2, to: "/business" as const }
+      ? { label: "Business category & description", step: 2, to: "/business" }
       : null,
     isCatalogPending
       ? {
           label: offeringMode === "services" ? "Services & availability" : "Products & delivery",
           step: 3,
-          to: "/commerce" as const,
+          to: "/commerce",
         }
       : null,
-    isRulesPending ? { label: "FAQs and policies", step: 4, to: "/business" as const } : null,
-    isAgentIdentityPending
-      ? { label: "Agent identity & persona", step: null, to: "/agent" as const }
-      : null,
-  ].filter((item): item is PendingSection => Boolean(item));
+    isRulesPending ? { label: "FAQs and policies", step: 4, to: "/business" } : null,
+    isAgentIdentityPending ? { label: "Agent identity & persona", step: null, to: "/agent" } : null,
+  ];
+  const pending = pendingCandidates.filter((item): item is PendingSection => item !== null);
 
   if (pending.length === 0) return null;
 
@@ -210,7 +267,6 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const isServices = offeringMode === "services";
   const catalogLabel = isServices ? "Services & bookings" : "Products & orders";
   const businessLabel = knowledge?.businessName?.trim() || "";
-  const categoryLabel = knowledge?.category?.trim() || "";
   const status = whatsapp.phase === "ready" ? (whatsapp.snapshot?.status ?? null) : null;
   const label = statusText(whatsapp.phase, status ? STATUS_LABELS[status] : null);
   const phone = status === "connected" ? whatsapp.snapshot?.phoneNumber : null;
@@ -242,7 +298,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const signOut = useSignOut();
 
   return (
-    <div className="flex h-dvh flex-col bg-background md:flex-row">
+    <div className="flex h-dvh w-full flex-col overflow-x-clip bg-background md:flex-row">
       {/* Phone: keep the conversation header as the top bar when a thread is open. */}
       {!threadOpen && (
         <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
@@ -258,18 +314,29 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="flex w-[min(86vw,22rem)] flex-col overflow-y-auto bg-sidebar px-4 pb-5"
+              className="flex h-dvh w-[min(86vw,22rem)] flex-col gap-0 overflow-hidden bg-sidebar p-0"
             >
-              <SheetHeader className="border-b border-sidebar-border pb-5 text-left">
+              <SheetHeader className="shrink-0 px-4 pb-0 pt-6 text-left">
                 <SheetTitle>
                   <Logo />
                 </SheetTitle>
-                <SheetDescription className="flex items-center gap-2 text-xs">
-                  <StatusDot status={status} />
-                  <span className="truncate">{phone ? `+${phone}` : label}</span>
+                <SheetDescription className="sr-only">
+                  {businessLabel || "WhatsApp line"} — {phone ? `+${phone}` : label}
                 </SheetDescription>
+                <WorkspaceHeader
+                  businessLabel={businessLabel}
+                  status={status}
+                  label={label}
+                  phone={phone}
+                  canStartConnection={false}
+                  onConnect={startConnection}
+                  className="mt-4"
+                />
               </SheetHeader>
-              <nav className="mt-5 flex flex-1 flex-col gap-1" aria-label="Mobile navigation">
+              <nav
+                className="sidebar-scroll mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-scroll overscroll-contain px-4 pb-4 pt-2"
+                aria-label="Mobile navigation"
+              >
                 <SheetClose asChild>
                   <Link to="/inbox" className={NAV_LINK}>
                     <MessagesSquare className="size-4" /> Conversations
@@ -307,7 +374,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                   </Button>
                 )}
               </nav>
-              <div className="mt-6 border-t border-sidebar-border pt-4">
+              <div className="shrink-0 border-t border-sidebar-border px-4 pb-5 pt-4">
                 <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
                   {email}
                 </p>
@@ -359,31 +426,18 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </div>
 
         {!collapsed && (
-          <div className="mt-4">
-            {businessLabel && (
-              <p className="truncate px-3 text-xs font-medium text-foreground">
-                {businessLabel}
-                {categoryLabel ? (
-                  <span className="font-normal text-muted-foreground"> · {categoryLabel}</span>
-                ) : null}
-              </p>
-            )}
-            <p className="mt-0.5 flex items-center gap-2 px-3 text-xs text-muted-foreground">
-              <StatusDot status={status} />
-              <span className="truncate">{label}</span>
-            </p>
-            <p className="mt-0.5 truncate px-3 text-xs text-muted-foreground/80">
-              {phone ? `+${phone}` : "No WhatsApp number linked"}
-            </p>
-            {canStartConnection && (
-              <Button size="sm" className="mt-3 ml-1 rounded-full" onClick={startConnection}>
-                <Plus /> Connect WhatsApp
-              </Button>
-            )}
-          </div>
+          <WorkspaceHeader
+            businessLabel={businessLabel}
+            status={status}
+            label={label}
+            phone={phone}
+            canStartConnection={canStartConnection}
+            onConnect={startConnection}
+            className="mx-3 mt-5"
+          />
         )}
 
-        <nav className={`mt-6 flex flex-col gap-1 ${collapsed ? "items-center" : ""}`}>
+        <nav className={`flex flex-col gap-1 ${collapsed ? "mt-6 items-center" : "mt-4"}`}>
           <Link
             to="/inbox"
             aria-label="Conversations"

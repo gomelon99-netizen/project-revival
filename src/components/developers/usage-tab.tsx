@@ -21,15 +21,17 @@ export function UsageTab() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Usage & Limits</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            Usage & Limits
+          </h2>
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Track consumption by API key and connected WhatsApp number.
           </p>
         </div>
-        <div className="flex items-center rounded-md border border-border bg-card p-0.5 text-xs">
+        <div className="flex shrink-0 items-center rounded-md border border-border bg-card p-0.5 text-xs">
           {[7, 14, 30, 90].map((d) => (
             <button
               key={d}
@@ -55,9 +57,9 @@ export function UsageTab() {
           { label: "Webhook deliveries", value: totals.webhookDeliveries },
           { label: "Webhook failures", value: totals.webhookFailures },
         ].map((k) => (
-          <div key={k.label} className="bg-card px-4 py-3">
+          <div key={k.label} className="bg-card px-3 py-2.5 sm:px-4 sm:py-3">
             <p className="text-[11px] text-muted-foreground">{k.label}</p>
-            <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-foreground">
+            <p className="mt-1 font-mono text-base font-semibold tabular-nums text-foreground sm:text-lg">
               {k.value.toLocaleString()}
             </p>
           </div>
@@ -65,8 +67,8 @@ export function UsageTab() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-card">
-          <div className="border-b border-border px-4 py-3">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div className="border-b border-border px-3 py-2.5 sm:px-4 sm:py-3">
             <h3 className="text-sm font-semibold text-foreground">Usage by API key</h3>
           </div>
           {(usage.data?.byKey ?? []).length === 0 ? (
@@ -74,34 +76,44 @@ export function UsageTab() {
               No usage recorded yet.
             </p>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-secondary/40 text-[11px] text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2">Key</th>
-                  <th className="px-4 py-2 text-right">Requests</th>
-                  <th className="px-4 py-2 text-right">Sent</th>
-                  <th className="px-4 py-2 text-right">Failed</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border font-mono text-[11px]">
-                {(usage.data?.byKey ?? []).map((row) => (
-                  <tr key={row.keyId}>
-                    <td className="px-4 py-2.5 font-sans">
-                      <p className="font-medium text-foreground">{row.name}</p>
-                      <p className="font-mono text-[10.5px] text-muted-foreground">{row.prefix}…</p>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">{row.requests}</td>
-                    <td className="px-4 py-2.5 text-right">{row.messages}</td>
-                    <td className="px-4 py-2.5 text-right text-destructive">{row.failures}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-secondary/40 text-[11px] text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 sm:px-4">Key</th>
+                    <th className="px-3 py-2 text-right sm:px-4">Requests</th>
+                    <th className="px-3 py-2 text-right sm:px-4">Sent</th>
+                    <th className="px-3 py-2 text-right sm:px-4">Failed</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border font-mono text-[11px] tabular-nums">
+                  {(usage.data?.byKey ?? []).map((row) => (
+                    <tr key={row.keyId}>
+                      <td className="px-3 py-2 font-sans sm:px-4 sm:py-2.5">
+                        <p className="font-medium text-foreground">{row.name}</p>
+                        <p className="font-mono text-[10.5px] text-muted-foreground">
+                          {row.prefix}…
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right sm:px-4 sm:py-2.5">
+                        {row.requests}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right sm:px-4 sm:py-2.5">
+                        {row.messages}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right text-destructive sm:px-4 sm:py-2.5">
+                        {row.failures}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 
-        <div className="rounded-lg border border-border bg-card">
-          <div className="border-b border-border px-4 py-3">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div className="border-b border-border px-3 py-2.5 sm:px-4 sm:py-3">
             <h3 className="text-sm font-semibold text-foreground">Usage by WhatsApp number</h3>
           </div>
           {(usage.data?.byNumber ?? []).length === 0 ? (
@@ -109,29 +121,35 @@ export function UsageTab() {
               No number traffic yet.
             </p>
           ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-secondary/40 text-[11px] text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2">Number</th>
-                  <th className="px-4 py-2 text-right">Requests</th>
-                  <th className="px-4 py-2 text-right">Messages sent</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border font-mono text-[11px]">
-                {(usage.data?.byNumber ?? []).map((row) => (
-                  <tr key={row.sessionId}>
-                    <td className="px-4 py-2.5 text-foreground">{row.label}</td>
-                    <td className="px-4 py-2.5 text-right">{row.requests}</td>
-                    <td className="px-4 py-2.5 text-right">{row.messages}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border bg-secondary/40 text-[11px] text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 sm:px-4">Number</th>
+                    <th className="px-3 py-2 text-right sm:px-4">Requests</th>
+                    <th className="px-3 py-2 text-right sm:px-4">Sent</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border font-mono text-[11px] tabular-nums">
+                  {(usage.data?.byNumber ?? []).map((row) => (
+                    <tr key={row.sessionId}>
+                      <td className="px-3 py-2 text-foreground sm:px-4 sm:py-2.5">{row.label}</td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right sm:px-4 sm:py-2.5">
+                        {row.requests}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right sm:px-4 sm:py-2.5">
+                        {row.messages}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card p-4 text-xs">
+      <div className="rounded-lg border border-border bg-card p-3.5 text-xs sm:p-4">
         <h3 className="font-semibold text-foreground">
           Platform API limits vs. WhatsApp provider limits
         </h3>
@@ -146,8 +164,7 @@ export function UsageTab() {
             <code className="font-mono">Retry-After</code> headers.
           </p>
           <p>
-            •{" "}
-            <strong className="text-foreground">WhatsApp link service (Baileys) safety cap:</strong>{" "}
+            • <strong className="text-foreground">WhatsApp link service safety cap:</strong>{" "}
             Separate provider limit of 10 automated sends/min and 20 user sends/min per connected
             number to protect your WhatsApp account.
           </p>

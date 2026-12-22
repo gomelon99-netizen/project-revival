@@ -188,10 +188,12 @@ function DashboardPreviewFrame({
         aria-label={`Enlarge ${title} preview`}
         className="group relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-border bg-card text-left shadow-[var(--shadow-lift)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <div className="flex items-center justify-between gap-4 border-b border-border bg-secondary/60 px-4 py-2.5">
-          <span className="font-mono text-[11px] text-muted-foreground">{routeLabel}</span>
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-secondary/60 px-3.5 py-2.5 sm:px-4">
+          <span className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
+            {routeLabel}
+          </span>
           {!failed && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-muted-foreground transition-colors group-hover:text-foreground">
               <Expand className="size-3" />
               <span>View full screen</span>
             </span>

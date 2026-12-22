@@ -192,9 +192,9 @@ export type DeveloperSection =
   "overview" | "keys" | "numbers" | "docs" | "prompts" | "webhooks" | "logs" | "usage" | "settings";
 
 export const PROVIDER_CAPABILITIES = {
-  baileys: {
-    id: "baileys",
-    label: "WhatsApp Web (Baileys)",
+  whatsapp_web: {
+    id: "whatsapp_web",
+    label: "WhatsApp Web",
     supportsText: true,
     supportsImage: true,
     supportsAudio: true,

@@ -135,17 +135,19 @@ export function ApiKeysTab({
   const keys = keysQuery.data?.keys ?? [];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">API Keys</h2>
-          <p className="text-xs text-muted-foreground">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            API Keys
+          </h2>
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Keys are hashed with SHA-256. The full secret is shown once at creation.
           </p>
         </div>
         <Button
           size="sm"
-          className="h-8 rounded-md px-3 text-xs"
+          className="h-8 w-fit rounded-md px-3 text-xs"
           disabled={!schemaReady}
           onClick={() => setCreateOpen(true)}
         >
@@ -154,7 +156,7 @@ export function ApiKeysTab({
       </div>
 
       {keys.length === 0 ? (
-        <div className="flex flex-col items-center rounded-lg border border-border bg-card px-6 py-12 text-center">
+        <div className="flex flex-col items-center rounded-lg border border-border bg-card px-4 py-10 text-center sm:px-6 sm:py-12">
           <KeyRound className="mb-2 size-6 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">No API keys yet</p>
           <p className="mt-1 max-w-sm text-xs text-muted-foreground">
@@ -171,96 +173,162 @@ export function ApiKeysTab({
           </Button>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full min-w-[680px] text-left text-xs">
-            <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5">Name</th>
-                <th className="px-4 py-2.5">Prefix</th>
-                <th className="px-4 py-2.5">Scopes</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5">Last used</th>
-                <th className="px-4 py-2.5">Expires</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {keys.map((k) => (
-                <tr key={k.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-foreground">{k.name}</p>
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          {/* Mobile compact cards */}
+          <div className="divide-y divide-border sm:hidden">
+            {keys.map((k) => (
+              <div key={k.id} className="space-y-2 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-foreground">{k.name}</p>
                     {k.description && (
-                      <p className="truncate text-[11px] text-muted-foreground">{k.description}</p>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
+                        {k.description}
+                      </p>
                     )}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-foreground">
-                    {k.keyPrefix}•••
-                  </td>
-                  <td className="px-4 py-3 text-[11px] text-muted-foreground">
-                    {k.scopes.length} scope{k.scopes.length === 1 ? "" : "s"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
-                        k.status === "active"
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                          : "bg-destructive/10 text-destructive",
-                      )}
-                    >
-                      {k.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                    <p className="mt-1 font-mono text-[10.5px] text-foreground">{k.keyPrefix}•••</p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] capitalize",
+                      k.status === "active"
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        : "bg-destructive/10 text-destructive",
+                    )}
+                  >
+                    {k.status}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[10.5px] text-muted-foreground">
+                  <span>
+                    {k.scopes.length} scope{k.scopes.length === 1 ? "" : "s"} · Last:{" "}
                     {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : "Never"}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-1">
+                  </span>
+                  <div className="inline-flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Regenerate key"
+                      aria-label={`Regenerate ${k.name}`}
+                      className="size-7 rounded-md"
+                      disabled={regenMutation.isPending}
+                      onClick={() => regenMutation.mutate({ id: k.id, name: k.name })}
+                    >
+                      <RefreshCw className="size-3.5" />
+                    </Button>
+                    {k.status === "active" && (
                       <Button
                         variant="ghost"
-                        size="sm"
-                        title="Regenerate key"
-                        className="h-7 rounded-md px-2 text-xs"
-                        disabled={regenMutation.isPending}
-                        onClick={() => regenMutation.mutate({ id: k.id, name: k.name })}
+                        size="icon"
+                        title="Revoke key"
+                        aria-label={`Revoke ${k.name}`}
+                        className="size-7 rounded-md text-destructive hover:text-destructive"
+                        disabled={revokeMutation.isPending}
+                        onClick={() => revokeMutation.mutate(k.id)}
                       >
-                        <RefreshCw className="size-3.5" />
+                        <Trash2 className="size-3.5" />
                       </Button>
-                      {k.status === "active" && (
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead className="border-b border-border bg-secondary/40 text-[11px] font-medium text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5">Name</th>
+                  <th className="px-4 py-2.5">Prefix</th>
+                  <th className="px-4 py-2.5">Scopes</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Last used</th>
+                  <th className="px-4 py-2.5">Expires</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {keys.map((k) => (
+                  <tr key={k.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-foreground">{k.name}</p>
+                      {k.description && (
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {k.description}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-foreground">
+                      {k.keyPrefix}•••
+                    </td>
+                    <td className="px-4 py-3 text-[11px] text-muted-foreground">
+                      {k.scopes.length} scope{k.scopes.length === 1 ? "" : "s"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 font-mono text-[10.5px] capitalize",
+                          k.status === "active"
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "bg-destructive/10 text-destructive",
+                        )}
+                      >
+                        {k.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : "Never"}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {k.expiresAt ? new Date(k.expiresAt).toLocaleDateString() : "Never"}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          title="Revoke key"
-                          className="h-7 rounded-md px-2 text-xs text-destructive hover:text-destructive"
-                          disabled={revokeMutation.isPending}
-                          onClick={() => revokeMutation.mutate(k.id)}
+                          title="Regenerate key"
+                          className="h-7 rounded-md px-2 text-xs"
+                          disabled={regenMutation.isPending}
+                          onClick={() => regenMutation.mutate({ id: k.id, name: k.name })}
                         >
-                          <Trash2 className="size-3.5" />
+                          <RefreshCw className="size-3.5" />
                         </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                        {k.status === "active" && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Revoke key"
+                            className="h-7 rounded-md px-2 text-xs text-destructive hover:text-destructive"
+                            disabled={revokeMutation.isPending}
+                            onClick={() => revokeMutation.mutate(k.id)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* Create Key Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-          <DialogHeader className="border-b border-border px-5 py-4">
-            <DialogTitle className="text-base font-semibold">Create API key</DialogTitle>
-            <DialogDescription className="text-xs">
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-xl">
+          <DialogHeader className="border-b border-border px-4 py-3 text-left sm:px-5 sm:py-4">
+            <DialogTitle className="text-sm font-semibold sm:text-base">Create API key</DialogTitle>
+            <DialogDescription className="text-[11px] sm:text-xs">
               Grant only the permissions and WhatsApp lines this application needs.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="key-name" className="text-xs">
@@ -393,7 +461,7 @@ export function ApiKeysTab({
             </div>
           </div>
 
-          <DialogFooter className="border-t border-border px-5 py-3">
+          <DialogFooter className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:flex sm:flex-row sm:justify-end sm:space-x-0 sm:px-5">
             <Button
               variant="outline"
               size="sm"
@@ -416,7 +484,7 @@ export function ApiKeysTab({
 
       {/* One-time reveal dialog */}
       <Dialog open={Boolean(revealKey)} onOpenChange={(open) => !open && setRevealKey(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="w-[calc(100vw-1.5rem)] p-4 sm:w-full sm:max-w-lg sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold">
               <ShieldAlert className="size-4" /> Save your API key now

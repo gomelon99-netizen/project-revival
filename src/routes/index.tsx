@@ -1,6 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Play } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import inboxShowcaseImg from "@/assets/images/relay_real_inbox_showcase_1797847372459.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
@@ -17,7 +17,6 @@ import { Reveal } from "@/components/marketing/scroll-reveal";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { MODES, type AgentMode } from "@/lib/agent/types";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -121,7 +120,7 @@ function ModesSection() {
     >
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-12">
-          <Reveal variant="left">
+          <Reveal variant="left" className="min-w-0">
             <h2 className="font-display text-[1.35rem] font-semibold leading-[1.24] tracking-[-0.025em] text-foreground sm:text-[1.6rem]">
               Three ways to <span className="title-accent">run it</span>
             </h2>
@@ -177,7 +176,7 @@ function ModesSection() {
             </div>
           </Reveal>
 
-          <Reveal variant="right" delay={120} className="w-full">
+          <Reveal variant="right" delay={120} className="w-full min-w-0">
             <div key={`${active}-preview`} className="rise w-full">
               <ModePreview mode={active} />
             </div>
@@ -347,24 +346,10 @@ function FinalBannerCta() {
 /* ------------------------------------------------------------------ */
 
 function Index() {
-  const navigate = useNavigate();
   const [demoOpen, setDemoOpen] = useState(false);
 
-  // Signed-in people return straight to the dashboard they were last using.
-  useEffect(() => {
-    let cancelled = false;
-    void supabase.auth.getUser().then(async ({ data }) => {
-      if (cancelled || !data.user) return;
-      const { readLastWorkspace } = await import("@/lib/workspace-route");
-      if (!cancelled) void navigate({ to: readLastWorkspace(), replace: true });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate]);
-
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
       <main className="flex-1">
         <Hero onOpenDemo={() => setDemoOpen(true)} />

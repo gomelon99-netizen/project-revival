@@ -18,7 +18,7 @@ export function HeroVisual() {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[26rem] items-center justify-center">
+    <div className="relative mx-auto flex w-full max-w-[26rem] flex-col items-center justify-center sm:flex-row">
       <div
         className="motion-in-right flex w-full items-center justify-center"
         style={{ animationDelay: "120ms" }}
@@ -39,10 +39,10 @@ export function HeroVisual() {
       </div>
 
       <div
-        className="motion-in-up absolute bottom-3 left-2 z-20 max-w-[13rem] sm:bottom-8 sm:-left-1 sm:max-w-[14.5rem]"
+        className="motion-in-up z-20 mt-3 w-full max-w-[20rem] sm:absolute sm:bottom-8 sm:-left-1 sm:mt-0 sm:max-w-[14.5rem]"
         style={{ animationDelay: "420ms" }}
       >
-        <div className="float-slow rounded-xl border border-border bg-background/95 p-3 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:p-3.5">
+        <div className="rounded-xl border border-border bg-background/95 p-3 shadow-[var(--shadow-lift)] backdrop-blur-sm sm:float-slow sm:p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground">Draft ready · Copilot</p>
           <p className="mt-1 text-[12.5px] font-medium leading-snug text-foreground sm:text-[13px]">
             “Yes, 4 in stock at $890. Want me to hold one for Saturday?”

@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/v1/numbers/$id")({
             data: {
               id: row.id,
               phone_number: row.phone_number ? `+${row.phone_number}` : null,
-              provider: "baileys",
+              provider: "whatsapp_web",
               status: row.connection_status,
               detail: row.status_detail,
               api_available: row.connection_status === "connected",

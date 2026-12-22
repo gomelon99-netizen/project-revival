@@ -110,7 +110,7 @@ export function DayDivider({ children }: { children: ReactNode }) {
 export function VoiceNote({ seconds = "0:12", time }: { seconds?: string; time?: string }) {
   const bars = [6, 11, 8, 14, 9, 16, 7, 12, 10, 15, 6, 9, 13, 7, 10, 5, 8, 12, 6];
   return (
-    <div className="flex min-w-[9.5rem] items-center gap-2.5">
+    <div className="flex min-w-0 max-w-full items-center gap-2.5 sm:min-w-[9.5rem]">
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/85 text-background">
         <Pause className="size-3.5" fill="currentColor" />
       </span>
@@ -140,7 +140,7 @@ export function DocumentBubble({
   time?: string;
 }) {
   return (
-    <div className="flex min-w-[11rem] items-center gap-2.5">
+    <div className="flex min-w-0 max-w-full items-center gap-2.5 sm:min-w-[11rem]">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-destructive/10 text-destructive">
         <FileText className="size-4" />
       </span>

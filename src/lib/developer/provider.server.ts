@@ -49,7 +49,7 @@ export async function listOwnedConnections(userId: string): Promise<ConnectedNum
 }
 
 export function getConnectionCapabilities() {
-  return PROVIDER_CAPABILITIES.baileys;
+  return PROVIDER_CAPABILITIES.whatsapp_web;
 }
 
 /** Provider-independent text send backed by the existing WhatsApp link service. */

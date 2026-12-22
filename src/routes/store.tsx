@@ -160,7 +160,7 @@ function StorePage() {
   const activeMode = MODE_DETAILS[modeTab];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
 
       <main className="flex-1">
@@ -370,7 +370,7 @@ function StorePage() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-center rounded-2xl border border-border bg-chat p-6">
+              <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-border bg-chat p-5 sm:p-6">
                 <p className="text-[11px] font-medium text-muted-foreground">
                   Example WhatsApp reply using your catalog
                 </p>

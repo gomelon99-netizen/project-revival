@@ -57,10 +57,10 @@ export function Bubble({
   sender?: string | null;
 }) {
   return (
-    <div className={cn("flex", outgoing ? "justify-end" : "justify-start")}>
+    <div className={cn("flex min-w-0", outgoing ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[90%] rounded-2xl px-3 py-1.5 text-[13px] shadow-soft sm:max-w-[70%] sm:px-3.5 sm:py-2 sm:text-sm",
+          "min-w-0 max-w-[85%] rounded-2xl px-3 py-1.5 text-[13px] shadow-soft sm:max-w-[70%] sm:px-3.5 sm:py-2 sm:text-sm",
           outgoing
             ? "rounded-br-md bg-bubble-out text-foreground"
             : "rounded-bl-md bg-bubble-in text-foreground",
@@ -80,11 +80,17 @@ export function MessageBubble({
   message,
   showSender,
   byAi = false,
+  senderName = null,
+  approvedBy = null,
 }: {
   message: Message;
   showSender: boolean;
   /** True when the AI sent this message, so the owner can tell. */
   byAi?: boolean;
+  /** Name of the owner or teammate who sent this outgoing reply. */
+  senderName?: string | null;
+  /** Name of the person who approved and sent an AI-drafted reply. */
+  approvedBy?: string | null;
 }) {
   const [copiedCode, setCopiedCode] = useState(false);
   const outgoing = message.direction === "outgoing";
@@ -133,11 +139,17 @@ export function MessageBubble({
       sender={sender}
       footer={
         <>
-          {byAi && (
+          {approvedBy ? (
+            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+              {approvedBy} · AI
+            </span>
+          ) : byAi ? (
             <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
               AI sent
             </span>
-          )}
+          ) : outgoing && senderName ? (
+            <span className="mr-0.5 font-medium text-foreground/75">{senderName} ·</span>
+          ) : null}
           <time dateTime={message.sent_at}>{clockTime(message.sent_at)}</time>
           {outgoing && <DeliveryTicks status={message.delivery_status} />}
         </>
@@ -154,7 +166,7 @@ export function MessageBubble({
         <audio controls src={mediaSource} className="max-w-full" aria-label="Voice note" />
       )}
       {!isText && media?.dataUrl && message.message_type === "document" && (
-        <div className="mb-1 min-w-56 max-w-full space-y-2">
+        <div className="mb-1 min-w-0 max-w-full space-y-2 sm:min-w-56">
           {media.mimeType === "application/pdf" && (
             <iframe
               title={media.fileName || "Document preview"}

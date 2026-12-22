@@ -86,6 +86,7 @@ const serviceSchema = z.object({
   price: text(80),
   duration: text(80).optional(),
   category: text(80).optional(),
+  imageUrl: text(500).optional(),
   status: z.enum(["active", "paused"]).optional(),
 });
 const orderItemSchema = z.object({

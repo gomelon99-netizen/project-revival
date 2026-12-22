@@ -55,7 +55,7 @@ export function DocsTab() {
             success: true,
             message_id: "3EB0123456789ABCDEF",
             status: "sent",
-            provider: "baileys",
+            provider: "whatsapp_web",
             phone_number_id: "CONNECTION_UUID",
             to: "+254712345678",
           },
@@ -126,7 +126,7 @@ echo curl_exec($ch);`,
         path: "/messages/media",
         scope: "messages.media.send",
         summary:
-          "Send an image, audio, or document (≤ 5 MB) via HTTPS media_url or base64 data. Video is not currently supported on Baileys.",
+          "Send an image, audio, or document (≤ 5 MB) via HTTPS media_url or base64 data. Video is not currently supported.",
         body: JSON.stringify(
           {
             phone_number_id: "CONNECTION_UUID",
@@ -143,7 +143,7 @@ echo curl_exec($ch);`,
             success: true,
             message_id: "3EB0123456789ABCDEF",
             status: "sent",
-            provider: "baileys",
+            provider: "whatsapp_web",
             media_type: "image",
           },
           null,
@@ -210,7 +210,7 @@ echo curl_exec($ch);`,
         response: JSON.stringify(
           {
             success: true,
-            data: [{ id: "CONNECTION_UUID", provider: "baileys", status: "connected" }],
+            data: [{ id: "CONNECTION_UUID", provider: "whatsapp_web", status: "connected" }],
           },
           null,
           2,
@@ -314,18 +314,18 @@ echo curl_exec($ch);`,
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             API Documentation
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="break-all text-[11px] text-muted-foreground sm:text-xs">
             Base URL: <code className="font-mono text-foreground">{origin}</code>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="relative w-56">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -334,14 +334,14 @@ echo curl_exec($ch);`,
               className="h-8 rounded-md pl-8 text-xs"
             />
           </div>
-          <div className="flex items-center rounded-md border border-border bg-card p-0.5 text-xs">
+          <div className="flex w-full items-center overflow-x-auto rounded-md border border-border bg-card p-0.5 text-xs [scrollbar-width:none] sm:w-auto">
             {(["curl", "node", "python", "php"] as Lang[]).map((l) => (
               <button
                 key={l}
                 type="button"
                 onClick={() => setLang(l)}
                 className={cn(
-                  "cursor-pointer rounded px-2 py-1 font-medium capitalize text-muted-foreground",
+                  "flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded px-2 py-1 font-medium capitalize text-muted-foreground sm:flex-initial",
                   lang === l && "bg-foreground text-background",
                 )}
               >
@@ -382,12 +382,15 @@ echo curl_exec($ch);`,
       {/* Endpoints */}
       <div className="space-y-4">
         {filtered.map((ep) => (
-          <div key={ep.id} className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/30 px-4 py-3">
-              <div className="flex items-center gap-2">
+          <div
+            key={ep.id}
+            className="min-w-0 overflow-hidden rounded-lg border border-border bg-card"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/30 px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center">
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 font-mono text-[10.5px] font-semibold",
+                    "shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold sm:text-[10.5px]",
                     ep.method === "POST"
                       ? "bg-foreground text-background"
                       : "bg-secondary text-foreground",
@@ -395,19 +398,23 @@ echo curl_exec($ch);`,
                 >
                   {ep.method}
                 </span>
-                <code className="break-all font-mono text-xs font-medium text-foreground">
+                <code className="min-w-0 break-all font-mono text-[11px] font-medium text-foreground sm:text-xs">
                   {ep.path}
                 </code>
               </div>
-              <span className="font-mono text-[11px] text-muted-foreground">Scope: {ep.scope}</span>
+              <span className="font-mono text-[10.5px] text-muted-foreground sm:text-[11px]">
+                Scope: {ep.scope}
+              </span>
             </div>
-            <div className="space-y-3 p-4">
-              <p className="text-xs leading-relaxed text-muted-foreground">{ep.summary}</p>
-              <div className="relative rounded-md border border-border bg-zinc-950 p-3 text-zinc-100">
+            <div className="space-y-3 p-3 sm:p-4">
+              <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+                {ep.summary}
+              </p>
+              <div className="relative rounded-md border border-border bg-zinc-950 p-2.5 text-zinc-100 sm:p-3">
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="absolute right-2 top-2 h-7 rounded-md px-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                  className="absolute right-1.5 top-1.5 h-7 rounded-md px-2 text-xs text-zinc-300 hover:bg-zinc-800 hover:text-white sm:right-2 sm:top-2"
                   onClick={() => void copySnippet(ep.id, ep.snippets[lang])}
                 >
                   {copiedId === ep.id ? (
@@ -416,7 +423,7 @@ echo curl_exec($ch);`,
                     <Copy className="size-3.5" />
                   )}
                 </Button>
-                <pre className="overflow-x-auto pr-10 font-mono text-[11.5px] leading-relaxed">
+                <pre className="overflow-x-auto pr-9 font-mono text-[10.5px] leading-relaxed sm:pr-10 sm:text-[11.5px]">
                   {ep.snippets[lang]}
                 </pre>
               </div>

@@ -51,6 +51,8 @@ export function AiReplyCard({ reply, onUse }: { reply: AiReply; onUse: (text: st
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["ai-replies"] });
+    await queryClient.invalidateQueries({ queryKey: ["message-attributions"] });
+    await queryClient.invalidateQueries({ queryKey: ["messages"] });
     await queryClient.invalidateQueries({ queryKey: ["conversations"] });
   };
 

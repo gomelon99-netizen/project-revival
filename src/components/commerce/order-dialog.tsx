@@ -202,25 +202,25 @@ export function OrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Create order</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] overflow-y-auto p-4 sm:w-full sm:max-w-2xl sm:p-6">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-base sm:text-lg">Create order</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm">
             Confirming an order automatically deducts numeric inventory stock for matched catalog
             products.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => void submit(e)} className="space-y-4">
+        <form onSubmit={(e) => void submit(e)} className="space-y-3 sm:space-y-4">
           {customers.length > 0 && (
-            <div className="space-y-1.5">
-              <Label htmlFor="order-customer-pick">
+            <div className="space-y-1">
+              <Label htmlFor="order-customer-pick" className="text-xs sm:text-sm">
                 Select existing customer or WhatsApp contact
               </Label>
               <select
                 id="order-customer-pick"
                 value={selectedCustomerId}
                 onChange={(e) => handleSelectCustomer(e.target.value)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
               >
                 <option value="">Enter customer manually…</option>
                 {customers.map((customer) => (
@@ -232,33 +232,41 @@ export function OrderDialog({
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="order-cust-name">Customer name</Label>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="order-cust-name" className="text-xs sm:text-sm">
+                Customer name
+              </Label>
               <Input
                 id="order-cust-name"
                 required
+                className="h-8 text-xs sm:h-9 sm:text-sm"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Daniel Kim"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-cust-phone">Phone / WhatsApp</Label>
+            <div className="space-y-1">
+              <Label htmlFor="order-cust-phone" className="text-xs sm:text-sm">
+                Phone / WhatsApp
+              </Label>
               <Input
                 id="order-cust-phone"
+                className="h-8 text-xs sm:h-9 sm:text-sm"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="+1 415 555 0192"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-status">Order status</Label>
+            <div className="space-y-1">
+              <Label htmlFor="order-status" className="text-xs sm:text-sm">
+                Order status
+              </Label>
               <select
                 id="order-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as OrderStatus)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm capitalize"
+                className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs capitalize sm:h-9 sm:px-3 sm:text-sm"
               >
                 {ORDER_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -267,13 +275,15 @@ export function OrderDialog({
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-payment">Payment status</Label>
+            <div className="space-y-1">
+              <Label htmlFor="order-payment" className="text-xs sm:text-sm">
+                Payment status
+              </Label>
               <select
                 id="order-payment"
                 value={paymentStatus}
                 onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
               >
                 {PAYMENT_STATUSES.map((p) => (
                   <option key={p} value={p}>
@@ -284,7 +294,7 @@ export function OrderDialog({
             </div>
           </div>
 
-          <div className="space-y-2.5 rounded-lg border border-border bg-secondary/35 p-3">
+          <div className="space-y-2.5 border-t border-border pt-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-foreground">Order items</p>
               <Button
@@ -296,12 +306,9 @@ export function OrderDialog({
                 <Plus className="size-3.5" /> Add line
               </Button>
             </div>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-border/70">
               {items.map((line, index) => (
-                <div
-                  key={index}
-                  className="space-y-2 rounded-md border border-border bg-background p-2.5"
-                >
+                <div key={index} className="space-y-2 py-2.5 first:pt-0 last:pb-0">
                   {catalogOptions.length > 0 && (
                     <select
                       aria-label={`Choose catalog item for line ${index + 1}`}
@@ -334,10 +341,11 @@ export function OrderDialog({
                       ))}
                     </select>
                   )}
-                  <div className="grid gap-2 sm:grid-cols-[1.5fr_0.9fr_0.55fr_0.8fr_auto]">
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-[1.5fr_0.9fr_0.55fr_0.8fr_auto] sm:gap-2">
                     <Input
                       aria-label="Item name"
                       placeholder="Item or service name"
+                      className="col-span-2 h-8 text-xs sm:col-span-1 sm:h-9 sm:text-sm"
                       value={line.name}
                       onChange={(e) =>
                         setItems((prev) =>
@@ -350,6 +358,7 @@ export function OrderDialog({
                     <Input
                       aria-label="Variant"
                       placeholder="Variant"
+                      className="col-span-2 h-8 text-xs sm:col-span-1 sm:h-9 sm:text-sm"
                       value={line.variant ?? ""}
                       onChange={(e) =>
                         setItems((prev) =>
@@ -363,6 +372,7 @@ export function OrderDialog({
                       aria-label="Quantity"
                       type="number"
                       min={1}
+                      className="h-8 text-xs sm:h-9 sm:text-sm"
                       value={line.quantity}
                       onChange={(e) =>
                         setItems((prev) =>
@@ -380,33 +390,37 @@ export function OrderDialog({
                         )
                       }
                     />
-                    <Input
-                      aria-label="Unit price"
-                      placeholder="$0"
-                      value={line.unitPrice}
-                      onChange={(e) =>
-                        setItems((prev) =>
-                          prev.map((row, idx) =>
-                            idx === index ? { ...row, unitPrice: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={items.length <= 1}
-                      aria-label="Remove item"
-                      onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== index))}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <div className="flex gap-1.5 sm:col-span-2 sm:gap-2">
+                      <Input
+                        aria-label="Unit price"
+                        placeholder="$0"
+                        className="h-8 flex-1 text-xs sm:h-9 sm:text-sm"
+                        value={line.unitPrice}
+                        onChange={(e) =>
+                          setItems((prev) =>
+                            prev.map((row, idx) =>
+                              idx === index ? { ...row, unitPrice: e.target.value } : row,
+                            ),
+                          )
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0 sm:size-9"
+                        disabled={items.length <= 1}
+                        aria-label="Remove item"
+                        onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== index))}
+                      >
+                        <Trash2 className="size-3.5 sm:size-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-end gap-2 pt-1 text-sm">
+            <div className="flex items-center justify-end gap-2 border-b border-border pb-3 pt-1 text-xs sm:text-sm">
               <span className="text-muted-foreground">Order total:</span>
               <span className="font-mono font-semibold tabular-nums text-foreground">
                 {totalPreview}
@@ -414,21 +428,27 @@ export function OrderDialog({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="order-address">Delivery address (optional)</Label>
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="order-address" className="text-xs sm:text-sm">
+                Delivery address (optional)
+              </Label>
               <Input
                 id="order-address"
+                className="h-8 text-xs sm:h-9 sm:text-sm"
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 placeholder="Street, city, courier notes"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="order-notes">Notes (optional)</Label>
+            <div className="space-y-1">
+              <Label htmlFor="order-notes" className="text-xs sm:text-sm">
+                Notes (optional)
+              </Label>
               <Textarea
                 id="order-notes"
                 rows={1}
+                className="min-h-8 text-xs sm:min-h-9 sm:text-sm"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Saturday afternoon window"
@@ -436,12 +456,20 @@ export function OrderDialog({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogFooter className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:justify-end sm:space-x-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs sm:h-9 sm:text-sm"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
+              size="sm"
+              className="h-8 text-xs sm:h-9 sm:text-sm"
               disabled={
                 saving || validItems.length === 0 || (!customerName.trim() && !customerPhone.trim())
               }

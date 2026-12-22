@@ -1,20 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
+  ArrowUpRight,
   BellRing,
   Bot,
+  Check,
   Clock3,
   Loader2,
   MessageCircle,
   Minus,
+  Pencil,
   Plus,
+  RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   UserRound,
   Users,
   X,
 } from "lucide-react";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,12 +32,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
+import { saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
-import { browserTimeZone } from "@/lib/agent/working-hours";
 import {
   ACTIONS,
   DEFAULT_SETTINGS,
@@ -46,7 +49,7 @@ import {
   type TeamMember,
   type Tone,
 } from "@/lib/agent/types";
-import { useServerFn } from "@tanstack/react-start";
+import { browserTimeZone } from "@/lib/agent/working-hours";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/agent")({
@@ -60,21 +63,27 @@ export const Route = createFileRoute("/_authenticated/agent")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: async () => ({ settings: await getAgentSettings() }),
+  loader: async ({ context }) => ({
+    settings: await context.queryClient.ensureQueryData(agentSettingsQuery()),
+  }),
   component: AgentPage,
 });
 
 const SECTIONS = [
-  { id: "identity", label: "Identity", note: "Who customers meet", icon: UserRound },
-  { id: "mode", label: "How it works", note: "When it can reply", icon: Bot },
-  { id: "personality", label: "Voice", note: "How it sounds", icon: MessageCircle },
+  { id: "mode", label: "Mode", note: "When it replies alone", icon: Bot },
+  { id: "identity", label: "Identity", note: "Name, role & greeting", icon: UserRound },
+  { id: "personality", label: "Voice", note: "Tone, style & sign-off", icon: MessageCircle },
+  { id: "hours", label: "Hours", note: "Schedule & after-hours", icon: Clock3 },
   { id: "escalation", label: "Handover", note: "When a person steps in", icon: ShieldCheck },
-  { id: "assignment", label: "Your team", note: "Who receives handovers", icon: Users },
-  { id: "follow-ups", label: "Follow-ups", note: "Keep conversations moving", icon: BellRing },
+  { id: "assignment", label: "Team", note: "Who receives handovers", icon: Users },
+  { id: "follow-ups", label: "Follow-ups", note: "Quiet-chat nudges", icon: BellRing },
   { id: "permissions", label: "Guardrails", note: "What it may do", icon: SlidersHorizontal },
-];
+] as const;
+
+type SectionId = (typeof SECTIONS)[number]["id"];
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 const TIME_ZONES: string[] = (() => {
   try {
     const zones = (
@@ -86,25 +95,31 @@ const TIME_ZONES: string[] = (() => {
   }
 })();
 
-const ActiveSectionContext = createContext("identity");
-
-function Section({
-  id,
+function SectionBlock({
   title,
-  intro,
+  description,
+  action,
   children,
 }: {
-  id: string;
   title: string;
-  intro: string;
+  description: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
-  const active = useContext(ActiveSectionContext);
   return (
-    <section id={id} hidden={active !== id} className="border-b border-border py-8 sm:py-10">
-      <h2 className="text-xl text-foreground">{title}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{intro}</p>
-      <div className="mt-6 space-y-6">{children}</div>
+    <section className="space-y-5">
+      <div className="flex flex-col justify-between gap-2 border-b border-border pb-3.5 sm:flex-row sm:items-end sm:gap-4">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            {title}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            {description}
+          </p>
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
+      <div className="space-y-5">{children}</div>
     </section>
   );
 }
@@ -121,12 +136,14 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <Label htmlFor={htmlFor} className="text-sm text-foreground">
+        <Label htmlFor={htmlFor} className="text-xs font-medium text-foreground sm:text-[13px]">
           {label}
         </Label>
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+        {hint && (
+          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{hint}</span>
+        )}
       </div>
       {children}
     </div>
@@ -135,37 +152,47 @@ function Field({
 
 function Counter({
   value,
+  min = 1,
   max,
   onChange,
+  label,
 }: {
   value: number;
+  min?: number;
   max: number;
   onChange: (next: number) => void;
+  label: string;
 }) {
   return (
-    <div className="inline-flex items-center rounded-full border border-border bg-card">
+    <div
+      className="inline-flex h-9 items-center rounded-md border border-input bg-background"
+      role="group"
+      aria-label={label}
+    >
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="rounded-full"
-        aria-label="Decrease"
-        disabled={value <= 1}
+        className="size-8 rounded-l-md rounded-r-none text-muted-foreground hover:text-foreground"
+        aria-label={`Decrease ${label}`}
+        disabled={value <= min}
         onClick={() => onChange(value - 1)}
       >
-        <Minus />
+        <Minus className="size-3.5" />
       </Button>
-      <span className="w-10 text-center text-sm tabular-nums text-foreground">{value}</span>
+      <span className="min-w-10 border-x border-border px-2 text-center font-mono text-xs font-medium tabular-nums text-foreground sm:text-sm">
+        {value}
+      </span>
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="rounded-full"
-        aria-label="Increase"
+        className="size-8 rounded-l-none rounded-r-md text-muted-foreground hover:text-foreground"
+        aria-label={`Increase ${label}`}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
-        <Plus />
+        <Plus className="size-3.5" />
       </Button>
     </div>
   );
@@ -176,21 +203,43 @@ function AgentPage() {
   const queryClient = useQueryClient();
   const cached = useQuery(agentSettingsQuery());
   const save = useServerFn(saveAgentSettings);
-  const [draft, setDraft] = useState<AgentSettings>(loaderData.settings);
+
+  const baseline = cached.data ?? loaderData.settings;
+  const [draft, setDraft] = useState<AgentSettings>(baseline);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [active, setActive] = useState("mode");
+  const [active, setActive] = useState<SectionId>("mode");
 
-  // The loader gives the first copy; a refetch of the cached copy replaces it when it arrives.
+  const mobileTabListRef = useRef<HTMLDivElement | null>(null);
+  const mobileTabRefs = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({});
+
+  // Sync draft when cached settings refresh from server.
   useEffect(() => {
     if (cached.data) setDraft(cached.data);
   }, [cached.data]);
 
+  // Smoothly auto-scroll the mobile section tab bar to center the active tab.
+  useEffect(() => {
+    const container = mobileTabListRef.current;
+    const tab = mobileTabRefs.current[active];
+    if (!container || !tab) return;
+    const containerRect = container.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    const targetLeft =
+      container.scrollLeft +
+      (tabRect.left - containerRect.left) -
+      container.clientWidth / 2 +
+      tabRect.width / 2;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    container.scrollTo({
+      left: Math.min(maxScroll, Math.max(0, targetLeft)),
+      behavior: "smooth",
+    });
+  }, [active]);
+
   const dirty = useMemo(
-    () =>
-      JSON.stringify(draft) !== JSON.stringify(loaderData.settings) &&
-      JSON.stringify(draft) !== JSON.stringify(cached.data ?? loaderData.settings),
-    [draft, loaderData.settings, cached.data],
+    () => JSON.stringify(draft) !== JSON.stringify(baseline),
+    [draft, baseline],
   );
 
   const update = <K extends keyof AgentSettings>(key: K, patch: Partial<AgentSettings[K]>) =>
@@ -218,18 +267,23 @@ function AgentPage() {
     setEditing(false);
   };
 
-  const jump = (id: string) => setActive(id);
+  const onDiscard = () => {
+    setDraft(baseline);
+    setEditing(false);
+  };
 
   const addMember = () =>
     update("assignment", {
       members: [...draft.assignment.members, { id: crypto.randomUUID(), name: "", contact: "" }],
     });
+
   const editMember = (id: string, patch: Partial<TeamMember>) =>
     update("assignment", {
       members: draft.assignment.members.map((member) =>
         member.id === id ? { ...member, ...patch } : member,
       ),
     });
+
   const removeMember = (id: string) =>
     update("assignment", {
       members: draft.assignment.members.filter((member) => member.id !== id),
@@ -238,8 +292,8 @@ function AgentPage() {
   if (cached.isError) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-sm text-muted-foreground">Your AI agent settings couldn't be loaded.</p>
-        <Button variant="outline" onClick={() => cached.refetch()}>
+        <p className="text-sm text-muted-foreground">Your AI agent settings could not be loaded.</p>
+        <Button variant="outline" size="sm" onClick={() => cached.refetch()}>
           Try again
         </Button>
       </div>
@@ -247,650 +301,839 @@ function AgentPage() {
   }
 
   const modeInfo = MODES.find((mode) => mode.key === draft.mode) ?? MODES[1]!;
+  const allowedCount = ACTIONS.filter((a) => draft.permissions[a.key] === "allowed").length;
+  const approvalCount = ACTIONS.filter((a) => draft.permissions[a.key] === "human_approval").length;
+  const scheduleSummary = draft.workingHours.enabled
+    ? `${draft.workingHours.start}–${draft.workingHours.end}`
+    : "Always on";
+  const scheduleNote = draft.workingHours.enabled
+    ? `${draft.workingHours.days.length} day${draft.workingHours.days.length === 1 ? "" : "s"}/wk`
+    : "No quiet hours";
 
   return (
-    <div className="paper flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-6xl px-4 pb-40 pt-7 sm:px-8 sm:pt-10">
-        <header className="rise flex flex-col items-start justify-between gap-4 border-b border-border pb-7 sm:flex-row sm:gap-5">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-primary">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10">
-                <Bot className="size-4" />
-              </span>
-              Agent workspace
-            </div>
-            <h1 className="mt-4 text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
-              Shape how your team shows up.
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Set the person behind your replies, the moments it can handle alone, and the moments
-              it should bring someone in.
-            </p>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            {editing && (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
+      {/* Compact Sticky Top Bar */}
+      <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-sm sm:h-14 sm:px-6">
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-semibold text-foreground sm:text-base">AI agent</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Button
+            asChild
+            type="button"
+            variant="outline"
+            size="sm"
+            className="hidden h-8 rounded-md px-3 text-xs sm:inline-flex"
+          >
+            <Link to="/business">
+              Business profile <ArrowUpRight className="size-3.5" />
+            </Link>
+          </Button>
+          {!editing ? (
+            <Button
+              type="button"
+              size="sm"
+              className="h-7.5 shrink-0 whitespace-nowrap rounded-md px-2.5 text-[11px] sm:h-8 sm:px-3.5 sm:text-xs"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-3.5" />
+              Edit settings
+            </Button>
+          ) : (
+            <>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setDraft(loaderData.settings);
-                  setEditing(false);
-                }}
+                className="h-7.5 rounded-md px-2 text-[11px] sm:h-8 sm:px-2.5 sm:text-xs"
+                disabled={saving}
+                onClick={onDiscard}
               >
-                <X /> Cancel
+                <X className="size-3.5" />
+                Cancel
               </Button>
-            )}
-            <Button
-              type="button"
-              variant={editing ? "outline" : "default"}
-              size="sm"
-              disabled={editing}
-              onClick={() => setEditing(true)}
-            >
-              {editing ? "Editing" : "Edit settings"}
-            </Button>
-          </div>
-        </header>
+              <Button
+                type="button"
+                size="sm"
+                className="h-7.5 shrink-0 whitespace-nowrap rounded-md px-2.5 text-[11px] sm:h-8 sm:px-3.5 sm:text-xs"
+                disabled={!dirty || saving}
+                onClick={() => void onSave()}
+              >
+                {saving && <Loader2 className="size-3.5 animate-spin" />}
+                Save changes
+              </Button>
+            </>
+          )}
+        </div>
+      </header>
 
-        <div className="mt-7 grid gap-7 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-          <aside className="min-w-0 lg:sticky lg:top-6">
-            {/* Mobile & tablet horizontal pill nav */}
-            <nav aria-label="AI agent sections" className="lg:hidden">
-              <div className="flex gap-1.5 overflow-x-auto border-b border-border pb-3 [scrollbar-width:none]">
-                {SECTIONS.map((section) => (
+      <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
+        {/* Live Configuration Summary Strip */}
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => setActive("mode")}
+            className={cn(
+              "cursor-pointer rounded-lg border bg-card p-2.5 text-left transition-colors hover:bg-muted/40 sm:p-3.5",
+              active === "mode" ? "border-foreground/30" : "border-border",
+            )}
+          >
+            <p className="text-[11px] text-muted-foreground sm:text-xs">Mode</p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-foreground sm:mt-1 sm:text-base">
+              {modeInfo.label}
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground sm:text-xs">
+              {modeInfo.tagline}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActive("personality")}
+            className={cn(
+              "cursor-pointer rounded-lg border bg-card p-2.5 text-left transition-colors hover:bg-muted/40 sm:p-3.5",
+              active === "personality" || active === "identity"
+                ? "border-foreground/30"
+                : "border-border",
+            )}
+          >
+            <p className="text-[11px] text-muted-foreground sm:text-xs">Voice & persona</p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-foreground sm:mt-1 sm:text-base">
+              {TONE_INFO[draft.personality.tone].label}
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground sm:text-xs">
+              {draft.personality.name.trim() || "No name set"}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActive("hours")}
+            className={cn(
+              "cursor-pointer rounded-lg border bg-card p-2.5 text-left transition-colors hover:bg-muted/40 sm:p-3.5",
+              active === "hours" ? "border-foreground/30" : "border-border",
+            )}
+          >
+            <p className="text-[11px] text-muted-foreground sm:text-xs">Schedule</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-foreground sm:mt-1 sm:text-base">
+              {scheduleSummary}
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground sm:text-xs">
+              {scheduleNote}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActive("permissions")}
+            className={cn(
+              "cursor-pointer rounded-lg border bg-card p-2.5 text-left transition-colors hover:bg-muted/40 sm:p-3.5",
+              active === "permissions" ? "border-foreground/30" : "border-border",
+            )}
+          >
+            <p className="text-[11px] text-muted-foreground sm:text-xs">Guardrails</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-foreground sm:mt-1 sm:text-base">
+              {allowedCount} allowed
+            </p>
+            <p className="mt-0.5 truncate font-mono text-[10.5px] tabular-nums text-muted-foreground sm:text-xs">
+              {approvalCount} need approval
+            </p>
+          </button>
+        </div>
+
+        {/* Mobile & Tablet Auto-Scrolling Segmented Tab Strip */}
+        <nav aria-label="AI agent sections" className="mt-4 lg:hidden">
+          <div
+            ref={mobileTabListRef}
+            role="tablist"
+            className="flex w-full min-w-0 items-center gap-1 overflow-x-auto scroll-smooth rounded-md border border-border bg-muted/35 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const isSelected = active === section.id;
+              return (
+                <button
+                  key={section.id}
+                  ref={(el) => {
+                    mobileTabRefs.current[section.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActive(section.id)}
+                  className={cn(
+                    "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-2.5 py-1.5 text-[11px] transition-colors sm:px-3 sm:text-xs",
+                    isSelected
+                      ? "bg-background font-medium text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3.5 shrink-0" />
+                  <span>{section.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Main Workspace Split */}
+        <div className="mt-4 grid min-w-0 gap-6 lg:mt-6 lg:grid-cols-[224px_minmax(0,1fr)] lg:items-start lg:gap-8">
+          {/* Desktop Sticky Sidebar */}
+          <aside className="hidden lg:sticky lg:top-20 lg:block">
+            <nav aria-label="AI agent settings navigation" className="space-y-0.5">
+              {SECTIONS.map((section) => {
+                const Icon = section.icon;
+                const isSelected = active === section.id;
+                return (
                   <button
                     key={section.id}
                     type="button"
-                    onClick={() => jump(section.id)}
+                    aria-current={isSelected ? "page" : undefined}
+                    onClick={() => setActive(section.id)}
                     className={cn(
-                      "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
-                      active === section.id
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                      "flex w-full cursor-pointer items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors",
+                      isSelected
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
                     )}
                   >
-                    <section.icon className="size-3.5 shrink-0" />
-                    <span>{section.label}</span>
-                  </button>
-                ))}
-              </div>
-            </nav>
-
-            {/* Desktop vertical nav */}
-            <div className="hidden border-y border-border py-3 lg:block">
-              <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                Configure
-              </p>
-              <nav aria-label="AI agent desktop sections">
-                <ul className="space-y-1">
-                  {SECTIONS.map((section) => (
-                    <li key={section.id}>
-                      <button
-                        type="button"
-                        onClick={() => jump(section.id)}
+                    <Icon className="mt-0.5 size-4 shrink-0" />
+                    <span className="min-w-0">
+                      <span
                         className={cn(
-                          "group flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60",
-                          active === section.id && "bg-primary/8 text-foreground shadow-sm",
+                          "block text-[13px] leading-tight",
+                          isSelected ? "font-semibold" : "font-medium",
                         )}
                       >
-                        <section.icon
-                          className={cn(
-                            "mt-0.5 size-4 shrink-0 text-muted-foreground",
-                            active === section.id && "text-primary",
-                          )}
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium">{section.label}</span>
-                          <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                            {section.note}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </div>
-            <div className="mt-6 hidden border-t border-border pt-4 lg:block">
-              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                <Clock3 className="size-3.5 text-primary" /> Current setup
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Business facts live in Business. This page controls the person and the guardrails.
+                        {section.label}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {section.note}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="text-xs font-medium text-foreground">Business knowledge</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                Products, pricing, services, FAQs, and delivery policies stay synced from Business.
               </p>
               <Button
                 asChild
-                type="button"
-                variant="link"
+                variant="outline"
                 size="sm"
-                className="mt-1 h-auto px-0 text-xs"
+                className="mt-3 h-8 w-full justify-between rounded-md text-xs"
               >
-                <Link to="/business">Open Business</Link>
+                <Link to="/business">
+                  Open Business <ArrowUpRight className="size-3.5" />
+                </Link>
               </Button>
             </div>
           </aside>
 
-          <main className="min-w-0">
-            <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto]">
-              <div className="border-y border-border px-1 py-4">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                  Now editing
-                </p>
-                <p className="mt-1 text-lg font-medium text-foreground">
-                  {SECTIONS.find((section) => section.id === active)?.label}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {SECTIONS.find((section) => section.id === active)?.note}
-                </p>
-              </div>
-              <div className="border-y border-primary/20 px-1 py-4 sm:min-w-48">
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary/75">
-                  Operating mode
-                </p>
-                <p className="mt-1 text-lg font-medium text-foreground">{modeInfo.label}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{modeInfo.tagline}</p>
-              </div>
-            </div>
-            <fieldset disabled={!editing} className="min-w-0 px-1 sm:px-3">
-              <ActiveSectionContext.Provider value={active}>
-                <div>
-                  <Section
-                    id="identity"
-                    title="Agent identity"
-                    intro="Give the person customers are speaking to a consistent identity. These details guide the AI's voice and self-reference; it will never claim to be a bot."
+          {/* Active Section Content */}
+          <main className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-6">
+            <fieldset disabled={!editing} className="min-w-0 space-y-5">
+              {active === "mode" && (
+                <SectionBlock
+                  title="Operating mode"
+                  description="Choose how much the AI can handle on its own. Hybrid is the safest starting point: it answers routine questions and asks you before sensitive steps."
+                >
+                  <div
+                    className="grid gap-3 md:grid-cols-3"
+                    role="radiogroup"
+                    aria-label="Operating mode"
                   >
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field
-                        label="Name"
-                        hint="What should customers call this person?"
-                        htmlFor="identity-name"
-                      >
-                        <Input
-                          id="identity-name"
-                          maxLength={120}
-                          value={draft.personality.name}
-                          onChange={(event) => update("personality", { name: event.target.value })}
-                          placeholder="e.g. Amina"
-                        />
-                      </Field>
-                      <Field
-                        label="Role"
-                        hint="How should they introduce their role?"
-                        htmlFor="identity-role"
-                      >
-                        <Input
-                          id="identity-role"
-                          maxLength={120}
-                          value={draft.personality.role}
-                          onChange={(event) => update("personality", { role: event.target.value })}
-                          placeholder="e.g. customer care specialist"
-                        />
-                      </Field>
-                      <Field
-                        label="Gender identity"
-                        hint="Optional; only relevant when natural in the conversation."
-                        htmlFor="identity-gender"
-                      >
-                        <Input
-                          id="identity-gender"
-                          maxLength={120}
-                          value={draft.personality.gender}
-                          onChange={(event) =>
-                            update("personality", { gender: event.target.value })
-                          }
-                          placeholder="Optional"
-                        />
-                      </Field>
-                    </div>
-                    <Field
-                      label="Persona"
-                      hint={`${draft.personality.persona.length}/1,000`}
-                      htmlFor="identity-persona"
-                    >
-                      <Textarea
-                        id="identity-persona"
-                        rows={4}
-                        maxLength={1000}
-                        value={draft.personality.persona}
-                        onChange={(event) => update("personality", { persona: event.target.value })}
-                        placeholder="Describe how this person thinks, speaks and treats customers."
-                        className="resize-y"
+                    {MODES.map((mode) => {
+                      const selected = draft.mode === mode.key;
+                      return (
+                        <button
+                          key={mode.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setDraft((current) => ({ ...current, mode: mode.key }))}
+                          className={cn(
+                            "flex cursor-pointer flex-col rounded-lg border p-3.5 text-left transition-colors sm:p-4",
+                            selected
+                              ? "border-foreground bg-muted/40"
+                              : "border-border bg-background hover:bg-muted/25",
+                          )}
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-foreground">
+                              {mode.label}
+                            </span>
+                            <span
+                              className={cn(
+                                "flex size-4 shrink-0 items-center justify-center rounded-full border",
+                                selected
+                                  ? "border-foreground bg-foreground text-background"
+                                  : "border-border",
+                              )}
+                            >
+                              {selected && <Check className="size-2.5" />}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-medium text-muted-foreground">
+                            {mode.tagline}
+                          </p>
+                          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+                            {mode.description}
+                          </p>
+                          <ul className="mt-3 space-y-1 border-t border-border pt-3">
+                            {mode.points.map((point) => (
+                              <li
+                                key={point}
+                                className="text-[11px] leading-snug text-muted-foreground"
+                              >
+                                · {point}
+                              </li>
+                            ))}
+                          </ul>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Switching modes keeps your identity, voice, schedule, and guardrails intact.
+                  </p>
+                </SectionBlock>
+              )}
+
+              {active === "identity" && (
+                <SectionBlock
+                  title="Agent identity"
+                  description="Give the person answering customers a consistent name, role, and opening greeting."
+                >
+                  <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+                    <Field label="Name" hint="Shown in tone" htmlFor="identity-name">
+                      <Input
+                        id="identity-name"
+                        className="h-9 text-xs sm:text-sm"
+                        maxLength={120}
+                        value={draft.personality.name}
+                        onChange={(event) => update("personality", { name: event.target.value })}
+                        placeholder="e.g. Amina"
                       />
                     </Field>
-                    <div className="space-y-3 border-t border-border pt-5">
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <Label htmlFor="greeting-enabled">Default greeting</Label>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Use this when the agent opens a conversation. Turn it off to let the
-                            agent answer without a scripted greeting.
-                          </p>
-                        </div>
-                        <Switch
-                          id="greeting-enabled"
-                          checked={draft.greeting.enabled}
-                          onCheckedChange={(value) => update("greeting", { enabled: value })}
-                        />
-                      </div>
-                      <Textarea
-                        id="greeting-message"
-                        rows={2}
-                        maxLength={500}
-                        disabled={!draft.greeting.enabled}
-                        value={draft.greeting.message}
-                        onChange={(event) => update("greeting", { message: event.target.value })}
-                        placeholder="Hi! Thanks for reaching out. How can I help you today?"
-                        className="resize-none"
+                    <Field
+                      label="Role"
+                      hint="How they introduce themselves"
+                      htmlFor="identity-role"
+                    >
+                      <Input
+                        id="identity-role"
+                        className="h-9 text-xs sm:text-sm"
+                        maxLength={120}
+                        value={draft.personality.role}
+                        onChange={(event) => update("personality", { role: event.target.value })}
+                        placeholder="e.g. customer care specialist"
                       />
-                      <p className="text-xs text-muted-foreground">
-                        Use the default greeting or replace it with your own message.
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-start justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
+                    </Field>
+                    <Field label="Gender identity" hint="Optional" htmlFor="identity-gender">
+                      <Input
+                        id="identity-gender"
+                        className="h-9 text-xs sm:text-sm"
+                        maxLength={120}
+                        value={draft.personality.gender}
+                        onChange={(event) => update("personality", { gender: event.target.value })}
+                        placeholder="Optional"
+                      />
+                    </Field>
+                  </div>
+
+                  <Field
+                    label="Persona"
+                    hint={`${draft.personality.persona.length}/1,000`}
+                    htmlFor="identity-persona"
+                  >
+                    <Textarea
+                      id="identity-persona"
+                      rows={4}
+                      maxLength={1000}
+                      value={draft.personality.persona}
+                      onChange={(event) => update("personality", { persona: event.target.value })}
+                      placeholder="Describe how this person thinks, speaks, and treats customers."
+                      className="resize-y text-xs sm:text-sm"
+                    />
+                  </Field>
+
+                  <div className="space-y-3 border-t border-border pt-5">
+                    <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm font-medium text-foreground">Business knowledge</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Products, pricing, availability, delivery, FAQs and policies live in one
-                          dedicated source of truth.
+                        <Label
+                          htmlFor="greeting-enabled"
+                          className="text-xs font-medium sm:text-sm"
+                        >
+                          Default greeting
+                        </Label>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Used when the agent opens a conversation.
                         </p>
                       </div>
-                      <Button
-                        asChild
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0"
-                      >
-                        <Link to="/business">Open Business</Link>
-                      </Button>
+                      <Switch
+                        id="greeting-enabled"
+                        checked={draft.greeting.enabled}
+                        onCheckedChange={(value) => update("greeting", { enabled: value })}
+                      />
                     </div>
-                  </Section>
+                    <Textarea
+                      id="greeting-message"
+                      rows={2}
+                      maxLength={500}
+                      disabled={!draft.greeting.enabled}
+                      value={draft.greeting.message}
+                      onChange={(event) => update("greeting", { message: event.target.value })}
+                      placeholder="Hi! Thanks for reaching out. How can I help you today?"
+                      className="resize-none text-xs sm:text-sm"
+                    />
+                  </div>
 
-                  {/* 1. Operating mode */}
-                  <Section
-                    id="mode"
-                    title="Operating mode"
-                    intro="How much should the AI do by itself? Hybrid is a good place to start: it answers the easy messages and hands the hard ones to you."
-                  >
-                    <div
-                      className="divide-y divide-border border-y border-border"
-                      role="radiogroup"
-                      aria-label="Operating mode"
+                  <div className="flex flex-col items-start justify-between gap-3 border-t border-border pt-5 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
+                        Products, services & policies
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Pricing, availability, delivery, and FAQs live in your Business profile.
+                      </p>
+                    </div>
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="h-8 shrink-0 rounded-md text-xs"
                     >
-                      {MODES.map((mode) => {
-                        const selected = draft.mode === mode.key;
-                        return (
-                          <button
-                            key={mode.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => setDraft((current) => ({ ...current, mode: mode.key }))}
-                            className={cn(
-                              "flex w-full flex-col py-4 text-left transition-colors hover:bg-muted/40 sm:px-2",
-                              selected && "text-foreground",
-                            )}
-                          >
-                            <span className="flex items-center justify-between">
-                              <span className="font-display text-lg text-foreground">
-                                {mode.label}
-                              </span>
-                              <span
-                                className={cn(
-                                  "flex size-4 items-center justify-center rounded-full border",
-                                  selected ? "border-primary" : "border-border",
-                                )}
-                              >
-                                {selected && <span className="size-2 rounded-full bg-primary" />}
-                              </span>
-                            </span>
-                            <span className="mt-0.5 text-xs uppercase tracking-wide text-muted-foreground">
-                              {mode.tagline}
-                            </span>
-                            <span className="mt-2 text-sm leading-snug text-muted-foreground">
-                              {mode.description}
-                            </span>
-                            <span className="mt-3 space-y-1">
-                              {mode.points.map((point) => (
-                                <span key={point} className="block text-xs text-muted-foreground">
-                                  · {point}
-                                </span>
-                              ))}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Right now: <span className="text-foreground">{modeInfo.label}</span>.
-                      Switching modes keeps your other settings.
-                    </p>
-                  </Section>
+                      <Link to="/business">
+                        Open Business <ArrowUpRight className="size-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
+                </SectionBlock>
+              )}
 
-                  {/* 2. Personality */}
-                  <Section
-                    id="personality"
-                    title="Response personality"
-                    intro="How should the AI sound in your chats? It will still match the language the customer writes in."
-                  >
-                    <Field label="Tone">
-                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tone">
-                        {TONES.map((tone) => (
+              {active === "personality" && (
+                <SectionBlock
+                  title="Voice & style"
+                  description="Set how replies sound on WhatsApp. The agent automatically mirrors the language each customer writes in."
+                >
+                  <Field label="Tone">
+                    <div
+                      className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+                      role="radiogroup"
+                      aria-label="Tone"
+                    >
+                      {TONES.map((tone) => {
+                        const selected = draft.personality.tone === tone;
+                        return (
                           <button
                             key={tone}
                             type="button"
                             role="radio"
-                            aria-checked={draft.personality.tone === tone}
+                            aria-checked={selected}
                             onClick={() => update("personality", { tone: tone as Tone })}
                             className={cn(
-                              "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
-                              draft.personality.tone === tone
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-card text-foreground hover:bg-muted",
+                              "cursor-pointer whitespace-nowrap rounded-md border px-3 py-2 text-xs font-medium transition-colors sm:text-[13px]",
+                              selected
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-border bg-background text-foreground hover:bg-muted/50",
                             )}
                           >
                             {TONE_INFO[tone].label}
                           </button>
-                        ))}
-                      </div>
-                    </Field>
-                    <p className="-mt-3 text-xs leading-relaxed text-muted-foreground">
-                      {TONE_INFO[draft.personality.tone].guidance}
-                    </p>
-                    <Field
-                      label="Anything else it should know about your style"
-                      hint={`${draft.personality.custom.length}/600`}
-                      htmlFor="personality-custom"
-                    >
-                      <Textarea
-                        id="personality-custom"
-                        rows={3}
-                        maxLength={600}
-                        value={draft.personality.custom}
-                        onChange={(event) => update("personality", { custom: event.target.value })}
-                        placeholder="e.g. Use my name, Sam. Never use exclamation marks. Always mention our free delivery over €50."
-                        className="resize-none"
-                      />
-                    </Field>
-                    <Field
-                      label="Sign every message with"
-                      hint={`${draft.personality.signature.length}/80`}
-                      htmlFor="personality-signature"
-                    >
-                      <Input
-                        id="personality-signature"
-                        maxLength={80}
-                        value={draft.personality.signature}
-                        onChange={(event) =>
-                          update("personality", { signature: event.target.value })
-                        }
-                        placeholder="Leave empty for no signature"
-                      />
-                    </Field>
-                  </Section>
+                        );
+                      })}
+                    </div>
+                  </Field>
+                  <p className="-mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {TONE_INFO[draft.personality.tone].guidance}
+                  </p>
 
-                  {/* 3. Working hours */}
-                  <Section
-                    id="hours"
-                    title="Working hours"
-                    intro="Outside these hours the AI won't send answers. You decide whether customers get a holding message."
+                  <Field
+                    label="Additional style instructions"
+                    hint={`${draft.personality.custom.length}/600`}
+                    htmlFor="personality-custom"
                   >
-                    <div className="flex items-center justify-between gap-4">
-                      <Label htmlFor="hours-enabled" className="text-sm text-foreground">
-                        Only answer within working hours
+                    <Textarea
+                      id="personality-custom"
+                      rows={3}
+                      maxLength={600}
+                      value={draft.personality.custom}
+                      onChange={(event) => update("personality", { custom: event.target.value })}
+                      placeholder="e.g. Keep messages short. Never use exclamation marks. Always mention free delivery over €50."
+                      className="resize-none text-xs sm:text-sm"
+                    />
+                  </Field>
+
+                  <Field
+                    label="Message sign-off"
+                    hint={`${draft.personality.signature.length}/80`}
+                    htmlFor="personality-signature"
+                  >
+                    <Input
+                      id="personality-signature"
+                      className="h-9 text-xs sm:text-sm"
+                      maxLength={80}
+                      value={draft.personality.signature}
+                      onChange={(event) => update("personality", { signature: event.target.value })}
+                      placeholder="Leave empty for no signature"
+                    />
+                  </Field>
+                </SectionBlock>
+              )}
+
+              {active === "hours" && (
+                <SectionBlock
+                  title="Working hours"
+                  description="Control when the AI sends replies automatically and what happens when customers message outside those hours."
+                >
+                  <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+                    <div>
+                      <Label htmlFor="hours-enabled" className="text-xs font-medium sm:text-sm">
+                        Only reply during working hours
                       </Label>
-                      <Switch
-                        id="hours-enabled"
-                        checked={draft.workingHours.enabled}
-                        onCheckedChange={(value) => update("workingHours", { enabled: value })}
-                      />
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        When off, the AI can reply at any time of day.
+                      </p>
                     </div>
-                    <div
-                      className={cn(
-                        "space-y-6 transition-opacity",
-                        !draft.workingHours.enabled && "pointer-events-none opacity-40",
-                      )}
-                    >
-                      <Field label="Days">
-                        <div className="flex flex-wrap gap-1.5">
-                          {DAY_LABELS.map((label, index) => {
-                            const on = draft.workingHours.days.includes(index);
-                            return (
-                              <button
-                                key={label}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() =>
-                                  update("workingHours", {
-                                    days: on
-                                      ? draft.workingHours.days.filter((day) => day !== index)
-                                      : [...draft.workingHours.days, index].sort(),
-                                  })
-                                }
-                                className={cn(
-                                  "size-10 rounded-full border text-xs font-medium transition-colors",
-                                  on
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-card text-muted-foreground",
-                                )}
-                              >
-                                {label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </Field>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="From" htmlFor="hours-start">
-                          <Input
-                            id="hours-start"
-                            type="time"
-                            value={draft.workingHours.start}
-                            onChange={(event) =>
-                              update("workingHours", { start: event.target.value })
-                            }
-                          />
-                        </Field>
-                        <Field label="Until" htmlFor="hours-end">
-                          <Input
-                            id="hours-end"
-                            type="time"
-                            value={draft.workingHours.end}
-                            onChange={(event) =>
-                              update("workingHours", { end: event.target.value })
-                            }
-                          />
-                        </Field>
+                    <Switch
+                      id="hours-enabled"
+                      checked={draft.workingHours.enabled}
+                      onCheckedChange={(value) => update("workingHours", { enabled: value })}
+                    />
+                  </div>
+
+                  <div
+                    className={cn(
+                      "space-y-5 transition-opacity",
+                      !draft.workingHours.enabled && "pointer-events-none opacity-45",
+                    )}
+                  >
+                    <Field label="Active days">
+                      <div className="grid grid-cols-7 gap-1.5 sm:max-w-md">
+                        {DAY_LABELS.map((label, index) => {
+                          const on = draft.workingHours.days.includes(index);
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() =>
+                                update("workingHours", {
+                                  days: on
+                                    ? draft.workingHours.days.filter((day) => day !== index)
+                                    : [...draft.workingHours.days, index].sort(),
+                                })
+                              }
+                              className={cn(
+                                "h-9 cursor-pointer rounded-md border text-[11px] font-medium transition-colors sm:text-xs",
+                                on
+                                  ? "border-foreground bg-foreground text-background"
+                                  : "border-border bg-background text-muted-foreground hover:text-foreground",
+                              )}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
                       </div>
-                      <Field label="Time zone">
-                        {TIME_ZONES.length > 0 ? (
-                          <Select
-                            value={draft.workingHours.timezone || "browser"}
-                            onValueChange={(value) =>
-                              update("workingHours", { timezone: value === "browser" ? "" : value })
-                            }
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="browser">
-                                Use this device's time zone ({browserTimeZone()})
-                              </SelectItem>
-                              {TIME_ZONES.map((zone) => (
-                                <SelectItem key={zone} value={zone}>
-                                  {zone.replace(/_/g, " ")}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <Input
-                            value={draft.workingHours.timezone}
-                            onChange={(event) =>
-                              update("workingHours", { timezone: event.target.value })
-                            }
-                            placeholder="UTC"
-                          />
-                        )}
+                    </Field>
+
+                    <div className="grid grid-cols-2 gap-3 sm:max-w-md sm:gap-4">
+                      <Field label="From" htmlFor="hours-start">
+                        <Input
+                          id="hours-start"
+                          type="time"
+                          className="h-9 font-mono text-xs tabular-nums sm:text-sm"
+                          value={draft.workingHours.start}
+                          onChange={(event) =>
+                            update("workingHours", { start: event.target.value })
+                          }
+                        />
+                      </Field>
+                      <Field label="Until" htmlFor="hours-end">
+                        <Input
+                          id="hours-end"
+                          type="time"
+                          className="h-9 font-mono text-xs tabular-nums sm:text-sm"
+                          value={draft.workingHours.end}
+                          onChange={(event) => update("workingHours", { end: event.target.value })}
+                        />
                       </Field>
                     </div>
+
+                    <Field label="Time zone">
+                      {TIME_ZONES.length > 0 ? (
+                        <Select
+                          value={draft.workingHours.timezone || "browser"}
+                          onValueChange={(value) =>
+                            update("workingHours", { timezone: value === "browser" ? "" : value })
+                          }
+                        >
+                          <SelectTrigger className="h-9 w-full text-xs sm:max-w-md sm:text-sm">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="browser">
+                              Device time zone ({browserTimeZone()})
+                            </SelectItem>
+                            {TIME_ZONES.map((zone) => (
+                              <SelectItem key={zone} value={zone}>
+                                {zone.replace(/_/g, " ")}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          className="h-9 text-xs sm:max-w-md sm:text-sm"
+                          value={draft.workingHours.timezone}
+                          onChange={(event) =>
+                            update("workingHours", { timezone: event.target.value })
+                          }
+                          placeholder="UTC"
+                        />
+                      )}
+                    </Field>
+                  </div>
+
+                  <div className="border-t border-border pt-5">
                     <Field label="Outside working hours">
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <div
+                        className="grid gap-2 sm:grid-cols-2"
+                        role="radiogroup"
+                        aria-label="Outside working hours behavior"
+                      >
                         {(
                           [
-                            ["hold", "Send a holding message, then wait for you"],
-                            ["wait", "Stay silent until you're open"],
+                            [
+                              "hold",
+                              "Send holding message",
+                              "Let customers know you will reply soon, then wait for your team.",
+                            ],
+                            [
+                              "wait",
+                              "Stay silent until open",
+                              "Queue messages quietly for the next working window.",
+                            ],
                           ] as const
-                        ).map(([value, label]) => (
-                          <button
-                            key={value}
-                            type="button"
-                            aria-pressed={draft.escalation.afterHours === value}
-                            onClick={() => update("escalation", { afterHours: value })}
-                            className={cn(
-                              "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
-                              draft.escalation.afterHours === value
-                                ? "border-primary bg-accent text-foreground"
-                                : "border-border bg-card text-muted-foreground",
-                            )}
-                          >
-                            {label}
-                          </button>
-                        ))}
+                        ).map(([value, title, desc]) => {
+                          const selected = draft.escalation.afterHours === value;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => update("escalation", { afterHours: value })}
+                              className={cn(
+                                "cursor-pointer rounded-md border p-3 text-left transition-colors",
+                                selected
+                                  ? "border-foreground bg-muted/40"
+                                  : "border-border bg-background hover:bg-muted/25",
+                              )}
+                            >
+                              <p className="text-xs font-medium text-foreground sm:text-[13px]">
+                                {title}
+                              </p>
+                              <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                                {desc}
+                              </p>
+                            </button>
+                          );
+                        })}
                       </div>
                     </Field>
-                  </Section>
+                  </div>
+                </SectionBlock>
+              )}
 
-                  {/* 4. Knowledge base */}
-                  <Section
-                    id="knowledge"
-                    title="Business knowledge"
-                    intro="Keep every fact in one place so the AI can answer consistently across WhatsApp conversations."
+              {active === "escalation" && (
+                <SectionBlock
+                  title="Handover rules"
+                  description="Decide when a conversation should pause the AI and move to Waiting for you."
+                >
+                  <Field
+                    label="Trigger keywords"
+                    hint={`${draft.escalation.keywords.length}/300`}
+                    htmlFor="esc-keywords"
                   >
-                    <div className="flex flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          Products, services, prices, availability, delivery, contacts and FAQs
-                        </p>
-                        <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                          Open Business to add, review or import everything the agent is allowed to
-                          say about your company.
-                        </p>
-                      </div>
-                      <Button asChild type="button" variant="outline">
-                        <Link to="/business">Manage business details</Link>
-                      </Button>
-                    </div>
-                  </Section>
+                    <Input
+                      id="esc-keywords"
+                      className="h-9 text-xs sm:text-sm"
+                      maxLength={300}
+                      value={draft.escalation.keywords}
+                      onChange={(event) => update("escalation", { keywords: event.target.value })}
+                      placeholder="refund, complaint, manager"
+                    />
+                    <p className="text-[11px] text-muted-foreground sm:text-xs">
+                      Separate words or phrases with commas.
+                    </p>
+                  </Field>
 
-                  {/* 5. Escalation */}
-                  <Section
-                    id="escalation"
-                    title="Escalation"
-                    intro="When should a person take over? Any of these turns the chat into “Waiting for you”."
-                  >
-                    <Field
-                      label="Watch for these words"
-                      hint={`${draft.escalation.keywords.length}/300`}
-                      htmlFor="esc-keywords"
-                    >
-                      <Input
-                        id="esc-keywords"
-                        maxLength={300}
-                        value={draft.escalation.keywords}
-                        onChange={(event) => update("escalation", { keywords: event.target.value })}
-                        placeholder="refund, complaint, manager"
-                      />
-                      <p className="text-xs text-muted-foreground">Separate them with commas.</p>
-                    </Field>
-                    <div className="space-y-3">
-                      {(
+                  <div className="divide-y divide-border border-y border-border">
+                    {(
+                      [
                         [
-                          ["onNegative", "Hand over when the customer sounds upset"],
-                          ["onUnsure", "Hand over when the AI isn't sure"],
-                        ] as const
-                      ).map(([key, label]) => (
-                        <div key={key} className="flex items-center justify-between gap-4">
-                          <Label htmlFor={`esc-${key}`} className="text-sm text-foreground">
+                          "onNegative",
+                          "Hand over when customer sounds upset",
+                          "Detects frustration, complaints, or negative tone.",
+                        ],
+                        [
+                          "onUnsure",
+                          "Hand over when the AI is unsure",
+                          "Escalates instead of guessing missing facts.",
+                        ],
+                      ] as const
+                    ).map(([key, label, hint]) => (
+                      <div
+                        key={key}
+                        className="flex items-start justify-between gap-4 py-3.5 first:pt-3 last:pb-3"
+                      >
+                        <div className="min-w-0">
+                          <Label htmlFor={`esc-${key}`} className="text-xs font-medium sm:text-sm">
                             {label}
                           </Label>
-                          <Switch
-                            id={`esc-${key}`}
-                            checked={draft.escalation[key]}
-                            onCheckedChange={(value) => update("escalation", { [key]: value })}
-                          />
+                          <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+                            {hint}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                    <Field label="Maximum AI replies in a row" hint="then hand over">
-                      <Counter
-                        value={draft.escalation.maxAiReplies}
-                        max={20}
-                        onChange={(value) => update("escalation", { maxAiReplies: value })}
-                      />
-                    </Field>
-                    <Field
-                      label="Holding message"
-                      hint={`${draft.escalation.holdingMessage.length}/300`}
-                      htmlFor="esc-holding"
-                    >
-                      <Textarea
-                        id="esc-holding"
-                        rows={2}
-                        maxLength={300}
-                        value={draft.escalation.holdingMessage}
-                        onChange={(event) =>
-                          update("escalation", { holdingMessage: event.target.value })
-                        }
-                        className="resize-none"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Sent when the AI steps back, if you haven't switched it off above.
-                      </p>
-                    </Field>
-                  </Section>
+                        <Switch
+                          id={`esc-${key}`}
+                          checked={draft.escalation[key]}
+                          onCheckedChange={(value) => update("escalation", { [key]: value })}
+                        />
+                      </div>
+                    ))}
+                  </div>
 
-                  {/* 6. Assignment */}
-                  <Section
-                    id="assignment"
-                    title="Assignment"
-                    intro="Who should pick up chats the AI hands over? Add the people who answer your WhatsApp."
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
+                        Maximum consecutive AI replies
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+                        Hand over to a person once this limit is reached.
+                      </p>
+                    </div>
+                    <Counter
+                      label="maximum AI replies"
+                      value={draft.escalation.maxAiReplies}
+                      max={20}
+                      onChange={(value) => update("escalation", { maxAiReplies: value })}
+                    />
+                  </div>
+
+                  <Field
+                    label="Holding message"
+                    hint={`${draft.escalation.holdingMessage.length}/300`}
+                    htmlFor="esc-holding"
                   >
-                    <Field label="Who gets it">
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        {(
-                          [
-                            ["round_robin", "Take turns (round robin)"],
-                            ["first", "Always the first person"],
-                          ] as const
-                        ).map(([value, label]) => (
+                    <Textarea
+                      id="esc-holding"
+                      rows={2}
+                      maxLength={300}
+                      value={draft.escalation.holdingMessage}
+                      onChange={(event) =>
+                        update("escalation", { holdingMessage: event.target.value })
+                      }
+                      className="resize-none text-xs sm:text-sm"
+                    />
+                    <p className="text-[11px] text-muted-foreground sm:text-xs">
+                      Sent when the AI steps back, unless switched off in Hours.
+                    </p>
+                  </Field>
+                </SectionBlock>
+              )}
+
+              {active === "assignment" && (
+                <SectionBlock
+                  title="Team handover"
+                  description="Add the teammates who pick up escalated chats and choose how conversations are routed."
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 rounded-md text-xs"
+                      onClick={addMember}
+                      disabled={draft.assignment.members.length >= 20}
+                    >
+                      <Plus className="size-3.5" /> Add member
+                    </Button>
+                  }
+                >
+                  <Field label="Routing rule">
+                    <div
+                      className="grid gap-2 sm:grid-cols-2"
+                      role="radiogroup"
+                      aria-label="Assignment routing rule"
+                    >
+                      {(
+                        [
+                          ["round_robin", "Take turns", "Rotate handovers evenly across the team."],
+                          ["first", "First person", "Always assign to the first member listed."],
+                        ] as const
+                      ).map(([value, title, desc]) => {
+                        const selected = draft.assignment.strategy === value;
+                        return (
                           <button
                             key={value}
                             type="button"
-                            aria-pressed={draft.assignment.strategy === value}
+                            role="radio"
+                            aria-checked={selected}
                             onClick={() => update("assignment", { strategy: value })}
                             className={cn(
-                              "rounded-full border px-3.5 py-1.5 text-sm transition-colors",
-                              draft.assignment.strategy === value
-                                ? "border-primary bg-accent text-foreground"
-                                : "border-border bg-card text-muted-foreground",
+                              "cursor-pointer rounded-md border p-3 text-left transition-colors",
+                              selected
+                                ? "border-foreground bg-muted/40"
+                                : "border-border bg-background hover:bg-muted/25",
                             )}
                           >
-                            {label}
+                            <p className="text-xs font-medium text-foreground sm:text-[13px]">
+                              {title}
+                            </p>
+                            <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                              {desc}
+                            </p>
                           </button>
-                        ))}
-                      </div>
-                    </Field>
-                    <div className="space-y-2">
+                        );
+                      })}
+                    </div>
+                  </Field>
+
+                  {draft.assignment.members.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-border px-4 py-8 text-center">
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
+                        No team members added
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Handovers will be assigned directly to your account until you add someone.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 h-8 rounded-md text-xs"
+                        onClick={addMember}
+                      >
+                        <Plus className="size-3.5" /> Add first member
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border border-y border-border">
                       {draft.assignment.members.map((member, index) => (
                         <div
                           key={member.id}
-                          className="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:border-0 sm:p-0"
+                          className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center"
                         >
                           <Input
                             aria-label={`Name of person ${index + 1}`}
+                            className="h-9 text-xs sm:text-sm"
                             value={member.name}
                             maxLength={60}
                             placeholder="Name"
@@ -898,177 +1141,127 @@ function AgentPage() {
                               editMember(member.id, { name: event.target.value })
                             }
                           />
-                          <Input
-                            aria-label={`Contact of person ${index + 1}`}
-                            value={member.contact}
-                            maxLength={120}
-                            placeholder="Email or phone"
-                            onChange={(event) =>
-                              editMember(member.id, { contact: event.target.value })
-                            }
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Remove ${member.name || "person"}`}
-                            onClick={() => removeMember(member.id)}
-                          >
-                            <X />
-                          </Button>
+                          <div className="flex gap-2 sm:contents">
+                            <Input
+                              aria-label={`Contact of person ${index + 1}`}
+                              className="h-9 flex-1 text-xs sm:text-sm"
+                              value={member.contact}
+                              maxLength={120}
+                              placeholder="Email or WhatsApp number"
+                              onChange={(event) =>
+                                editMember(member.id, { contact: event.target.value })
+                              }
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-9 shrink-0 text-muted-foreground hover:text-destructive"
+                              aria-label={`Remove ${member.name || "member"}`}
+                              onClick={() => removeMember(member.id)}
+                            >
+                              <X className="size-4" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={addMember}
-                        disabled={draft.assignment.members.length >= 20}
-                      >
-                        <Plus /> Add a person
-                      </Button>
-                      {draft.assignment.members.length === 0 && (
-                        <p className="text-xs text-muted-foreground">
-                          With no one added, hand-offs are assigned to you.
-                        </p>
-                      )}
                     </div>
-                  </Section>
+                  )}
+                </SectionBlock>
+              )}
 
-                  {/* 7. Follow-ups */}
-                  <Section
-                    id="follow-ups"
-                    title="Follow-ups"
-                    intro="Gently nudge a customer who went quiet, and flag chats where they're still waiting for an answer."
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <Label htmlFor="fu-enabled" className="text-sm text-foreground">
+              {active === "follow-ups" && (
+                <SectionBlock
+                  title="Follow-ups"
+                  description="Gently nudge customers who went quiet, while flagging chats still waiting for your reply."
+                >
+                  <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+                    <div>
+                      <Label htmlFor="fu-enabled" className="text-xs font-medium sm:text-sm">
                         Follow up when a chat goes quiet
                       </Label>
-                      <Switch
-                        id="fu-enabled"
-                        checked={draft.followUp.enabled}
-                        onCheckedChange={(value) => update("followUp", { enabled: value })}
-                      />
-                    </div>
-                    <div
-                      className={cn(
-                        "space-y-6 transition-opacity",
-                        !draft.followUp.enabled && "pointer-events-none opacity-40",
-                      )}
-                    >
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="Wait this many hours" htmlFor="fu-hours">
-                          <Input
-                            id="fu-hours"
-                            type="number"
-                            min={1}
-                            max={336}
-                            value={draft.followUp.afterHours}
-                            onChange={(event) =>
-                              update("followUp", {
-                                afterHours: Math.min(
-                                  336,
-                                  Math.max(1, Number(event.target.value) || 1),
-                                ),
-                              })
-                            }
-                          />
-                        </Field>
-                        <Field label="At most how many follow-ups">
-                          <Counter
-                            value={draft.followUp.maxFollowUps}
-                            max={3}
-                            onChange={(value) => update("followUp", { maxFollowUps: value })}
-                          />
-                        </Field>
-                      </div>
-                      <Field
-                        label="How should it sound?"
-                        hint={`${draft.followUp.instructions.length}/500`}
-                        htmlFor="fu-instructions"
-                      >
-                        <Textarea
-                          id="fu-instructions"
-                          rows={3}
-                          maxLength={500}
-                          value={draft.followUp.instructions}
-                          onChange={(event) =>
-                            update("followUp", { instructions: event.target.value })
-                          }
-                          placeholder="e.g. Ask if they still want the table for Saturday, keep it light."
-                          className="resize-none"
-                        />
-                      </Field>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        Follow-ups run on a schedule from the server. Chats in Copilot mode are
-                        never followed up automatically; a quiet customer waiting for an answer is
-                        always flagged for you.
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Copilot chats are never nudged automatically.
                       </p>
                     </div>
-                  </Section>
+                    <Switch
+                      id="fu-enabled"
+                      checked={draft.followUp.enabled}
+                      onCheckedChange={(value) => update("followUp", { enabled: value })}
+                    />
+                  </div>
 
-                  {/* 8. Permissions */}
-                  <Section
-                    id="permissions"
-                    title="Permissions"
-                    intro="What is the AI allowed to do? These are promises and actions, not just words: anything that needs approval waits for you."
+                  <div
+                    className={cn(
+                      "space-y-5 transition-opacity",
+                      !draft.followUp.enabled && "pointer-events-none opacity-45",
+                    )}
                   >
-                    <div className="hidden grid-cols-[minmax(0,1fr)_13rem] gap-3 border-b border-border pb-2 text-xs uppercase tracking-wide text-muted-foreground sm:grid">
-                      <span>Action</span>
-                      <span>Allowed</span>
+                    <div className="grid grid-cols-1 gap-4 sm:max-w-md sm:grid-cols-2">
+                      <Field label="Wait (hours)" htmlFor="fu-hours">
+                        <Input
+                          id="fu-hours"
+                          type="number"
+                          min={1}
+                          max={336}
+                          className="h-9 font-mono text-xs tabular-nums sm:text-sm"
+                          value={draft.followUp.afterHours}
+                          onChange={(event) =>
+                            update("followUp", {
+                              afterHours: Math.min(
+                                336,
+                                Math.max(1, Number(event.target.value) || 1),
+                              ),
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Max follow-ups">
+                        <Counter
+                          label="maximum follow-ups"
+                          value={draft.followUp.maxFollowUps}
+                          max={3}
+                          onChange={(value) => update("followUp", { maxFollowUps: value })}
+                        />
+                      </Field>
                     </div>
-                    <div className="divide-y divide-border">
-                      {ACTIONS.map((action) => {
-                        const level = draft.permissions[action.key];
-                        return (
-                          <div
-                            key={action.key}
-                            className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center"
-                          >
-                            <div>
-                              <p className="text-sm font-medium text-foreground">{action.label}</p>
-                              <p className="text-xs leading-snug text-muted-foreground">
-                                {action.description}
-                              </p>
-                              <p className="mt-1 text-xs leading-snug text-muted-foreground/90">
-                                {PERMISSION_INFO[level].description}
-                              </p>
-                            </div>
-                            <Select
-                              value={level}
-                              onValueChange={(value) =>
-                                setDraft((current) => ({
-                                  ...current,
-                                  permissions: {
-                                    ...current.permissions,
-                                    [action.key]: value as PermissionLevel,
-                                  },
-                                }))
-                              }
-                            >
-                              <SelectTrigger
-                                aria-label={`Permission for ${action.label}`}
-                                className="w-full"
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {PERMISSION_LEVELS.map((value) => (
-                                  <SelectItem key={value} value={value}>
-                                    {PERMISSION_INFO[value].label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        );
-                      })}
-                    </div>
+
+                    <Field
+                      label="Follow-up instructions"
+                      hint={`${draft.followUp.instructions.length}/500`}
+                      htmlFor="fu-instructions"
+                    >
+                      <Textarea
+                        id="fu-instructions"
+                        rows={3}
+                        maxLength={500}
+                        value={draft.followUp.instructions}
+                        onChange={(event) =>
+                          update("followUp", { instructions: event.target.value })
+                        }
+                        placeholder="e.g. Check if they still want to book for Saturday and keep it light."
+                        className="resize-none text-xs sm:text-sm"
+                      />
+                    </Field>
+
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Follow-ups run automatically on an hourly schedule. Any quiet customer still
+                      waiting for an answer from your team is flagged inside Inbox.
+                    </p>
+                  </div>
+                </SectionBlock>
+              )}
+
+              {active === "permissions" && (
+                <SectionBlock
+                  title="Guardrails"
+                  description="Choose what the AI may do on its own, what needs your approval, and what stays blocked."
+                  action={
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
+                      className="h-8 rounded-md text-xs"
                       onClick={() =>
                         setDraft((current) => ({
                           ...current,
@@ -1076,37 +1269,113 @@ function AgentPage() {
                         }))
                       }
                     >
-                      Reset to the suggested defaults
+                      <RotateCcw className="size-3.5" /> Reset defaults
                     </Button>
-                  </Section>
-                </div>
-              </ActiveSectionContext.Provider>
+                  }
+                >
+                  <div className="divide-y divide-border border-y border-border">
+                    {ACTIONS.map((action) => {
+                      const level = draft.permissions[action.key];
+                      return (
+                        <div
+                          key={action.key}
+                          className="flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-foreground sm:text-sm">
+                              {action.label}
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                              {action.description}
+                            </p>
+                            <p className="mt-1 text-[11px] text-muted-foreground/85">
+                              {PERMISSION_INFO[level].description}
+                            </p>
+                          </div>
+                          <Select
+                            value={level}
+                            onValueChange={(value) =>
+                              setDraft((current) => ({
+                                ...current,
+                                permissions: {
+                                  ...current.permissions,
+                                  [action.key]: value as PermissionLevel,
+                                },
+                              }))
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label={`Permission for ${action.label}`}
+                              className="h-9 w-full shrink-0 text-xs sm:w-48 sm:text-[13px]"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {PERMISSION_LEVELS.map((value) => (
+                                <SelectItem key={value} value={value}>
+                                  {PERMISSION_INFO[value].label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </SectionBlock>
+              )}
             </fieldset>
           </main>
         </div>
+
+        {/* Mobile Business Profile Shortcut */}
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 sm:hidden">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-foreground">Business knowledge</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              Products, prices, services & FAQs
+            </p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="h-8 shrink-0 rounded-md text-xs">
+            <Link to="/business">
+              Open <ArrowUpRight className="size-3.5" />
+            </Link>
+          </Button>
+        </div>
       </div>
 
+      {/* Aligned Sticky Unsaved Changes Bar */}
       {(dirty || saving) && (
-        <div className="rise fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:pl-64">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">You have unsaved changes.</p>
-            <div className="flex gap-2">
+        <div className="sticky bottom-0 z-20 mt-auto border-t border-border bg-background/95 px-3 py-2.5 backdrop-blur-sm sm:px-6 sm:py-3">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <p className="truncate text-xs font-medium text-foreground sm:text-sm">
+              Unsaved changes
+            </p>
+            <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
               <Button
-                variant="ghost"
+                type="button"
+                variant="outline"
                 size="sm"
+                className="h-8 rounded-md px-3 text-xs"
                 disabled={saving}
-                onClick={() => setDraft(loaderData.settings)}
+                onClick={onDiscard}
               >
                 Discard
               </Button>
-              <Button size="sm" disabled={saving} onClick={onSave} className="rounded-full px-5">
-                {saving && <Loader2 className="animate-spin" />} Save changes
+              <Button
+                type="button"
+                size="sm"
+                className="h-8 rounded-md px-3.5 text-xs"
+                disabled={saving}
+                onClick={() => void onSave()}
+              >
+                {saving && <Loader2 className="size-3.5 animate-spin" />}
+                Save changes
               </Button>
             </div>
           </div>
         </div>
       )}
-      {cached.isPending && !loaderData.settings ? <Skeleton className="hidden" /> : null}
     </div>
   );
 }

@@ -50,9 +50,11 @@ function CopyCodeBlock({ label, code, id }: { label: string; code: string; id: s
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex items-center justify-between gap-3 border-b border-border bg-secondary/50 px-4 py-2">
-        <span className="font-mono text-[11px] font-medium text-muted-foreground">{label}</span>
+        <span className="min-w-0 truncate font-mono text-[11px] font-medium text-muted-foreground">
+          {label}
+        </span>
         <button
           type="button"
           id={id}
@@ -103,7 +105,7 @@ const ENDPOINT_TABS: {
   "success": true,
   "message_id": "3EB0BF26BB47D4648B9248",
   "status": "sent",
-  "provider": "baileys",
+  "provider": "whatsapp_web",
   "phone_number_id": "YOUR_PHONE_NUMBER_ID",
   "to": "+254712345678"
 }`,
@@ -129,11 +131,11 @@ const ENDPOINT_TABS: {
   "success": true,
   "message_id": "3EB03CF14AAB67FED8280C",
   "status": "sent",
-  "provider": "baileys",
+  "provider": "whatsapp_web",
   "media_type": "image",
   "phone_number_id": "YOUR_PHONE_NUMBER_ID"
 }`,
-    note: "On Baileys connections, only image, audio, and document (max 5 MB) are supported. Video returns HTTP 400 unsupported_media_type.",
+    note: "On WhatsApp Web connections, only image, audio, and document (max 5 MB) are supported. Video returns HTTP 400 unsupported_media_type.",
   },
   {
     id: "ai",
@@ -352,7 +354,7 @@ function DeveloperPage() {
   const apiBase = `${baseUrl.replace(/\/+$/, "")}/api/v1`;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
 
       <main className="flex-1">
@@ -501,7 +503,7 @@ function DeveloperPage() {
         >
           <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
             <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
-              <Reveal variant="left">
+              <Reveal variant="left" className="min-w-0">
                 <h2 className="font-display text-[1.35rem] font-semibold leading-[1.24] tracking-[-0.02em] text-foreground sm:text-[1.6rem]">
                   Authentication, <span className="title-accent">headers & scopes</span>
                 </h2>
@@ -524,7 +526,7 @@ function DeveloperPage() {
                 </dl>
               </Reveal>
 
-              <Reveal variant="right" delay={100} className="space-y-4">
+              <Reveal variant="right" delay={100} className="min-w-0 space-y-4">
                 <CopyCodeBlock
                   id="copy-curl-example"
                   label="Quick start · cURL"
@@ -674,7 +676,7 @@ function DeveloperPage() {
             </Reveal>
 
             <div className="mt-8 grid gap-4 lg:grid-cols-2">
-              <Reveal variant="left" delay={80} className="space-y-4">
+              <Reveal variant="left" delay={80} className="min-w-0 space-y-4">
                 <CopyCodeBlock
                   id="copy-wh-headers"
                   label="Headers sent by Relay"
@@ -687,7 +689,7 @@ function DeveloperPage() {
                 />
               </Reveal>
 
-              <Reveal variant="right" delay={120}>
+              <Reveal variant="right" delay={120} className="min-w-0">
                 <CopyCodeBlock
                   id="copy-wh-verify"
                   label="Node.js / TypeScript HMAC verification"
@@ -717,8 +719,8 @@ function DeveloperPage() {
               </p>
             </Reveal>
 
-            <Reveal variant="up" delay={100} className="mt-8">
-              <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <Reveal variant="up" delay={100} className="mt-8 min-w-0">
+              <div className="min-w-0 overflow-x-auto rounded-xl border border-border bg-card">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead className="border-b border-border bg-secondary/50 text-xs text-muted-foreground">
                     <tr>

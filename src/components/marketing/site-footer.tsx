@@ -4,24 +4,29 @@ import { LogoMark } from "@/components/logo";
 import { Reveal } from "@/components/marketing/scroll-reveal";
 import { SITE } from "@/lib/site";
 
-type FooterLink =
-  | { hash: string; label: string }
-  | {
-      to: "/store" | "/developer" | "/how-it-works" | "/security" | "/privacy" | "/terms";
-      label: string;
-    };
+type FooterRoute =
+  | "/how-it-works"
+  | "/features"
+  | "/modes"
+  | "/shared-inbox"
+  | "/store"
+  | "/developer"
+  | "/help"
+  | "/security"
+  | "/privacy"
+  | "/terms";
 
-const COLUMNS: { title: string; links: FooterLink[] }[] = [
+const COLUMNS: { title: string; links: { to: FooterRoute; label: string }[] }[] = [
   {
     title: "Product",
     links: [
-      { hash: "how-it-works", label: "How it works" },
-      { hash: "features", label: "Features" },
-      { hash: "modes", label: "Reply modes" },
-      { hash: "inbox", label: "Inbox preview" },
+      { to: "/how-it-works", label: "How it works" },
+      { to: "/features", label: "Features" },
+      { to: "/modes", label: "Reply modes" },
+      { to: "/shared-inbox", label: "Shared inbox" },
       { to: "/store", label: "Commerce" },
       { to: "/developer", label: "Developers" },
-      { hash: "faq", label: "FAQ" },
+      { to: "/help", label: "FAQ" },
     ],
   },
   {
@@ -56,23 +61,13 @@ export function SiteFooter() {
               <p className="text-sm font-semibold text-foreground">{col.title}</p>
               <ul className="mt-4 grid gap-2.5">
                 {col.links.map((link) => (
-                  <li key={"to" in link ? link.to : link.hash}>
-                    {"to" in link ? (
-                      <Link
-                        to={link.to}
-                        className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                      >
-                        {link.label}
-                      </Link>
-                    ) : (
-                      <Link
-                        to="/"
-                        hash={link.hash}
-                        className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                      >
-                        {link.label}
-                      </Link>
-                    )}
+                  <li key={`${col.title}-${link.label}`}>
+                    <Link
+                      to={link.to}
+                      className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                    >
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -93,7 +88,7 @@ export function SiteFooter() {
               <li>
                 <a
                   href={`mailto:${SITE.email}`}
-                  className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  className="break-words text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
                   {SITE.email}
                 </a>

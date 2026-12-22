@@ -267,6 +267,8 @@ export const approveAiReply = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<SaveResult> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { sendThroughLinkService } = await import("@/lib/relay-send.server");
+    const { isActiveWorkspaceMember, recordAttributionRow, resolveWorkspaceContext } =
+      await import("@/lib/team/workspace.server");
     const row = await supabaseAdmin
       .from("ai_replies")
       .select("id, user_id, conversation_id, status, reply_text")
@@ -274,8 +276,11 @@ export const approveAiReply = createServerFn({ method: "POST" })
       .maybeSingle();
     if (row.error) return { ok: false, error: row.error.message };
     const reply = row.data;
-    if (!reply || reply.user_id !== context.userId)
-      return { ok: false, error: "That reply couldn't be found." };
+    if (!reply) return { ok: false, error: "That reply couldn't be found." };
+    const allowed =
+      reply.user_id === context.userId ||
+      (await isActiveWorkspaceMember(context.userId, reply.user_id));
+    if (!allowed) return { ok: false, error: "That reply couldn't be found." };
     if (reply.status !== "awaiting_approval")
       return { ok: false, error: "This reply was already handled." };
     const conversation = await supabaseAdmin
@@ -288,8 +293,9 @@ export const approveAiReply = createServerFn({ method: "POST" })
     const text = data.text?.trim() || reply.reply_text || "";
     if (!text) return { ok: false, error: "There is nothing to send." };
 
+    const ws = await resolveWorkspaceContext(context.userId, context.claims["email"]);
     const sent = await sendThroughLinkService({
-      userId: context.userId,
+      userId: reply.user_id,
       jid: conversation.data.whatsapp_jid,
       text,
     });
@@ -300,10 +306,20 @@ export const approveAiReply = createServerFn({ method: "POST" })
         status: "sent",
         reply_text: text,
         whatsapp_message_id: sent.id || null,
-        detail: "Approved by you",
+        detail: `Approved by ${ws.displayName}`,
         updated_at: new Date().toISOString(),
       })
       .eq("id", reply.id);
+    if (ws.schemaReady && sent.id) {
+      await recordAttributionRow({
+        workspaceOwnerId: reply.user_id,
+        conversationId: reply.conversation_id,
+        whatsappMessageId: sent.id,
+        senderUserId: context.userId,
+        senderName: ws.displayName,
+        source: "ai_approved",
+      });
+    }
     await supabaseAdmin
       .from("conversations")
       .update({ handling: "default", assigned_to: null })
@@ -319,19 +335,25 @@ export const dismissAiReply = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<SaveResult> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isActiveWorkspaceMember, resolveWorkspaceContext } =
+      await import("@/lib/team/workspace.server");
     const row = await supabaseAdmin
       .from("ai_replies")
       .select("id, user_id, conversation_id")
       .eq("id", data.replyId)
       .maybeSingle();
     if (row.error) return { ok: false, error: row.error.message };
-    if (!row.data || row.data.user_id !== context.userId)
-      return { ok: false, error: "That reply couldn't be found." };
+    if (!row.data) return { ok: false, error: "That reply couldn't be found." };
+    const allowed =
+      row.data.user_id === context.userId ||
+      (await isActiveWorkspaceMember(context.userId, row.data.user_id));
+    if (!allowed) return { ok: false, error: "That reply couldn't be found." };
+    const ws = await resolveWorkspaceContext(context.userId, context.claims["email"]);
     const { error } = await supabaseAdmin
       .from("ai_replies")
       .update({
         status: "dismissed",
-        detail: "Dismissed by you",
+        detail: `Dismissed by ${ws.displayName}`,
         updated_at: new Date().toISOString(),
       })
       .eq("id", data.replyId);

@@ -16,7 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { buildBusinessProfile, getAgentSettings, saveAgentSettings } from "@/lib/agent/functions";
+import { buildBusinessProfile, saveAgentSettings } from "@/lib/agent/functions";
 import { AGENT_SETTINGS_KEY, agentSettingsQuery } from "@/lib/agent/queries";
 import type {
   AgentSettings,
@@ -45,7 +45,9 @@ export const Route = createFileRoute("/_authenticated/business")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: async () => ({ settings: await getAgentSettings() }),
+  loader: async ({ context }) => ({
+    settings: await context.queryClient.ensureQueryData(agentSettingsQuery()),
+  }),
   component: BusinessPage,
 });
 

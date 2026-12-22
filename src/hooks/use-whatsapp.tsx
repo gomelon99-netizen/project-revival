@@ -32,7 +32,7 @@ interface WhatsAppContextValue {
   snapshot: ConnectionSnapshot | null;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
-  sendMessage: (jid: string, text: string) => Promise<void>;
+  sendMessage: (jid: string, text: string) => Promise<string | null>;
   sendMedia: (
     jid: string,
     media: {
@@ -42,7 +42,7 @@ interface WhatsAppContextValue {
       fileName?: string;
       caption?: string;
     },
-  ) => Promise<void>;
+  ) => Promise<string | null>;
   startChat: (phone: string) => Promise<string>;
   refreshContact: (jid: string) => Promise<void>;
 }
@@ -52,6 +52,15 @@ const WhatsAppContext = createContext<WhatsAppContextValue | null>(null);
 function readJid(value: unknown): string | null {
   if (typeof value !== "object" || value === null || !("jid" in value)) return null;
   return typeof value.jid === "string" ? value.jid : null;
+}
+
+function readMessageId(value: unknown): string | null {
+  if (typeof value !== "object" || value === null) return null;
+  if ("id" in value && typeof value.id === "string" && value.id.trim()) return value.id;
+  if ("messageId" in value && typeof value.messageId === "string" && value.messageId.trim()) {
+    return value.messageId;
+  }
+  return null;
 }
 
 function readCachedSnapshot(): ConnectionSnapshot | null {
@@ -241,10 +250,12 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       connect: async () => applySnapshot(await call("/api/whatsapp/connect", {})),
       disconnect: async () => applySnapshot(await call("/api/whatsapp/disconnect", {})),
       sendMessage: async (jid, text) => {
-        await call("/api/whatsapp/send-message", { jid, text });
+        const res = await call("/api/whatsapp/send-message", { jid, text });
+        return readMessageId(res);
       },
       sendMedia: async (jid, media) => {
-        await call("/api/whatsapp/send-message", { jid, ...media });
+        const res = await call("/api/whatsapp/send-message", { jid, ...media });
+        return readMessageId(res);
       },
       startChat: async (phone) => {
         const jid = readJid(await call("/api/whatsapp/start-chat", { phone }));

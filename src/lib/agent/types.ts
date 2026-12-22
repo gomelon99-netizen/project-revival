@@ -300,6 +300,7 @@ export interface BusinessService {
   price: string;
   duration?: string | undefined;
   category?: string | undefined;
+  imageUrl?: string | undefined;
   status?: "active" | "paused" | undefined;
 }
 

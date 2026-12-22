@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -121,7 +121,7 @@ Always throw/return a typed error preserving \`status\`, \`code\`, \`message\`, 
 | 400 | \`invalid_json\` | Body is not valid JSON | Fix serialization; do NOT retry |
 | 400 | \`validation_error\` | Schema validation failed (missing/invalid field) | Surface field error; do NOT retry |
 | 400 | \`invalid_recipient\` / \`invalid_phone\` | Recipient phone or JID invalid | Prompt user to fix phone number |
-| 400 | \`unsupported_media_type\` | \`video\` requested on Baileys provider | Reject before sending; allow only \`image\`, \`audio\`, \`document\` |
+| 400 | \`unsupported_media_type\` | \`video\` requested on WhatsApp Web connection | Reject before sending; allow only \`image\`, \`audio\`, \`document\` |
 | 400 | \`invalid_media_url\` / \`missing_media\` | Media URL blocked/failed or missing \`data\`+\`mime_type\` | Use a public HTTPS URL (no redirects/private IPs) or base64 |
 | 400 | \`missing_context\` / \`conversation_required\` | AI call lacks \`conversation_id\`/\`customer_message\`, or send mode lacks \`conversation_id\` | Supply required fields; do NOT retry |
 | 401 | \`missing_api_key\` / \`invalid_api_key\` | Key missing, malformed, or revoked | Alert admin / fail fast; do NOT retry |
@@ -161,7 +161,7 @@ Always throw/return a typed error preserving \`status\`, \`code\`, \`message\`, 
   "success": true,
   "message_id": "3EB0BF26BB47D4648B9248",
   "status": "sent",
-  "provider": "baileys",
+  "provider": "whatsapp_web",
   "phone_number_id": "${phoneNumberId}",
   "to": "+254712345678"
 }
@@ -171,7 +171,7 @@ Always throw/return a typed error preserving \`status\`, \`code\`, \`message\`, 
   const mediaEndpoint = `## Send Media Message
 - **Endpoint:** \`POST ${apiBase}/messages/media\`
 - **Required scope:** \`messages.media.send\`
-- **Provider limits (Baileys):** Supports \`image\`, \`audio\`, and \`document\` up to **5 MB**. \`video\` is **NOT supported** and returns \`400 unsupported_media_type\`.
+- **Provider limits:** Supports \`image\`, \`audio\`, and \`document\` up to **5 MB**. \`video\` is **NOT supported** and returns \`400 unsupported_media_type\`.
 - **Request schema:**
   - \`phone_number_id\` (uuid, required)
   - \`to\` (string, 7–120 chars, required)
@@ -208,7 +208,7 @@ Always throw/return a typed error preserving \`status\`, \`code\`, \`message\`, 
   "success": true,
   "message_id": "3EB03CF14AAB67FED8280C",
   "status": "sent",
-  "provider": "baileys",
+  "provider": "whatsapp_web",
   "media_type": "image",
   "phone_number_id": "${phoneNumberId}"
 }
@@ -462,7 +462,7 @@ function buildAgentPrompt(
 **Relay** is a WhatsApp messaging and AI customer-care platform that lets apps send, receive, and automate WhatsApp conversations through a connected WhatsApp Business/personal line — without building or hosting a WhatsApp protocol layer yourself.
 
 What Relay handles for your app:
-- **Connected WhatsApp gateway:** Links a phone number via QR code (Baileys) and manages the live connection, reconnects, and message delivery.
+- **Connected WhatsApp gateway:** Links a phone number via QR code and manages the live connection, reconnects, and message delivery.
 - **Scoped REST Messaging API (\`/api/v1/*\`):** Send text messages, media (\`image\`, \`audio\`, \`document\` up to 5 MB), manage contacts, read conversations/message history, and trigger AI replies using scoped API keys and \`Idempotency-Key\` protection.
 - **AI Agent Engine & Human Handoff:** Drafts, queues, or sends AI replies while respecting human takeover locks (returning HTTP \`409 human_takeover_active\` whenever a human agent owns a chat).
 - **Signed Real-Time Webhooks:** Pushes HMAC-SHA256-signed HTTPS events to your backend for incoming messages (\`message.received\`), delivery statuses (\`message.sent\`, \`delivered\`, \`read\`, \`failed\`), line status (\`whatsapp.connected\`, \`disconnected\`), and AI events (\`ai.response.generated\`, \`ai.escalation\`).
@@ -543,7 +543,7 @@ ${securityRules}
 2. **Design:** Plan minimal, modular server-only files (\`relay-client\`, \`relay-errors\`, \`webhook-verify\`, route handlers) and placeholder \`.env.example\` entries.
 3. **Implement:**
    - Add typed request/response interfaces matching every payload schema above.
-   - Implement \`RelayApiError\`, \`relayFetch\` (timeouts, \`Idempotency-Key\`, \`Retry-After\`), E.164 phone validation, and client-side media size/type guard (<= 5 MB, no \`video\` on Baileys).
+   - Implement \`RelayApiError\`, \`relayFetch\` (timeouts, \`Idempotency-Key\`, \`Retry-After\`), E.164 phone validation, and client-side media size/type guard (<= 5 MB, no \`video\` on WhatsApp Web).
    - Map every error code in the matrix to clean, user-friendly handling without retrying non-retryable 4xx errors.
    - For webhooks: raw-body HMAC-SHA256 verification using \`crypto.timingSafeEqual\`, 300s replay protection, \`X-CC-Event-Id\` idempotency guard, fast 200 ACK, and safe handling of unknown event types.
 4. **Test & Verify:** Write unit tests for webhook signature verification, replay/tamper rejection, E.164 normalization, and error parsing (401/403/409/429/502). Run typecheck, lint, tests, and production build.
@@ -561,7 +561,7 @@ ${securityRules}
 
 ## Acceptance Criteria
 - Clean server-only module(s) with typed payloads, \`RelayApiError\`, \`relayFetch\`, timeout handling, and \`Idempotency-Key\` forwarding.
-- Full handling for every HTTP status and error code in the matrix above (never retry non-retryable 4xx; respect \`Retry-After\` on 429; never bypass 409 \`human_takeover_active\`; block \`video\` uploads before calling Baileys).
+- Full handling for every HTTP status and error code in the matrix above (never retry non-retryable 4xx; respect \`Retry-After\` on 429; never bypass 409 \`human_takeover_active\`; block \`video\` uploads before calling the API).
 - For webhooks: raw-body read before JSON parsing, timing-safe HMAC-SHA256 check on \`\${timestamp}.\${rawBody}\`, 300s freshness window, \`X-CC-Event-Id\` deduplication, and <10s HTTP 200 response.
 - Placeholder entries in \`.env.example\`.
 - Focused unit tests (HMAC valid/tampered/expired, error envelope parsing, phone normalization) passing alongside typecheck, lint, and build.`;
@@ -591,6 +591,34 @@ export function AiPromptsTab() {
   const [baseUrl, setBaseUrl] = useState("https://your-relay-domain.com");
   const [phoneNumberId, setPhoneNumberId] = useState("YOUR_PHONE_NUMBER_ID");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const toolListRef = useRef<HTMLDivElement | null>(null);
+  const toolTabRefs = useRef<Partial<Record<AgentToolId, HTMLButtonElement | null>>>({});
+  const useCaseListRef = useRef<HTMLDivElement | null>(null);
+  const useCaseTabRefs = useRef<Partial<Record<UseCaseId, HTMLButtonElement | null>>>({});
+
+  const centerTab = (container: HTMLDivElement | null, tab: HTMLButtonElement | null) => {
+    if (!container || !tab) return;
+    const containerRect = container.getBoundingClientRect();
+    const tabRect = tab.getBoundingClientRect();
+    const targetLeft =
+      container.scrollLeft +
+      (tabRect.left - containerRect.left) -
+      container.clientWidth / 2 +
+      tabRect.width / 2;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    container.scrollTo({
+      left: Math.min(maxScroll, Math.max(0, targetLeft)),
+      behavior: "smooth",
+    });
+  };
+
+  useEffect(() => {
+    centerTab(toolListRef.current, toolTabRefs.current[tool] ?? null);
+  }, [tool]);
+
+  useEffect(() => {
+    centerTab(useCaseListRef.current, useCaseTabRefs.current[useCase] ?? null);
+  }, [useCase]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.origin) {
@@ -635,13 +663,12 @@ export function AiPromptsTab() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div>
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 text-foreground" />
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">AI Agent Prompts</h2>
-        </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+          AI Agent Prompts
+        </h2>
+        <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
           Detailed, copy-ready specs with exact request/response payloads, every error code, retry
           and rate-limit rules, typed fetch wrapper, and HMAC-SHA256 webhook verification. Real keys
           are never embedded.
@@ -649,7 +676,7 @@ export function AiPromptsTab() {
       </div>
 
       {/* Live pre-fill controls */}
-      <div className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-2 sm:p-4">
         <div className="space-y-1.5">
           <Label
             htmlFor="prompt-base-url"
@@ -699,23 +726,30 @@ export function AiPromptsTab() {
       </div>
 
       {/* Tool Tabs */}
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3">
         <div
+          ref={toolListRef}
           role="tablist"
           aria-label="AI coding tools"
-          className="flex flex-wrap gap-1 border-b border-border pb-2"
+          className="flex w-full min-w-0 gap-1 overflow-x-auto border-b border-border pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
         >
           {AGENT_TOOLS.map((t) => {
             const active = t.id === tool;
             return (
               <button
                 key={t.id}
+                ref={(el) => {
+                  toolTabRefs.current[t.id] = el;
+                }}
                 role="tab"
                 type="button"
                 aria-selected={active}
-                onClick={() => setTool(t.id)}
+                onClick={(e) => {
+                  setTool(t.id);
+                  centerTab(toolListRef.current, e.currentTarget);
+                }}
                 className={cn(
-                  "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                   active
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -728,16 +762,25 @@ export function AiPromptsTab() {
         </div>
 
         {/* Use-case selector */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          ref={useCaseListRef}
+          className="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
+        >
           {USE_CASES.map((u) => {
             const active = u.id === useCase;
             return (
               <button
                 key={u.id}
+                ref={(el) => {
+                  useCaseTabRefs.current[u.id] = el;
+                }}
                 type="button"
-                onClick={() => setUseCase(u.id)}
+                onClick={(e) => {
+                  setUseCase(u.id);
+                  centerTab(useCaseListRef.current, e.currentTarget);
+                }}
                 className={cn(
-                  "cursor-pointer rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  "shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
                   active
                     ? "border-foreground bg-secondary text-foreground"
                     : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -751,8 +794,8 @@ export function AiPromptsTab() {
       </div>
 
       {/* Prompt Card */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-secondary/30 px-4 py-3">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-col gap-2.5 border-b border-border bg-secondary/30 px-3 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">
               {activeTool.label} — {USE_CASES.find((u) => u.id === useCase)?.label}
@@ -763,7 +806,7 @@ export function AiPromptsTab() {
           </div>
           <Button
             size="sm"
-            className="h-8 shrink-0 rounded-md px-3 text-xs"
+            className="h-8 w-fit shrink-0 rounded-md px-3 text-xs"
             onClick={() => void copy("prompt", `${activeTool.label} prompt`, promptText)}
           >
             {copiedKey === "prompt" ? (
@@ -777,15 +820,15 @@ export function AiPromptsTab() {
             )}
           </Button>
         </div>
-        <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap p-4 font-mono text-[11.5px] leading-relaxed text-foreground">
+        <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words p-3 font-mono text-[10.5px] leading-relaxed text-foreground sm:max-h-[560px] sm:p-4 sm:text-[11.5px]">
           {promptText}
         </pre>
       </div>
 
       {/* Environment Variables Helper */}
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-          <div>
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+          <div className="min-w-0">
             <h3 className="text-xs font-semibold text-foreground">
               Environment variables for your target project
             </h3>
@@ -811,7 +854,7 @@ export function AiPromptsTab() {
             )}
           </Button>
         </div>
-        <pre className="overflow-x-auto bg-secondary/30 px-4 py-3 font-mono text-[11px] text-foreground">
+        <pre className="overflow-x-auto bg-secondary/30 px-3 py-2.5 font-mono text-[10.5px] text-foreground sm:px-4 sm:py-3 sm:text-[11px]">
           {envSnippet}
         </pre>
       </div>

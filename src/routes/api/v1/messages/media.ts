@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/v1/messages/media")({
             method: "POST",
             endpoint,
             statusCode: 400,
-            errorMessage: "Video not supported on Baileys provider",
+            errorMessage: "Video not supported on WhatsApp Web connection",
           });
           return apiJson(
             {
@@ -92,7 +92,7 @@ export const Route = createFileRoute("/api/v1/messages/media")({
               error: {
                 code: "unsupported_media_type",
                 message:
-                  "The connected Baileys provider currently supports image, audio, and document media only.",
+                  "This WhatsApp connection currently supports image, audio, and document media only.",
                 request_id: auth.key.requestId,
               },
             },
@@ -228,7 +228,7 @@ export const Route = createFileRoute("/api/v1/messages/media")({
           success: true,
           message_id: messageId,
           status: "sent",
-          provider: "baileys",
+          provider: "whatsapp_web",
           media_type: parsed.data.type,
           phone_number_id: connection.id,
         };

@@ -12,8 +12,8 @@ import {
   PanelLeft,
   Phone,
   Settings,
-  Sparkles,
   Store,
+  Terminal,
   Webhook,
 } from "lucide-react";
 import { useState } from "react";
@@ -57,7 +57,7 @@ const SECTIONS: { key: DeveloperSection; label: string; icon: typeof LayoutDashb
   { key: "keys", label: "API Keys", icon: KeyRound },
   { key: "numbers", label: "Connected Numbers", icon: Phone },
   { key: "docs", label: "API Documentation", icon: BookOpen },
-  { key: "prompts", label: "AI Prompts", icon: Sparkles },
+  { key: "prompts", label: "AI Prompts", icon: Terminal },
   { key: "webhooks", label: "Webhooks", icon: Webhook },
   { key: "logs", label: "API Logs", icon: Activity },
   { key: "usage", label: "Usage & Limits", icon: BarChart3 },
@@ -78,10 +78,10 @@ function DevelopersPage() {
   const activeLabel = SECTIONS.find((s) => s.key === section)?.label ?? "Overview";
 
   return (
-    <div className="flex h-dvh flex-col bg-background md:flex-row">
+    <div className="flex h-dvh w-full flex-col overflow-x-clip bg-background md:flex-row">
       {/* Mobile header */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2.5 md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2.5 md:hidden">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Link
             to="/inbox"
             aria-label="Back to Relay Inbox"
@@ -90,18 +90,27 @@ function DevelopersPage() {
             <ArrowLeft className="size-4" />
           </Link>
           <Code2 className="size-4 shrink-0 text-foreground" />
-          <span className="shrink-0 text-sm font-semibold text-foreground">Developers</span>
-          <span className="truncate text-xs text-muted-foreground">· {activeLabel}</span>
+          <span className="shrink-0 text-xs font-semibold text-foreground sm:text-sm">
+            Developers
+          </span>
+          <span className="truncate text-[11px] text-muted-foreground sm:text-xs">
+            · {activeLabel}
+          </span>
         </div>
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Open developer menu" className="size-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Open developer menu"
+              className="size-8 shrink-0"
+            >
               <Menu className="size-4" />
             </Button>
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="flex w-[min(86vw,20rem)] flex-col overflow-y-auto bg-card p-4"
+            className="sidebar-scroll flex w-[min(82vw,18rem)] flex-col overflow-y-auto bg-card p-3.5"
           >
             <SheetHeader className="border-b border-border pb-4 text-left">
               <SheetTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -292,10 +301,10 @@ function DevelopersPage() {
 
       {/* Main Content */}
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
-          <div className="mx-auto max-w-6xl">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6">
+          <div className="mx-auto w-full min-w-0 max-w-6xl">
             {schemaMissing && (
-              <div className="mb-5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-foreground">
+              <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] text-foreground sm:mb-5 sm:p-4 sm:text-xs">
                 <p className="font-semibold">Database setup required</p>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   The Developer Portal tables aren't fully set up (or are missing read grants) in

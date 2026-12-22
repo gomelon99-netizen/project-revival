@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { format } from "date-fns";
 import { ArrowLeft, Eye, EyeOff, Loader2, MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -9,13 +11,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { checkMyDeletionStatus } from "@/lib/account.functions";
 import { cn } from "@/lib/utils";
-import { readLastWorkspace, sanitizeRedirectTarget } from "@/lib/workspace-route";
+import { readLastWorkspace, sanitizePostAuthRedirect } from "@/lib/workspace-route";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
-    const raw = search["redirect"];
-    return typeof raw === "string" && raw.startsWith("/") ? { redirect: raw } : {};
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { redirect?: string; scheduled?: string; email?: string } => {
+    const rawRedirect = search["redirect"];
+    const rawScheduled = search["scheduled"];
+    const rawEmail = search["email"];
+    return {
+      ...(typeof rawRedirect === "string" && rawRedirect.startsWith("/")
+        ? { redirect: rawRedirect }
+        : {}),
+      ...(rawScheduled === "1" ? { scheduled: "1" } : {}),
+      ...(typeof rawEmail === "string" && rawEmail.includes("@") ? { email: rawEmail.trim() } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -63,33 +76,70 @@ const inputClass =
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const targetRoute = search.redirect ? sanitizeRedirectTarget(search.redirect) : null;
+  const checkDeletionFn = useServerFn(checkMyDeletionStatus);
+  const targetRoute = search.redirect ? sanitizePostAuthRedirect(search.redirect) : null;
   const resolveDestination = () => targetRoute ?? readLastWorkspace();
 
   const [mode, setMode] = useState<Mode>("sign-in");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deletionNotice, setDeletionNotice] = useState<{
+    email: string;
+    scheduledFor: string | null;
+  } | null>(() =>
+    search.scheduled === "1" ? { email: search.email ?? "", scheduledFor: null } : null,
+  );
   const [sentTo, setSentTo] = useState<{ email: string; kind: "confirm" | "reset" } | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!cancelled && data.user) {
-        void navigate({ to: targetRoute ?? readLastWorkspace(), replace: true });
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled || !data.session?.user) return;
+
+      const metaStatus = data.session.user.app_metadata?.["deletion_status"];
+      if (metaStatus === "pending" || metaStatus === "restoration_requested") {
+        const scheduledFor =
+          typeof data.session.user.app_metadata?.["deletion_scheduled_for"] === "string"
+            ? data.session.user.app_metadata["deletion_scheduled_for"]
+            : null;
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        if (!cancelled) {
+          setDeletionNotice({
+            email: data.session.user.email ?? search.email ?? "",
+            scheduledFor,
+          });
+        }
+        return;
       }
+
+      const deletionStatus = await checkDeletionFn().catch(() => null);
+      if (cancelled) return;
+      if (deletionStatus?.scheduledForDeletion) {
+        await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        if (!cancelled) {
+          setDeletionNotice({
+            email: deletionStatus.email || data.session.user.email || "",
+            scheduledFor: deletionStatus.scheduledFor,
+          });
+        }
+        return;
+      }
+
+      void navigate({ to: targetRoute ?? readLastWorkspace(), replace: true });
     });
     return () => {
       cancelled = true;
     };
-  }, [navigate, targetRoute]);
+  }, [checkDeletionFn, navigate, search.email, targetRoute]);
 
   const switchMode = (next: Mode) => {
     setMode(next);
     setError(null);
+    setDeletionNotice(null);
     setSentTo(null);
     setShowPassword(false);
   };
@@ -97,6 +147,7 @@ function AuthPage() {
   const submit = async () => {
     setBusy(true);
     setError(null);
+    setDeletionNotice(null);
     try {
       if (mode === "forgot") {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
@@ -108,14 +159,38 @@ function AuthPage() {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
         if (signUpError) throw signUpError;
         if (data.session) await navigate({ to: resolveDestination(), replace: true });
         else setSentTo({ email, kind: "confirm" });
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (signInError) throw signInError;
+
+        const deletionStatus = await checkDeletionFn().catch(() => null);
+        const metaStatus = signInData.user?.app_metadata?.["deletion_status"];
+        if (
+          deletionStatus?.scheduledForDeletion ||
+          metaStatus === "pending" ||
+          metaStatus === "restoration_requested"
+        ) {
+          const scheduledFor =
+            deletionStatus?.scheduledFor ??
+            (typeof signInData.user?.app_metadata?.["deletion_scheduled_for"] === "string"
+              ? signInData.user.app_metadata["deletion_scheduled_for"]
+              : null);
+          await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+          setDeletionNotice({
+            email: deletionStatus?.email || signInData.user?.email || email.trim(),
+            scheduledFor,
+          });
+          return;
+        }
+
         await navigate({ to: resolveDestination(), replace: true });
       }
     } catch (caught) {
@@ -132,7 +207,7 @@ function AuthPage() {
     setError(null);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: `${window.location.origin}/auth` },
     });
     if (oauthError) {
       setError(oauthError.message || "Google sign-in didn’t complete. Please try again.");
@@ -374,6 +449,38 @@ function AuthPage() {
                           Minimum 8 characters. Keep it unique to this workspace.
                         </p>
                       )}
+                    </div>
+                  )}
+
+                  {deletionNotice && (
+                    <div
+                      role="alert"
+                      className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-foreground"
+                    >
+                      <p className="font-semibold">Account scheduled for deletion</p>
+                      <p className="text-muted-foreground">
+                        {deletionNotice.email ? (
+                          <>
+                            <span className="font-medium text-foreground">
+                              {deletionNotice.email}
+                            </span>{" "}
+                            is scheduled for permanent deletion
+                          </>
+                        ) : (
+                          "This account is scheduled for permanent deletion"
+                        )}
+                        {deletionNotice.scheduledFor
+                          ? ` on ${format(new Date(deletionNotice.scheduledFor), "d MMM yyyy")}`
+                          : " within 7 days"}
+                        . You cannot sign in while deletion is pending.
+                      </p>
+                      <Link
+                        to="/restore"
+                        search={deletionNotice.email ? { email: deletionNotice.email } : {}}
+                        className="inline-block font-semibold text-foreground underline underline-offset-4 hover:opacity-80"
+                      >
+                        Request restoration
+                      </Link>
                     </div>
                   )}
 

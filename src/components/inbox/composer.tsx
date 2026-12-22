@@ -227,7 +227,7 @@ export function Composer({
   const recordingTime = `${String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}:${String(recordingSeconds % 60).padStart(2, "0")}`;
 
   return (
-    <div className="border-t border-border bg-chat px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5">
+    <div className="w-full min-w-0 shrink-0 overflow-hidden border-t border-border bg-chat px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5">
       {disabledReason && (
         <p className="mx-auto mb-2 max-w-3xl px-2 text-xs text-muted-foreground">
           {disabledReason}
@@ -294,7 +294,7 @@ export function Composer({
         </div>
       )}
       <form
-        className="mx-auto flex max-w-3xl items-end gap-0.5 rounded-[20px] border border-border bg-card py-1 pl-1 pr-1.5 shadow-soft transition-colors focus-within:border-primary/40 sm:gap-1 sm:rounded-[22px] sm:py-1.5 sm:pl-1.5 sm:pr-2"
+        className="mx-auto flex w-full min-w-0 max-w-3xl items-end gap-0.5 overflow-hidden rounded-[20px] border border-border bg-card py-1 pl-1 pr-1.5 shadow-soft transition-colors focus-within:border-primary/40 sm:gap-1 sm:rounded-[22px] sm:py-1.5 sm:pl-1.5 sm:pr-2"
         onSubmit={(event) => {
           event.preventDefault();
           send();
@@ -330,7 +330,7 @@ export function Composer({
               size="icon"
               aria-label="Attach file"
               disabled={disabled || recording}
-              className="shrink-0 rounded-full text-muted-foreground"
+              className="size-8 shrink-0 rounded-full text-muted-foreground sm:size-9"
             >
               <FileUp />
             </Button>
@@ -364,7 +364,7 @@ export function Composer({
               size="icon"
               aria-label="Add an emoji"
               disabled={disabled}
-              className="shrink-0 rounded-full text-muted-foreground"
+              className="size-8 shrink-0 rounded-full text-muted-foreground sm:size-9"
             >
               <Smile />
             </Button>
@@ -405,7 +405,7 @@ export function Composer({
               send();
             }
           }}
-          className="max-h-40 min-h-9 flex-1 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0 [field-sizing:content]"
+          className="max-h-40 min-h-9 w-0 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0 [field-sizing:content]"
         />
 
         <Popover open={askOpen} onOpenChange={setAskOpen}>
@@ -415,7 +415,7 @@ export function Composer({
               variant="ghost"
               size="icon"
               aria-label="Ask the AI for a reply"
-              className="shrink-0 rounded-full text-muted-foreground"
+              className="size-8 shrink-0 rounded-full text-muted-foreground sm:size-9"
             >
               <PenLine />
             </Button>
@@ -460,7 +460,7 @@ export function Composer({
           size="icon"
           aria-label={recording ? "Stop recording" : "Record voice note"}
           disabled={disabled}
-          className="shrink-0 rounded-full text-muted-foreground"
+          className="size-8 shrink-0 rounded-full text-muted-foreground sm:size-9"
           onClick={() => void toggleRecording()}
         >
           {recording ? <Square /> : <Mic />}
@@ -471,7 +471,7 @@ export function Composer({
           size="icon"
           aria-label="Send"
           disabled={!canSend || Boolean(mediaDraft)}
-          className="shrink-0 rounded-full"
+          className="size-8 shrink-0 rounded-full sm:size-9"
         >
           <SendHorizontal />
         </Button>

@@ -113,57 +113,66 @@ export function OverviewTab({
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Overview</h2>
-          <p className="text-xs text-muted-foreground">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            Overview
+          </h2>
+          <p className="text-[11px] text-muted-foreground sm:text-xs">
             Live activity across your REST API, WhatsApp lines, and outbound webhooks.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <Button
             size="sm"
             variant="outline"
-            className="h-8 rounded-md px-3 text-xs"
+            className="h-7.5 rounded-md px-2.5 text-[11px] sm:h-8 sm:px-3 sm:text-xs"
             onClick={() => onNavigate("numbers")}
           >
-            <Phone className="size-3.5" /> {connectedCount > 0 ? "Manage numbers" : "Add number"}
+            <Phone className="size-3 sm:size-3.5" />{" "}
+            {connectedCount > 0 ? "Manage numbers" : "Add number"}
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className="h-8 rounded-md px-3 text-xs"
+            className="h-7.5 rounded-md px-2.5 text-[11px] sm:h-8 sm:px-3 sm:text-xs"
             onClick={() => onNavigate("webhooks")}
           >
-            <Webhook className="size-3.5" /> Configure webhook
+            <Webhook className="size-3 sm:size-3.5" /> Webhooks
           </Button>
           <Button
             size="sm"
-            className="h-8 rounded-md px-3 text-xs"
+            className="h-7.5 rounded-md px-2.5 text-[11px] sm:h-8 sm:px-3 sm:text-xs"
             onClick={() => onNavigate("keys")}
           >
-            <KeyRound className="size-3.5" /> Create API key
+            <KeyRound className="size-3 sm:size-3.5" /> Create API key
           </Button>
         </div>
       </div>
 
       {/* Service status strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-xs">
-        <div className="flex items-center gap-2">
-          <span className={cn("size-2 rounded-full", serviceDot)} />
-          <span className="font-medium text-foreground">Messaging API</span>
-          <span className="text-muted-foreground">{serviceText}</span>
+      <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-3 py-2.5 text-[11px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3 sm:text-xs">
+        <div className="flex min-w-0 items-start gap-2 sm:items-center">
+          <span className={cn("mt-1 size-2 shrink-0 rounded-full sm:mt-0", serviceDot)} />
+          <p className="min-w-0 leading-snug">
+            <span className="font-medium text-foreground">Messaging API</span>{" "}
+            <span className="text-muted-foreground">{serviceText}</span>
+          </p>
         </div>
-        <span className="font-mono text-[11px] text-muted-foreground">Base URL: /api/v1</span>
+        <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground sm:text-[11px]">
+          Base URL: /api/v1
+        </span>
       </div>
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
         {kpis.map((item) => (
-          <div key={item.label} className="bg-card px-4 py-3.5">
-            <p className="text-[11px] font-medium text-muted-foreground">{item.label}</p>
-            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
+          <div key={item.label} className="min-w-0 bg-card px-3 py-2.5 sm:px-4 sm:py-3.5">
+            <p className="truncate text-[10.5px] font-medium text-muted-foreground sm:text-[11px]">
+              {item.label}
+            </p>
+            <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-foreground sm:mt-1 sm:text-xl">
               {item.value}
             </p>
           </div>
@@ -171,8 +180,8 @@ export function OverviewTab({
       </div>
 
       {/* Usage Chart */}
-      <div className="rounded-lg border border-border bg-card p-4">
-        <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="min-w-0 rounded-lg border border-border bg-card p-3 sm:p-4">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:mb-4 sm:items-center">
           <div>
             <h3 className="text-sm font-semibold text-foreground">API usage</h3>
             <p className="text-xs text-muted-foreground">Requests and API messages sent per day.</p>
@@ -193,25 +202,25 @@ export function OverviewTab({
             ))}
           </div>
         </div>
-        <div className="h-60 w-full">
+        <div className="h-44 w-full sm:h-60">
           {data.chart.length === 0 ? (
             <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
               No API traffic recorded yet.
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.chart} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <BarChart data={data.chart} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis
                   dataKey="date"
                   tickFormatter={(val: string) => val.slice(5)}
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -242,31 +251,36 @@ export function OverviewTab({
       </div>
 
       {/* Recent Requests & Deliveries */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <h3 className="text-sm font-semibold text-foreground">Recent API requests</h3>
+      <div className="grid min-w-0 gap-3 sm:gap-4 lg:grid-cols-2">
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4 sm:py-3">
+            <h3 className="text-xs font-semibold text-foreground sm:text-sm">
+              Recent API requests
+            </h3>
             <button
               type="button"
               onClick={() => onNavigate("logs")}
-              className="cursor-pointer text-xs text-muted-foreground hover:text-foreground hover:underline"
+              className="shrink-0 cursor-pointer text-[11px] text-muted-foreground hover:text-foreground hover:underline sm:text-xs"
             >
               View all
             </button>
           </div>
           {data.recentRequests.length === 0 ? (
-            <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground sm:px-4 sm:py-8">
               No API requests yet.
             </p>
           ) : (
             <ul className="divide-y divide-border text-xs">
               {data.recentRequests.map((log) => (
-                <li key={log.id} className="flex items-center justify-between gap-2 px-4 py-2.5">
-                  <div className="min-w-0">
+                <li
+                  key={log.id}
+                  className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5"
+                >
+                  <div className="min-w-0 truncate">
                     <span className="font-mono font-semibold text-foreground">{log.method}</span>{" "}
                     <span className="font-mono text-muted-foreground">{log.endpoint}</span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 font-mono text-[11px]">
+                  <div className="flex shrink-0 items-center gap-2 font-mono text-[10.5px] sm:text-[11px]">
                     <span
                       className={
                         log.statusCode >= 400
@@ -284,13 +298,15 @@ export function OverviewTab({
           )}
         </div>
 
-        <div className="rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <h3 className="text-sm font-semibold text-foreground">Recent webhook deliveries</h3>
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4 sm:py-3">
+            <h3 className="text-xs font-semibold text-foreground sm:text-sm">
+              Recent webhook deliveries
+            </h3>
             <button
               type="button"
               onClick={() => onNavigate("webhooks")}
-              className="cursor-pointer text-xs text-muted-foreground hover:text-foreground hover:underline"
+              className="shrink-0 cursor-pointer text-[11px] text-muted-foreground hover:text-foreground hover:underline sm:text-xs"
             >
               Manage
             </button>

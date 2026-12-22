@@ -189,7 +189,7 @@ export const Route = createFileRoute("/api/v1/messages/send")({
           success: true,
           message_id: messageId,
           status: "sent",
-          provider: "baileys",
+          provider: "whatsapp_web",
           phone_number_id: connection.id,
           to: parsed.data.to,
         };

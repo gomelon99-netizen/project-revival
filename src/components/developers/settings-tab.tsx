@@ -50,15 +50,17 @@ export function SettingsTab({ schemaReady }: { schemaReady: boolean }) {
   });
 
   return (
-    <div className="max-w-xl space-y-5">
+    <div className="max-w-xl space-y-4 sm:space-y-5">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-foreground">Developer Settings</h2>
-        <p className="text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+          Developer Settings
+        </h2>
+        <p className="text-[11px] text-muted-foreground sm:text-xs">
           Configure account-level defaults for API keys, rate limits, and webhook delivery security.
         </p>
       </div>
 
-      <div className="space-y-4 rounded-lg border border-border bg-card p-5 text-xs">
+      <div className="space-y-4 rounded-lg border border-border bg-card p-4 text-xs sm:p-5">
         <div className="space-y-1.5">
           <Label htmlFor="dev-rate" className="text-xs font-medium">
             Default API rate limit (requests / minute)
@@ -70,7 +72,7 @@ export function SettingsTab({ schemaReady }: { schemaReady: boolean }) {
             max={600}
             value={rateLimit}
             onChange={(e) => setRateLimit(Number(e.target.value) || 60)}
-            className="h-9 max-w-[160px] rounded-md font-mono text-sm"
+            className="h-9 w-full rounded-md font-mono text-sm sm:max-w-[160px]"
           />
         </div>
 
@@ -85,12 +87,12 @@ export function SettingsTab({ schemaReady }: { schemaReady: boolean }) {
             max={10}
             value={maxAttempts}
             onChange={(e) => setMaxAttempts(Number(e.target.value) || 5)}
-            className="h-9 max-w-[160px] rounded-md font-mono text-sm"
+            className="h-9 w-full rounded-md font-mono text-sm sm:max-w-[160px]"
           />
         </div>
 
         <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-border pt-4">
-          <span>
+          <span className="min-w-0">
             <span className="block font-medium text-foreground">Allow non-expiring API keys</span>
             <span className="block text-[11px] text-muted-foreground">
               When disabled, all new API keys must expire within 1 year.
@@ -100,12 +102,12 @@ export function SettingsTab({ schemaReady }: { schemaReady: boolean }) {
             type="checkbox"
             checked={allowNever}
             onChange={(e) => setAllowNever(e.target.checked)}
-            className="size-4 accent-foreground"
+            className="size-4 shrink-0 accent-foreground"
           />
         </label>
 
         <label className="flex cursor-pointer items-center justify-between gap-4 border-t border-border pt-4">
-          <span>
+          <span className="min-w-0">
             <span className="block font-medium text-foreground">Require HTTPS for webhooks</span>
             <span className="block text-[11px] text-muted-foreground">
               Private, loopback, and internal network addresses are always blocked.
@@ -115,14 +117,14 @@ export function SettingsTab({ schemaReady }: { schemaReady: boolean }) {
             type="checkbox"
             checked={requireHttps}
             onChange={(e) => setRequireHttps(e.target.checked)}
-            className="size-4 accent-foreground"
+            className="size-4 shrink-0 accent-foreground"
           />
         </label>
 
         <div className="border-t border-border pt-4">
           <Button
             size="sm"
-            className="h-8 rounded-md px-4 text-xs"
+            className="h-8 w-full rounded-md px-4 text-xs sm:w-auto"
             disabled={!schemaReady || mutation.isPending}
             onClick={() => mutation.mutate()}
           >

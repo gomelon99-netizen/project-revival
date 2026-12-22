@@ -10,7 +10,7 @@ export interface RelayAccess {
   expiresAt: number | null;
 }
 
-/** Gives the signed-in user the link service's address and a one-hour ticket that proves who they are. */
+/** Gives the signed-in user the link service's address and a one-hour ticket for their active workspace. */
 export const getRelayAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<RelayAccess> => {
@@ -19,7 +19,17 @@ export const getRelayAccess = createServerFn({ method: "POST" })
     if (!url || !secret || !/^https?:\/\//.test(url)) {
       return { configured: false, url: null, ticket: null, expiresAt: null };
     }
+    let ticketOwnerId = context.userId;
+    try {
+      const { resolveWorkspaceContext } = await import("./team/workspace.server");
+      const ws = await resolveWorkspaceContext(context.userId, context.claims["email"]);
+      if (ws.schemaReady && ws.workspaceOwnerId) {
+        ticketOwnerId = ws.workspaceOwnerId;
+      }
+    } catch {
+      // Fallback to own workspace if team lookup fails or schema is not set up yet.
+    }
     const { createTicket } = await import("./relay-signing.server");
-    const { ticket, expiresAt } = createTicket(context.userId, secret, Date.now());
+    const { ticket, expiresAt } = createTicket(ticketOwnerId, secret, Date.now());
     return { configured: true, url, ticket, expiresAt };
   });

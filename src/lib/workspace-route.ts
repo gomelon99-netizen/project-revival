@@ -26,6 +26,24 @@ export function sanitizeRedirectTarget(raw: unknown): WorkspaceRoute {
   return "/inbox";
 }
 
+/** Allows redirecting back to a workspace route or a safe /invite?token=... URL after auth. */
+export function sanitizePostAuthRedirect(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  if (trimmed.startsWith("/invite?token=")) {
+    const query = trimmed.slice("/invite?".length);
+    const params = new URLSearchParams(query);
+    const token = params.get("token")?.trim() ?? "";
+    if (/^[a-zA-Z0-9_-]{16,200}$/.test(token)) {
+      return `/invite?token=${encodeURIComponent(token)}`;
+    }
+    return null;
+  }
+  const route = sanitizeRedirectTarget(trimmed);
+  return route;
+}
+
 export function saveLastWorkspace(pathname: string): void {
   if (typeof window === "undefined") return;
   const normalized = sanitizeRedirectTarget(pathname);

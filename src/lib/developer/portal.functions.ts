@@ -41,7 +41,7 @@ export interface ConnectedNumberItem {
   connectedAt: string;
   lastActivityAt: string;
   apiAvailable: boolean;
-  capabilities: typeof PROVIDER_CAPABILITIES.baileys;
+  capabilities: typeof PROVIDER_CAPABILITIES.whatsapp_web;
 }
 
 export interface WebhookSummary {
@@ -539,12 +539,12 @@ export const listConnectedNumbers = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    const capabilities = PROVIDER_CAPABILITIES.baileys;
+    const capabilities = PROVIDER_CAPABILITIES.whatsapp_web;
     return (rows ?? []).map((r, idx) => ({
       id: r.id,
       phoneNumber: r.phone_number ? `+${r.phone_number}` : null,
       connectionName: r.phone_number ? `WhatsApp +${r.phone_number}` : `WhatsApp Line ${idx + 1}`,
-      provider: "baileys",
+      provider: "whatsapp_web",
       providerLabel: capabilities.label,
       status: r.connection_status,
       detail: r.status_detail,

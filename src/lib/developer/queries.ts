@@ -92,12 +92,12 @@ export async function fetchConnectedNumbersDirect(): Promise<ConnectedNumberItem
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
 
-  const capabilities = PROVIDER_CAPABILITIES.baileys;
+  const capabilities = PROVIDER_CAPABILITIES.whatsapp_web;
   return (data ?? []).map((r, idx) => ({
     id: r.id,
     phoneNumber: r.phone_number ? `+${r.phone_number}` : null,
     connectionName: r.phone_number ? `WhatsApp +${r.phone_number}` : `WhatsApp Line ${idx + 1}`,
-    provider: "baileys",
+    provider: "whatsapp_web",
     providerLabel: capabilities.label,
     status: r.connection_status,
     detail: r.status_detail,

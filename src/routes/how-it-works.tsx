@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Info } from "lucide-react";
+import { useState } from "react";
 
+import shopOpsImg from "@/assets/images/hero_shop_operations_1797503502953.jpg";
+import howItWorksTeamImg from "@/assets/images/how_it_works_team_1797503118953.jpg";
+import hybridInboxImg from "@/assets/images/inbox_mode_hybrid_1797853013139.jpg";
+import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
+import inboxShowcaseImg from "@/assets/images/relay_real_inbox_showcase_1797847372459.jpg";
+import teamHandoffImg from "@/assets/images/team_handoff_desk_1797503502021.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
@@ -60,51 +67,87 @@ function Tip({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
+function EditorialImage({
+  src,
+  alt,
+  fallback,
+  aspect = "aspect-[4/3]",
+  objectPosition = "object-center",
+}: {
+  src: string;
+  alt: string;
+  fallback: string;
+  aspect?: string;
+  objectPosition?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-secondary">
+      {failed ? (
+        <div
+          className={`flex ${aspect} w-full items-center justify-center p-8 text-center text-sm text-muted-foreground`}
+        >
+          {fallback}
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className={`block ${aspect} w-full select-none object-cover ${objectPosition}`}
+        />
+      )}
+    </div>
+  );
+}
+
 function Step({
   id,
   n,
   kicker,
   title,
+  media,
   children,
 }: {
   id: string;
   n: string;
   kicker: string;
   title: string;
+  media?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section
       id={id}
-      className="scroll-mt-28 border-t border-border pt-14 first:border-t-0 first:pt-0"
+      className="scroll-mt-28 border-t border-border pt-14 first:border-t-0 first:pt-0 sm:pt-16"
     >
-      <div className="flex items-baseline gap-3">
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">{n}</span>
-        <span aria-hidden="true" className="text-border">
-          ·
-        </span>
-        <p className="text-sm text-muted-foreground">{kicker}</p>
+      <div
+        className={
+          media
+            ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12"
+            : "max-w-[46rem]"
+        }
+      >
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-3">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{n}</span>
+            <span aria-hidden="true" className="text-border">
+              ·
+            </span>
+            <p className="text-sm text-muted-foreground">{kicker}</p>
+          </div>
+          <h2 className="mt-3 text-[1.3rem] font-semibold leading-snug tracking-[-0.025em] text-foreground sm:text-[1.55rem]">
+            {title}
+          </h2>
+          <div className="mt-5 grid gap-5">{children}</div>
+        </div>
+        {media && <div className="lg:sticky lg:top-24">{media}</div>}
       </div>
-      <h2 className="mt-3 text-[1.3rem] font-semibold leading-snug tracking-[-0.025em] text-foreground sm:text-[1.55rem]">
-        {title}
-      </h2>
-      <div className="mt-5 grid gap-5">{children}</div>
     </section>
   );
 }
-
-const STEPS = [
-  { id: "link", n: "01", label: "Link your WhatsApp" },
-  { id: "profile", n: "02", label: "Set up your business profile" },
-  { id: "personality", n: "03", label: "Give the agent a voice" },
-  { id: "mode", n: "04", label: "Choose a mode" },
-  { id: "permissions", n: "05", label: "Set permissions" },
-  { id: "escalation", n: "06", label: "Escalation and hours" },
-  { id: "follow-ups", n: "07", label: "Follow-ups" },
-  { id: "team", n: "08", label: "Bring in your team" },
-  { id: "inbox", n: "09", label: "Day to day in the inbox" },
-  { id: "limits", n: "10", label: "What relay doesn't do" },
-];
 
 const FAQ: FaqItem[] = [
   {
@@ -131,81 +174,63 @@ const FAQ: FaqItem[] = [
 
 function HowItWorks() {
   return (
-    <div className="site-violet flex min-h-dvh flex-col bg-background">
+    <div className="site-violet flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteHeader />
 
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
-            <p className="text-sm font-medium text-foreground">How it works</p>
-            <h1 className="mt-4 max-w-3xl text-balance text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
-              From setup to a <span className="title-accent">calmer WhatsApp inbox</span>.
-            </h1>
-            <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-muted-foreground">
-              Everything relay does is set up in a handful of screens, and you can change any of it
-              later. This is the whole process, in the order you will do it.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button
-                asChild
-                size="lg"
-                className="h-11 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
-              >
-                <Link to="/auth">
-                  Get started <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
-                <Link to="/security">Security model</Link>
-              </Button>
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+            <div>
+              <p className="text-sm font-medium text-foreground">How it works</p>
+              <h1 className="mt-4 max-w-2xl text-balance text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
+                From setup to a <span className="title-accent">calmer WhatsApp inbox</span>.
+              </h1>
+              <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted-foreground">
+                Everything relay does is set up in a handful of screens, and you can change any of
+                it later. This is the whole process, in the order you will do it.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-11 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
+                >
+                  <Link to="/auth">
+                    Get started <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="h-11 rounded-full px-6">
+                  <Link to="/security">Security model</Link>
+                </Button>
+              </div>
             </div>
+
+            <EditorialImage
+              src={howItWorksTeamImg}
+              alt="Team setting up relay together around laptops and their business phone"
+              fallback="Relay setup overview"
+            />
           </div>
         </section>
 
         {/* Content */}
-        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[15rem_1fr] lg:gap-20 lg:py-24">
-          <nav aria-label="Steps" className="lg:sticky lg:top-24 lg:self-start">
-            <p className="text-xs font-medium text-muted-foreground">Setup sequence</p>
-            <ol className="mt-4 hidden gap-2.5 lg:grid">
-              {STEPS.map((s) => (
-                <li key={s.id} className="flex gap-3 text-[13px] leading-snug">
-                  <span className="w-5 shrink-0 font-mono tabular-nums text-muted-foreground/70">
-                    {s.n}
-                  </span>
-                  <a
-                    href={`#${s.id}`}
-                    className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-            <details className="rounded-xl border border-border bg-secondary/40 px-4 py-3 lg:hidden">
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
-                Jump to a setup step ({STEPS.length})
-              </summary>
-              <ol className="mt-3 grid gap-2 border-t border-border pt-3">
-                {STEPS.map((s) => (
-                  <li key={s.id} className="flex gap-3 text-[14px]">
-                    <span className="w-5 shrink-0 font-mono tabular-nums text-muted-foreground/70">
-                      {s.n}
-                    </span>
-                    <a
-                      href={`#${s.id}`}
-                      className="text-foreground underline-offset-4 hover:underline"
-                    >
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </nav>
-
-          <article className="grid min-w-0 max-w-[46rem] gap-16">
-            <Step id="link" n="01" kicker="Start here" title="Link your WhatsApp">
+        <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+          <article className="grid gap-16 sm:gap-20">
+            <Step
+              id="link"
+              n="01"
+              kicker="Start here"
+              title="Link your WhatsApp"
+              media={
+                <EditorialImage
+                  src={mobileLinkImg}
+                  alt="Business owner linking her existing WhatsApp number on her phone"
+                  fallback="Link your existing WhatsApp number"
+                  objectPosition="object-[50%_20%]"
+                />
+              }
+            >
               <P>
                 Create an account with email or Google. Then open <strong>Settings</strong> and
                 choose <strong>Connect</strong>. Follow the short on-screen setup and keep your
@@ -241,6 +266,13 @@ function HowItWorks() {
               n="02"
               kicker="Teach it the facts"
               title="Set up your business profile"
+              media={
+                <EditorialImage
+                  src={shopOpsImg}
+                  alt="Retail shop staff managing catalog details, pricing, and daily orders"
+                  fallback="Your catalog and business details"
+                />
+              }
             >
               <P>
                 The agent answers from your business profile. It does not browse the internet for
@@ -290,7 +322,20 @@ function HowItWorks() {
               </P>
             </Step>
 
-            <Step id="mode" n="04" kicker="Set the level of autonomy" title="Choose a mode">
+            <Step
+              id="mode"
+              n="04"
+              kicker="Set the level of autonomy"
+              title="Choose a mode"
+              media={
+                <EditorialImage
+                  src={hybridInboxImg}
+                  alt="Relay shared inbox in Hybrid mode showing automated replies alongside a handoff alert"
+                  fallback="Copilot, Hybrid, and Autonomous modes"
+                  objectPosition="object-left-top"
+                />
+              }
+            >
               <P>
                 The default is <strong>Hybrid</strong>. It answers the routine things and passes the
                 rest to you. If you would rather read every word before it goes out, choose{" "}
@@ -329,10 +374,10 @@ function HowItWorks() {
                 ].map(([a, l]) => (
                   <div
                     key={a}
-                    className="flex items-center justify-between gap-4 border-b border-border px-5 py-3 text-[14.5px] last:border-b-0"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3 text-[14.5px] last:border-b-0 sm:px-5"
                   >
                     <span className="text-foreground">{a}</span>
-                    <span className="text-sm font-medium text-foreground">{l}</span>
+                    <span className="shrink-0 text-sm font-medium text-foreground">{l}</span>
                   </div>
                 ))}
               </div>
@@ -388,7 +433,19 @@ function HowItWorks() {
               </P>
             </Step>
 
-            <Step id="team" n="08" kicker="Nobody answers alone" title="Bring in your team">
+            <Step
+              id="team"
+              n="08"
+              kicker="Nobody answers alone"
+              title="Bring in your team"
+              media={
+                <EditorialImage
+                  src={teamHandoffImg}
+                  alt="Two teammates coordinating an escalated customer conversation at a desk"
+                  fallback="Escalations routed to your team"
+                />
+              }
+            >
               <P>
                 List the people who can pick up conversations, with a name and contact details.
                 Choose how chats are assigned: round-robin so the load is shared, or first
@@ -400,7 +457,21 @@ function HowItWorks() {
               </P>
             </Step>
 
-            <Step id="inbox" n="09" kicker="Everyday use" title="Day to day in the inbox">
+            <Step
+              id="inbox"
+              n="09"
+              kicker="Everyday use"
+              title="Day to day in the inbox"
+              media={
+                <EditorialImage
+                  src={inboxShowcaseImg}
+                  alt="Relay shared WhatsApp inbox showing filters, AI suggestions, and active conversation thread"
+                  fallback="Relay shared inbox preview"
+                  aspect="aspect-[16/10]"
+                  objectPosition="object-left-top"
+                />
+              }
+            >
               <UL
                 items={[
                   "Read the list of chats, with an AI summary and a tone reading on each.",

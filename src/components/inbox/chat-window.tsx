@@ -24,6 +24,11 @@ import {
 import type { Handling } from "@/lib/agent/types";
 import { dayLabel, displayName, isGroupJid, jidPhone } from "@/lib/format";
 import { conversationQuery, markConversationRead, messagesQuery } from "@/lib/inbox-queries";
+import {
+  getConversationAttributions,
+  getWorkspaceTeamOverview,
+  recordMessageAttribution,
+} from "@/lib/team/functions";
 
 interface PendingMessage {
   key: number;
@@ -57,15 +62,28 @@ export function ChatWindow({
   const now = useNow();
   const askAi = useServerFn(askForSuggestion);
   const setHandling = useServerFn(setConversationHandling);
+  const loadTeamOverview = useServerFn(getWorkspaceTeamOverview);
+  const loadAttributions = useServerFn(getConversationAttributions);
+  const saveAttribution = useServerFn(recordMessageAttribution);
   const conversation = useQuery(conversationQuery(conversationId));
   const history = useInfiniteQuery(messagesQuery(conversationId));
   const openReplies = useQuery(openRepliesQuery(conversationId));
   const aiSent = useQuery(aiSentIdsQuery(conversationId));
   const settings = useQuery(agentSettingsQuery());
+  const teamOverview = useQuery({
+    queryKey: ["workspace-team-overview"],
+    queryFn: () => loadTeamOverview(),
+    staleTime: 60_000,
+  });
+  const attributions = useQuery({
+    queryKey: ["message-attributions", conversationId],
+    queryFn: () => loadAttributions({ data: { conversationId } }),
+  });
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [inserted, setInserted] = useState<InsertedText | null>(null);
   const nextKey = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
+  const myDisplayName = teamOverview.data?.me.displayName ?? null;
 
   const messages = useMemo(() => (history.data?.pages.flat() ?? []).toReversed(), [history.data]);
   const newestId = messages.at(-1)?.id;
@@ -98,7 +116,15 @@ export function ChatWindow({
   const deliver = (key: number, text: string, recipient: string) => {
     whatsapp
       .sendMessage(recipient, text)
-      .then(async () => {
+      .then(async (whatsappMessageId) => {
+        if (whatsappMessageId) {
+          await saveAttribution({
+            data: { conversationId, whatsappMessageId, source: "human" },
+          }).catch(() => undefined);
+          void queryClient.invalidateQueries({
+            queryKey: ["message-attributions", conversationId],
+          });
+        }
         await queryClient.invalidateQueries({ queryKey: ["messages", conversationId] });
         void queryClient.invalidateQueries({ queryKey: ["conversations"] });
         setPending((current) => current.filter((item) => item.key !== key));
@@ -131,12 +157,20 @@ export function ChatWindow({
     if (!jid) return;
     whatsapp
       .sendMedia(jid, media)
-      .then(() =>
-        Promise.all([
+      .then(async (whatsappMessageId) => {
+        if (whatsappMessageId) {
+          await saveAttribution({
+            data: { conversationId, whatsappMessageId, source: "human" },
+          }).catch(() => undefined);
+          void queryClient.invalidateQueries({
+            queryKey: ["message-attributions", conversationId],
+          });
+        }
+        return Promise.all([
           queryClient.invalidateQueries({ queryKey: ["messages", conversationId] }),
           queryClient.invalidateQueries({ queryKey: ["conversations"] }),
-        ]),
-      )
+        ]);
+      })
       .catch((error: unknown) =>
         toast.error(error instanceof Error ? error.message : "The media could not be sent."),
       );
@@ -194,14 +228,14 @@ export function ChatWindow({
   const cards = openReplies.data ?? [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-chat">
-      <header className="flex min-w-0 items-center gap-2 border-b border-border bg-card px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-chat">
+      <header className="flex w-full min-w-0 shrink-0 items-center gap-1.5 border-b border-border bg-card px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
         <Button
           variant="ghost"
           size="icon"
           aria-label="Back to conversations"
           onClick={onBack}
-          className="rounded-full md:hidden"
+          className="size-8 shrink-0 rounded-full sm:size-9 md:hidden"
         >
           <ArrowLeft />
         </Button>
@@ -296,7 +330,7 @@ export function ChatWindow({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3 sm:px-6 sm:py-4">
+      <div className="min-h-0 w-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 py-3 sm:px-6 sm:py-4">
         {history.isPending && (
           <div className="flex justify-center py-10">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
@@ -329,7 +363,7 @@ export function ChatWindow({
           </p>
         )}
 
-        <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+        <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-1.5">
           {messages.map((message, index) => {
             const previous = messages[index - 1];
             const newDay =
@@ -345,11 +379,19 @@ export function ChatWindow({
                     </span>
                   </div>
                 )}
-                <MessageBubble
-                  message={message}
-                  showSender={group}
-                  byAi={aiSent.data?.has(message.whatsapp_message_id) ?? false}
-                />
+                {(() => {
+                  const attr = attributions.data?.[message.whatsapp_message_id];
+                  const isApprovedAi = attr?.source === "ai_approved";
+                  return (
+                    <MessageBubble
+                      message={message}
+                      showSender={group}
+                      byAi={aiSent.data?.has(message.whatsapp_message_id) ?? false}
+                      senderName={attr?.senderName ?? null}
+                      approvedBy={isApprovedAi ? attr.senderName : null}
+                    />
+                  );
+                })()}
               </Fragment>
             );
           })}
@@ -367,7 +409,14 @@ export function ChatWindow({
                     Not sent · Try again
                   </button>
                 ) : (
-                  <DeliveryTicks status="pending" />
+                  <>
+                    {myDisplayName && (
+                      <span className="mr-0.5 font-medium text-foreground/75">
+                        {myDisplayName} ·
+                      </span>
+                    )}
+                    <DeliveryTicks status="pending" />
+                  </>
                 )
               }
             >
