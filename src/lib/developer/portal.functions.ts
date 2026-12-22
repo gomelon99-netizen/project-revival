@@ -1519,3 +1519,47 @@ export const getDeveloperSchemaSql = createServerFn({ method: "POST" })
     const sql = await fs.readFile(sqlPath, "utf8");
     return { authorized: true, sql };
   });
+
+export const getSysOpsAdminStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { getSysOpsAdminDetails } = await import("./sys-ops.server");
+    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return getSysOpsAdminDetails(context.userId, email);
+  });
+
+export const sendSysOpsVerificationOtp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { sendSysOpsOtp } = await import("./sys-ops.server");
+    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return sendSysOpsOtp(context.userId, email);
+  });
+
+export const verifySysOpsVerificationCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { code: string }) =>
+    z.object({ code: z.string().trim().min(4).max(8) }).parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    const { verifySysOpsOtp } = await import("./sys-ops.server");
+    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return verifySysOpsOtp(context.userId, data.code, email);
+  });
+
+export const getSysOpsConsoleData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { getSysOpsOverview } = await import("./sys-ops.server");
+    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return getSysOpsOverview(context.userId, email);
+  });
+
+export const adminRestoreUserAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(data))
+  .handler(async ({ context, data }) => {
+    const { adminRestoreAccount } = await import("./sys-ops.server");
+    const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    return adminRestoreAccount(context.userId, data.userId, email);
+  });

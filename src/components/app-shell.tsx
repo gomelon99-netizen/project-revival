@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Briefcase,
   Building2,
@@ -8,6 +9,7 @@ import {
   MessagesSquare,
   PanelLeft,
   Plus,
+  Server,
   Settings,
   Sprout,
   Store,
@@ -21,6 +23,7 @@ import { Logo, LogoMark } from "@/components/logo";
 import { useOnboarding } from "@/components/onboarding/onboarding-context";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
+import { getSysOpsAdminStatus } from "@/lib/developer/portal.functions";
 import {
   Dialog,
   DialogClose,
@@ -280,6 +283,14 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       : null;
   const threadOpen = Boolean(activeChatId);
 
+  const getAdminStatusFn = useServerFn(getSysOpsAdminStatus);
+  const adminQuery = useQuery({
+    queryKey: ["sys-ops-admin-status", email],
+    queryFn: () => getAdminStatusFn(),
+    staleTime: 60_000,
+  });
+  const isAdmin = Boolean(adminQuery.data?.admin);
+
   useEffect(() => {
     if (activeChatId) {
       setCollapsed(true);
@@ -368,6 +379,13 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                     <Settings className="size-4" /> Settings
                   </Link>
                 </SheetClose>
+                {isAdmin && (
+                  <SheetClose asChild>
+                    <Link to="/sys-ops-console-9m2p7x" className={NAV_LINK}>
+                      <Server className="size-4" /> System console
+                    </Link>
+                  </SheetClose>
+                )}
                 {canStartConnection && (
                   <Button size="sm" className="mt-4 w-full rounded-full" onClick={startConnection}>
                     <Plus /> Connect WhatsApp
@@ -496,6 +514,17 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             <Settings className="size-4 shrink-0" />
             <span className={collapsed ? "hidden" : "truncate"}>Settings</span>
           </Link>
+          {isAdmin && (
+            <Link
+              to="/sys-ops-console-9m2p7x"
+              aria-label="System console"
+              title={collapsed ? "System console" : undefined}
+              className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
+            >
+              <Server className="size-4 shrink-0" />
+              <span className={collapsed ? "hidden" : "truncate"}>System console</span>
+            </Link>
+          )}
         </nav>
 
         <div

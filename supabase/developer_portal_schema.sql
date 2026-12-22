@@ -370,8 +370,13 @@ CREATE TABLE IF NOT EXISTS public.platform_admins (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
   email text NOT NULL UNIQUE,
+  otp_code text,
+  otp_expires_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.platform_admins ADD COLUMN IF NOT EXISTS otp_code text;
+ALTER TABLE public.platform_admins ADD COLUMN IF NOT EXISTS otp_expires_at timestamptz;
 
 ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON public.platform_admins TO service_role;
