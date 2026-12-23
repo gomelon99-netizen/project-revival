@@ -6,6 +6,7 @@ import {
   Code2,
   LogOut,
   Menu,
+  MessageSquarePlus,
   MessagesSquare,
   PanelLeft,
   Plus,
@@ -396,10 +397,19 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                 <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
                   {email}
                 </p>
+                <SheetClose asChild>
+                  <Link
+                    to="/feedback"
+                    className="mt-2 flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+                  >
+                    <MessageSquarePlus className="size-4 shrink-0" />
+                    <span>Provide feedback</span>
+                  </Link>
+                </SheetClose>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="mt-2 w-full justify-start rounded-full"
+                  className="mt-1 w-full justify-start rounded-full"
                   onClick={signOut}
                 >
                   <LogOut /> Sign out
@@ -528,13 +538,26 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         </nav>
 
         <div
-          className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "flex justify-center" : ""}`}
+          className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "flex flex-col items-center gap-1" : ""}`}
         >
           {!collapsed && (
             <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
               {email}
             </p>
           )}
+          <Link
+            to="/feedback"
+            aria-label="Provide feedback"
+            title={collapsed ? "Provide feedback" : undefined}
+            className={
+              collapsed
+                ? "grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+                : "mt-1.5 flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+            }
+          >
+            <MessageSquarePlus className="size-4 shrink-0" />
+            {!collapsed && <span className="truncate">Provide feedback</span>}
+          </Link>
           <Button
             variant="ghost"
             size={collapsed ? "icon" : "sm"}
@@ -543,7 +566,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             className={
               collapsed
                 ? "size-10 rounded-full text-muted-foreground hover:text-foreground"
-                : "mt-1 w-full justify-start rounded-full"
+                : "mt-0.5 w-full justify-start rounded-full"
             }
             onClick={signOut}
           >
