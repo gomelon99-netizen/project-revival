@@ -1,0 +1,8 @@
+{
+  "name": "relay — AI agent & shared inbox for WhatsApp",
+  "description": "Put an AI customer agent on your existing WhatsApp number. Answer questions from your business catalog, draft replies, follow up automatically, and escalate sensitive chats to your team.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

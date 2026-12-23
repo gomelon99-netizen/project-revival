@@ -253,7 +253,9 @@ function AuthenticatedLayout() {
     pathname === "/developers" ||
     pathname.startsWith("/developers/") ||
     pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/admin/") ||
+    pathname === "/sys-ops-console-9m2p7x" ||
+    pathname.startsWith("/sys-ops-console-9m2p7x/");
 
   return (
     <WhatsAppProvider>

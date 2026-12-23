@@ -1531,35 +1531,56 @@ export const getSysOpsAdminStatus = createServerFn({ method: "POST" })
 export const sendSysOpsVerificationOtp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
     const { sendSysOpsOtp } = await import("./sys-ops.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
-    return sendSysOpsOtp(context.userId, email);
+    const authHeader = getRequest()?.headers?.get("authorization") ?? "";
+    const userAccessToken = authHeader.replace(/^Bearer\s+/i, "").trim() || undefined;
+    return sendSysOpsOtp(context.userId, email, userAccessToken);
   });
 
 export const verifySysOpsVerificationCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string }) =>
-    z.object({ code: z.string().trim().min(4).max(8) }).parse(data),
+  .inputValidator((data: { code: string; challenge?: string }) =>
+    z
+      .object({
+        code: z.string().trim().min(4).max(8),
+        challenge: z.string().min(10).max(2048).optional(),
+      })
+      .parse(data),
   )
   .handler(async ({ context, data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
     const { verifySysOpsOtp } = await import("./sys-ops.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
-    return verifySysOpsOtp(context.userId, data.code, email);
+    const authHeader = getRequest()?.headers?.get("authorization") ?? "";
+    const userAccessToken = authHeader.replace(/^Bearer\s+/i, "").trim() || undefined;
+    return verifySysOpsOtp(context.userId, data.code, email, userAccessToken, data.challenge);
   });
 
 export const getSysOpsConsoleData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data: { sessionToken: string }) =>
+    z.object({ sessionToken: z.string().min(10).max(512) }).parse(data),
+  )
+  .handler(async ({ context, data }) => {
     const { getSysOpsOverview } = await import("./sys-ops.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
-    return getSysOpsOverview(context.userId, email);
+    return getSysOpsOverview(context.userId, email, data.sessionToken);
   });
 
 export const adminRestoreUserAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { userId: string }) => z.object({ userId: z.string().uuid() }).parse(data))
+  .inputValidator((data: { userId: string; sessionToken: string }) =>
+    z
+      .object({
+        userId: z.string().uuid(),
+        sessionToken: z.string().min(10).max(512),
+      })
+      .parse(data),
+  )
   .handler(async ({ context, data }) => {
     const { adminRestoreAccount } = await import("./sys-ops.server");
     const email = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
-    return adminRestoreAccount(context.userId, data.userId, email);
+    return adminRestoreAccount(context.userId, data.userId, email, data.sessionToken);
   });

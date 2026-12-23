@@ -18,16 +18,18 @@ import { readLastWorkspace, sanitizePostAuthRedirect } from "@/lib/workspace-rou
 export const Route = createFileRoute("/auth")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { redirect?: string; scheduled?: string; email?: string } => {
+  ): { redirect?: string; scheduled?: string; email?: string; mode?: "sign-in" | "sign-up" } => {
     const rawRedirect = search["redirect"];
     const rawScheduled = search["scheduled"];
     const rawEmail = search["email"];
+    const rawMode = search["mode"];
     return {
       ...(typeof rawRedirect === "string" && rawRedirect.startsWith("/")
         ? { redirect: rawRedirect }
         : {}),
       ...(rawScheduled === "1" ? { scheduled: "1" } : {}),
       ...(typeof rawEmail === "string" && rawEmail.includes("@") ? { email: rawEmail.trim() } : {}),
+      ...(rawMode === "sign-up" || rawMode === "sign-in" ? { mode: rawMode } : {}),
     };
   },
   head: () => ({
@@ -81,7 +83,7 @@ function AuthPage() {
   const targetRoute = search.redirect ? sanitizePostAuthRedirect(search.redirect) : null;
   const resolveDestination = () => targetRoute ?? readLastWorkspace();
 
-  const [mode, setMode] = useState<Mode>("sign-in");
+  const [mode, setMode] = useState<Mode>(search.mode === "sign-up" ? "sign-up" : "sign-in");
   const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -99,6 +101,14 @@ function AuthPage() {
   );
   const [sentTo, setSentTo] = useState<{ email: string; kind: "confirm" | "reset" } | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    if (search.mode === "sign-up" || search.mode === "sign-in") {
+      setMode(search.mode);
+      setError(null);
+      setSentTo(null);
+    }
+  }, [search.mode]);
 
   useEffect(() => {
     let cancelled = false;

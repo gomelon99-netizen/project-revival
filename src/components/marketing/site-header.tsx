@@ -175,13 +175,27 @@ export function SiteHeader() {
               </DropdownMenu>
             </>
           ) : (
-            <Button
-              asChild
-              size="sm"
-              className="h-9 whitespace-nowrap rounded-full bg-foreground px-5 text-[13.5px] font-medium text-background hover:bg-foreground/90"
-            >
-              <Link to="/auth">Sign in</Link>
-            </Button>
+            <>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="h-9 whitespace-nowrap rounded-full px-4 text-[13.5px] font-medium text-muted-foreground hover:text-foreground"
+              >
+                <Link to="/auth" search={{ mode: "sign-in" }}>
+                  Sign in
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                className="h-9 whitespace-nowrap rounded-full bg-foreground px-5 text-[13.5px] font-medium text-background hover:bg-foreground/90"
+              >
+                <Link to="/auth" search={{ mode: "sign-up" }}>
+                  Get started
+                </Link>
+              </Button>
+            </>
           )}
         </div>
 
@@ -195,13 +209,27 @@ export function SiteHeader() {
               <Link to="/inbox">Dashboard</Link>
             </Button>
           ) : (
-            <Button
-              asChild
-              size="sm"
-              className="hidden h-9 whitespace-nowrap rounded-full bg-foreground px-4 text-[13px] font-medium text-background hover:bg-foreground/90 sm:inline-flex"
-            >
-              <Link to="/auth">Sign in</Link>
-            </Button>
+            <>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="hidden h-9 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
+              >
+                <Link to="/auth" search={{ mode: "sign-in" }}>
+                  Sign in
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                className="hidden h-9 whitespace-nowrap rounded-full bg-foreground px-4 text-[13px] font-medium text-background hover:bg-foreground/90 sm:inline-flex"
+              >
+                <Link to="/auth" search={{ mode: "sign-up" }}>
+                  Get started
+                </Link>
+              </Button>
+            </>
           )}
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -338,15 +366,31 @@ export function SiteHeader() {
                     </div>
                   </>
                 ) : (
-                  <SheetClose asChild>
-                    <Button
-                      asChild
-                      size="sm"
-                      className="h-10 w-full rounded-full bg-foreground text-background hover:bg-foreground/90"
-                    >
-                      <Link to="/auth">Sign in</Link>
-                    </Button>
-                  </SheetClose>
+                  <div className="space-y-2">
+                    <SheetClose asChild>
+                      <Button
+                        asChild
+                        size="sm"
+                        className="h-10 w-full rounded-full bg-foreground text-background hover:bg-foreground/90"
+                      >
+                        <Link to="/auth" search={{ mode: "sign-up" }}>
+                          Get started
+                        </Link>
+                      </Button>
+                    </SheetClose>
+                    <SheetClose asChild>
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="h-10 w-full rounded-full"
+                      >
+                        <Link to="/auth" search={{ mode: "sign-in" }}>
+                          Sign in
+                        </Link>
+                      </Button>
+                    </SheetClose>
+                  </div>
                 )}
               </div>
             </SheetContent>
