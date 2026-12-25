@@ -359,7 +359,7 @@ function StorePage() {
                   {activeMode.modules.map((mod) => (
                     <div key={mod.title} className="rounded-xl border border-border bg-card p-4">
                       <h4 className="flex items-center gap-2 font-display text-sm font-semibold text-foreground">
-                        <Check className="size-4 shrink-0 text-primary" />
+                        <Check className="size-4 shrink-0 text-primary-ink" />
                         <span>{mod.title}</span>
                       </h4>
                       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">

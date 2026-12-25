@@ -417,6 +417,7 @@ async function handleMessage(
       modelEscalate: output.escalate,
       intent: output.intent,
       permission: output.intent ? settings.permissions[output.intent] : null,
+      workflowRules: settings.knowledge.workflowRules,
     });
 
     const base = {

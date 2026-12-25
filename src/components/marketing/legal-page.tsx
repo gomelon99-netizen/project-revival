@@ -142,7 +142,7 @@ export function LegalPage({
     <div className="overflow-x-clip bg-background">
       <section className="border-b border-border">
         <div className="mx-auto w-full max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
-          <p className="text-sm font-medium text-primary">{doc.kicker}</p>
+          <p className="text-sm font-medium text-primary-ink">{doc.kicker}</p>
           <h1 className="mt-4 max-w-3xl text-[1.7rem] font-semibold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.1rem]">
             {doc.title}
           </h1>
@@ -156,7 +156,7 @@ export function LegalPage({
             <span>{doc.sections.length} sections</span>
             <Link
               to={other.href}
-              className="link-quiet inline-flex items-center gap-1 font-medium text-primary"
+              className="link-quiet inline-flex items-center gap-1 font-medium text-primary-ink"
             >
               {other.label} <ArrowUpRight className="size-3.5" />
             </Link>
@@ -187,7 +187,7 @@ export function LegalPage({
               Write to us at{" "}
               <a
                 href={`mailto:${SITE.legalEmail}`}
-                className="font-medium text-primary underline-offset-4 hover:underline"
+                className="font-medium text-primary-ink underline-offset-4 hover:underline"
               >
                 {SITE.legalEmail}
               </a>

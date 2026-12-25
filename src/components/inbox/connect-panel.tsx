@@ -30,7 +30,7 @@ function QrImage({ value }: { value: string | null }) {
   }, [value]);
 
   return (
-    <div className="flex size-52 items-center justify-center rounded-lg border border-border bg-white p-3 sm:size-60">
+    <div className="flex size-44 items-center justify-center rounded-lg border border-border bg-white p-2.5 sm:size-60 sm:p-3">
       {src ? (
         <img src={src} alt="QR code to link WhatsApp" className="size-full" />
       ) : (
@@ -55,13 +55,15 @@ function Notice({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3.5 text-left">
+    <div className="flex items-start gap-2.5 text-left sm:gap-3.5">
       <div aria-hidden="true" className="mt-0.5 shrink-0 text-muted-foreground">
         {icon}
       </div>
-      <div className="min-w-0 flex-1 space-y-2">
-        <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
-        <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
+      <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
+        <h2 className="text-[13px] font-semibold text-foreground sm:text-[15px]">{title}</h2>
+        <div className="space-y-3 text-xs leading-relaxed text-muted-foreground sm:space-y-4 sm:text-sm">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -69,19 +71,21 @@ function Notice({
 
 function QrStep({ snapshot }: { snapshot: ConnectionSnapshot }) {
   return (
-    <div className="grid items-center gap-8 sm:grid-cols-[1fr_auto]">
+    <div className="grid items-center gap-5 sm:grid-cols-[1fr_auto] sm:gap-8">
       <div>
-        <h2 className="text-[15px] font-semibold text-foreground">Scan with your phone</h2>
-        <ol className="mt-4 space-y-3 text-sm leading-relaxed text-foreground">
+        <h2 className="text-[13px] font-semibold text-foreground sm:text-[15px]">
+          Scan with your phone
+        </h2>
+        <ol className="mt-2.5 space-y-2 text-xs leading-relaxed text-foreground sm:mt-4 sm:space-y-3 sm:text-sm">
           {[
             "Open WhatsApp on your phone.",
             "Go to Settings → Linked Devices.",
             "Tap Link a Device and point your phone at this code.",
           ].map((step, index) => (
-            <li key={step} className="flex gap-3">
+            <li key={step} className="flex gap-2.5 sm:gap-3">
               <span
                 aria-hidden="true"
-                className="w-4 shrink-0 font-mono text-xs leading-6 text-muted-foreground"
+                className="w-4 shrink-0 font-mono text-[11px] leading-5 text-muted-foreground sm:text-xs sm:leading-6"
               >
                 {index + 1}.
               </span>
@@ -89,7 +93,7 @@ function QrStep({ snapshot }: { snapshot: ConnectionSnapshot }) {
             </li>
           ))}
         </ol>
-        <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground sm:mt-5 sm:text-xs">
           The code refreshes automatically. Keep WhatsApp open while you scan.
         </p>
       </div>
@@ -118,15 +122,15 @@ export function ConnectPanel() {
   const connectButton = (label: string) => (
     <Button
       size="sm"
-      className="h-9 rounded-md px-4 text-sm font-medium shadow-none"
+      className="h-8 rounded-md px-3 text-xs font-medium shadow-none sm:h-9 sm:px-4 sm:text-sm"
       onClick={connect}
       disabled={starting}
       aria-busy={starting}
     >
       {starting ? (
-        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        <Loader2 aria-hidden="true" className="size-3.5 animate-spin sm:size-4" />
       ) : (
-        <QrCode aria-hidden="true" className="size-4" />
+        <QrCode aria-hidden="true" className="size-3.5 sm:size-4" />
       )}
       {label}
     </Button>
@@ -241,22 +245,19 @@ export function ConnectPanel() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center overflow-y-auto bg-background px-4 py-10 sm:px-6">
+    <div className="flex flex-1 items-start justify-center overflow-y-auto bg-background px-3 py-3.5 sm:items-center sm:px-6 sm:py-10">
       <div className="w-full max-w-xl">
         <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="border-b border-border px-5 py-4 sm:px-6">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+          <div className="border-b border-border px-3.5 py-2.5 sm:px-6 sm:py-4">
+            <h1 className="text-sm font-semibold tracking-tight text-foreground sm:text-lg">
               Connect WhatsApp
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Link your existing number to manage chats from your browser.
-            </p>
           </div>
-          <div className="px-5 py-6 sm:px-6" aria-live="polite">
+          <div className="px-3.5 py-3.5 sm:px-6 sm:py-6" aria-live="polite">
             {content}
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-2 text-[10.5px] text-muted-foreground sm:mt-3 sm:text-xs">
           You can unlink anytime from WhatsApp → Linked devices.
         </p>
       </div>

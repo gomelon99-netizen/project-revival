@@ -291,7 +291,10 @@ function DevelopersPage() {
 
         <nav
           aria-label="Developer sections"
-          className="mt-4 flex flex-1 flex-col gap-0.5 overflow-y-auto px-2.5"
+          className={cn(
+            "mt-4 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2.5 pb-2",
+            !collapsed && "sidebar-scroll",
+          )}
         >
           {SECTIONS.map((item) => {
             const Icon = item.icon;

@@ -192,7 +192,7 @@ function StepQrImage({ value }: { value: string | null }) {
 }
 
 const fieldInputClass =
-  "h-11 w-full min-w-0 rounded-xl border-input bg-white px-3.5 text-base shadow-none focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/15 sm:text-sm";
+  "h-9.5 w-full min-w-0 rounded-lg border-input bg-white px-3 text-sm shadow-none focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/15 sm:h-11 sm:rounded-xl sm:px-3.5";
 
 interface StoredOnboardingDraft {
   step?: number;
@@ -293,6 +293,7 @@ export function OnboardingModal({
   initialSettings,
   userId,
   required = true,
+  welcomeAlreadyShown = false,
   initialStep,
   onClose,
   onComplete,
@@ -300,6 +301,7 @@ export function OnboardingModal({
   initialSettings: AgentSettings;
   userId?: string | undefined;
   required?: boolean;
+  welcomeAlreadyShown?: boolean;
   initialStep?: number | undefined;
   onClose?: () => void;
   onComplete: (result: {
@@ -339,9 +341,83 @@ export function OnboardingModal({
     return resolveFirstPendingStep(initialSettings, stored?.draft);
   });
 
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const [slidePhase, setSlidePhase] = useState<"idle" | "exiting" | "entering">("idle");
+  const [pendingStep, setPendingStep] = useState<number | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const contentMeasureRef = useRef<HTMLDivElement>(null);
+  const hasMeasuredRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Smoothly morph the modal body height to fit each step's natural content height.
+  useEffect(() => {
+    const outer = scrollBodyRef.current;
+    const inner = contentMeasureRef.current;
+    if (!outer || !inner) return;
+
+    const updateHeight = () => {
+      const style = window.getComputedStyle(outer);
+      const padY =
+        Number.parseFloat(style.paddingTop || "0") + Number.parseFloat(style.paddingBottom || "0");
+      const target = Math.ceil(inner.getBoundingClientRect().height + padY);
+      const maxAllowed = Math.max(180, Math.round(window.innerHeight * 0.9 - 130));
+      outer.style.height = `${Math.min(target, maxAllowed)}px`;
+      if (!hasMeasuredRef.current) {
+        hasMeasuredRef.current = true;
+        window.requestAnimationFrame(() => {
+          outer.classList.add(
+            "transition-[height]",
+            "duration-[420ms]",
+            "ease-[cubic-bezier(0.22,1,0.36,1)]",
+          );
+        });
+      }
+    };
+
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(inner);
+    window.addEventListener("resize", updateHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, [step]);
+
+  const goToStep = (next: number) => {
+    if (next < 1 || next > TOTAL_STEPS || next === step) return;
+    if (transitionTimerRef.current !== null) return;
+    setStepError(null);
+    const nextDir: "forward" | "back" = next < step ? "back" : "forward";
+    setDirection(nextDir);
+    setPendingStep(next);
+    setSlidePhase("exiting");
+    transitionTimerRef.current = window.setTimeout(() => {
+      setStep(next);
+      setPendingStep(null);
+      setSlidePhase("entering");
+      transitionTimerRef.current = window.setTimeout(() => {
+        setSlidePhase("idle");
+        transitionTimerRef.current = null;
+      }, 520);
+    }, 200);
+  };
+
   useEffect(() => {
     if (typeof initialStep === "number" && initialStep >= 1 && initialStep <= TOTAL_STEPS) {
-      setStep(initialStep);
+      setStep((prev) => {
+        if (prev !== initialStep) {
+          setDirection(initialStep < prev ? "back" : "forward");
+        }
+        return initialStep;
+      });
     }
   }, [initialStep]);
 
@@ -581,7 +657,7 @@ export function OnboardingModal({
   const handleNext = () => {
     if (!validateCurrentStep()) return;
     if (step < TOTAL_STEPS) {
-      setStep((s) => s + 1);
+      goToStep(step + 1);
       return;
     }
     void handleFinish();
@@ -615,6 +691,7 @@ export function OnboardingModal({
         ...rest.knowledge,
         offeringType: finalOfferingType,
         onboardingCompleted: true,
+        welcomeSeen: true,
         productsStructured: cleanProducts.length > 0 ? cleanProducts : [emptyProduct()],
         servicesStructured: cleanServices.length > 0 ? cleanServices : [emptyService()],
         faqEntries: cleanFaqs.length > 0 ? cleanFaqs : [emptyFaq()],
@@ -633,15 +710,24 @@ export function OnboardingModal({
       return;
     }
 
-    const origin = typeof window !== "undefined" ? window.location.origin : undefined;
-    const welcomeRes = await sendWelcomeEmailFn({
-      data: {
-        ...(origin ? { origin } : {}),
-        ...(draft.knowledge.businessName.trim()
-          ? { businessName: draft.knowledge.businessName.trim() }
-          : {}),
-      },
-    }).catch(() => ({ sent: false, alreadySent: false, error: null }));
+    const shouldSendWelcome =
+      !welcomeAlreadyShown &&
+      initialSettings.knowledge.welcomeSeen !== true &&
+      initialSettings.knowledge.onboardingCompleted !== true;
+
+    let welcomeEmailSent = false;
+    if (shouldSendWelcome) {
+      const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+      const welcomeRes = await sendWelcomeEmailFn({
+        data: {
+          ...(origin ? { origin } : {}),
+          ...(draft.knowledge.businessName.trim()
+            ? { businessName: draft.knowledge.businessName.trim() }
+            : {}),
+        },
+      }).catch(() => ({ sent: false, alreadySent: false, error: null }));
+      welcomeEmailSent = welcomeRes.sent;
+    }
 
     setSavingAction(null);
     try {
@@ -654,12 +740,19 @@ export function OnboardingModal({
       businessName: draft.knowledge.businessName.trim(),
       offeringType: finalOfferingType,
       skipped,
-      welcomeEmailSent: welcomeRes.sent,
+      welcomeEmailSent,
     });
   };
 
   const handleFinish = () => completeOnboarding(false);
-  const handleSkip = () => completeOnboarding(true);
+  const handleSkip = () => {
+    setStepError(null);
+    if (step < TOTAL_STEPS) {
+      goToStep(step + 1);
+      return;
+    }
+    void completeOnboarding(true);
+  };
 
   const startWhatsAppLink = async () => {
     setStartingWa(true);
@@ -679,20 +772,21 @@ export function OnboardingModal({
       role="dialog"
       aria-modal="true"
       aria-label="Business setup onboarding"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 p-3 backdrop-blur-[2px] sm:p-6"
+      className="onb-backdrop-in fixed inset-0 z-[60] flex items-center justify-center bg-black/25 p-2.5 backdrop-blur-[3px] sm:p-6"
     >
       {/* Clean, seamless white floating modal matching the reference design */}
-      <div className="rise flex h-[min(92dvh,43rem)] w-full max-w-[62rem] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(15,23,42,0.16)] ring-1 ring-black/5">
+      <div className="onb-modal-in flex max-h-[90dvh] w-full max-w-[62rem] flex-col overflow-hidden rounded-xl bg-white shadow-[0_28px_90px_rgba(15,23,42,0.18)] ring-1 ring-black/5 sm:rounded-2xl">
         {/* Seamless Header: Brand mark left, minimal unlabeled progress bars right */}
-        <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-5 pb-2 sm:px-9 sm:pt-7">
+        <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3.5 pb-2 sm:px-9 sm:pt-6 sm:pb-2">
           <Logo />
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" aria-label="Setup progress">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-1.5" aria-label="Setup progress">
               {Array.from({ length: TOTAL_STEPS }, (_, idx) => {
                 const index = idx + 1;
-                const active = index === step;
-                const completed = index < step;
+                const progressStep = pendingStep ?? step;
+                const active = index === progressStep;
+                const completed = index < progressStep;
                 return (
                   <button
                     key={index}
@@ -701,14 +795,17 @@ export function OnboardingModal({
                     aria-label={`Progress ${index}`}
                     onClick={() => {
                       if (index < step) {
-                        setStepError(null);
-                        setStep(index);
+                        goToStep(index);
                       }
                     }}
                     className={cn(
-                      "h-[3px] w-4 rounded-full transition-colors sm:w-7",
-                      active || completed ? "bg-primary" : "bg-border",
-                      index < step ? "cursor-pointer hover:bg-primary/80" : "cursor-default",
+                      "h-1 rounded-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      active
+                        ? "onb-progress-active w-6 bg-primary sm:w-10"
+                        : completed
+                          ? "w-3 bg-primary/70 sm:w-5"
+                          : "w-3 bg-border sm:w-5",
+                      index < step ? "cursor-pointer hover:bg-primary" : "cursor-default",
                     )}
                   />
                 );
@@ -720,7 +817,7 @@ export function OnboardingModal({
                 type="button"
                 aria-label="Close setup guide"
                 onClick={onClose}
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:size-8"
               >
                 <X className="size-4" />
               </button>
@@ -728,23 +825,30 @@ export function OnboardingModal({
           </div>
         </header>
 
-        {/* Scrollable Centered Content */}
+        {/* Scrollable Content smoothly morphing height to each step */}
         <div
           ref={scrollBodyRef}
-          className="flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-10 sm:py-6"
+          className="min-h-0 flex-none overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-10 sm:py-6"
         >
-          <div className="flex min-h-full">
+          <div ref={contentMeasureRef} className="flex">
             <div
+              key={`${step}-${slidePhase === "exiting" ? "out" : "in"}`}
               className={cn(
-                "mx-auto my-auto w-full",
+                "mx-auto w-full will-change-[transform,opacity,filter]",
+                slidePhase === "exiting" &&
+                  (direction === "forward" ? "onb-slide-out-forward" : "onb-slide-out-back"),
+                slidePhase === "entering" &&
+                  (direction === "forward"
+                    ? "onb-slide-in-forward onb-stagger"
+                    : "onb-slide-in-back onb-stagger"),
                 step === 1 || step === 2 ? "max-w-md" : "max-w-lg",
               )}
             >
               {/* SCREEN 1: Business name + Website URL (matches screenshot directly) */}
               {step === 1 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       Tell us about your business
                     </h2>
                   </div>
@@ -796,13 +900,13 @@ export function OnboardingModal({
                         setImportError(null);
                         setImportModalOpen(true);
                       }}
-                      className="h-11 w-full rounded-xl border-dashed border-input bg-white text-sm font-medium text-foreground shadow-none hover:bg-secondary/40"
+                      className="h-9.5 w-full rounded-lg border-dashed border-input bg-white text-xs font-medium text-foreground shadow-none hover:bg-secondary/40 sm:h-11 sm:rounded-xl sm:text-sm"
                     >
                       Import from website
                     </Button>
 
                     {importedUrl && (
-                      <div className="flex items-center gap-2 rounded-xl bg-primary/8 px-3.5 py-2.5 text-xs font-medium text-primary">
+                      <div className="flex items-center gap-2 rounded-xl bg-primary/8 px-3.5 py-2.5 text-xs font-medium text-primary-ink">
                         <Globe className="size-4 shrink-0" />
                         <span className="truncate">
                           Imported from {importedUrl} — all sections prefilled.
@@ -821,9 +925,9 @@ export function OnboardingModal({
 
               {/* SCREEN 2: Business Category (sets Goods vs Services dashboard) + Contact & Location */}
               {step === 2 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       What kind of business is{" "}
                       {draft.knowledge.businessName.trim()
                         ? draft.knowledge.businessName.trim()
@@ -896,7 +1000,7 @@ export function OnboardingModal({
                               updateKnowledge({ business: res.description });
                               toast.success("Business description refined with AI!");
                             }}
-                            className="h-7 px-2 text-xs font-medium text-primary hover:bg-primary/5 hover:text-primary"
+                            className="h-7 px-2 text-xs font-medium text-primary-ink hover:bg-primary/5 hover:text-primary-ink"
                           >
                             {refiningDesc ? <Loader2 className="mr-1 size-3 animate-spin" /> : null}
                             Refine with AI
@@ -953,9 +1057,9 @@ export function OnboardingModal({
 
               {/* SCREEN 3: Offerings (Products or Services) + Pricing & Fulfillment */}
               {step === 3 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       {resolvedOffering === "products"
                         ? "Add your products & delivery"
                         : "Add your services & availability"}
@@ -1265,9 +1369,9 @@ export function OnboardingModal({
 
               {/* SCREEN 4: Hours, FAQs & Policies */}
               {step === 4 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       Hours, FAQs &amp; policies
                     </h2>
                     <p className="mt-1.5 text-sm text-muted-foreground">
@@ -1512,9 +1616,9 @@ export function OnboardingModal({
 
               {/* SCREEN 5: AI Agent Mode, Voice, Greeting & Handover */}
               {step === 5 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       Set up your AI agent
                     </h2>
                     <p className="mt-1.5 text-sm text-muted-foreground">
@@ -1544,7 +1648,7 @@ export function OnboardingModal({
                                 <span className="font-display text-sm font-semibold text-foreground">
                                   {m.label}
                                 </span>
-                                {selected && <Check className="size-4 text-primary" />}
+                                {selected && <Check className="size-4 text-primary-ink" />}
                               </div>
                               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                                 {m.tagline}
@@ -1753,9 +1857,9 @@ export function OnboardingModal({
 
               {/* SCREEN 6: Connect WhatsApp */}
               {step === 6 && (
-                <div className="rise space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   <div className="text-center">
-                    <h2 className="font-display text-[1.4rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
+                    <h2 className="font-display text-[1.15rem] font-semibold tracking-[-0.025em] text-foreground sm:text-[1.65rem]">
                       Connect your WhatsApp number
                     </h2>
                     <p className="mt-1.5 text-sm text-muted-foreground">
@@ -1766,7 +1870,7 @@ export function OnboardingModal({
                   <div className="rounded-2xl border border-border bg-secondary/25 p-4 sm:p-6">
                     {waSnapshot?.status === "connected" ? (
                       <div className="flex flex-col items-center gap-2 py-6 text-center">
-                        <CheckCircle2 className="size-9 text-primary" />
+                        <CheckCircle2 className="size-9 text-primary-ink" />
                         <p className="text-base font-semibold text-foreground">
                           WhatsApp connected
                           {waSnapshot.phoneNumber ? ` (+${waSnapshot.phoneNumber})` : ""}
@@ -1787,7 +1891,7 @@ export function OnboardingModal({
                     ) : waSnapshot?.status === "initializing" ||
                       waSnapshot?.status === "connecting" ? (
                       <div className="flex flex-col items-center gap-2.5 py-8 text-center">
-                        <Loader2 className="size-6 animate-spin text-primary" />
+                        <Loader2 className="size-6 animate-spin text-primary-ink" />
                         <p className="text-sm font-medium text-foreground">
                           {waSnapshot.status === "connecting"
                             ? "Finishing connection…"
@@ -1836,7 +1940,7 @@ export function OnboardingModal({
         </div>
 
         {/* Seamless Footer: Back left (when >1), Skip + Continue right */}
-        <footer className="flex shrink-0 items-center justify-between gap-2 px-5 pt-2 pb-5 sm:gap-3 sm:px-9 sm:pt-3 sm:pb-7">
+        <footer className="flex shrink-0 items-center justify-between gap-2 px-4 pt-2 pb-3.5 sm:gap-3 sm:px-9 sm:pt-3 sm:pb-7">
           <div>
             {step > 1 && (
               <Button
@@ -1844,36 +1948,41 @@ export function OnboardingModal({
                 variant="outline"
                 disabled={saving}
                 onClick={() => {
-                  setStepError(null);
-                  setStep((s) => Math.max(1, s - 1));
+                  goToStep(Math.max(1, step - 1));
                 }}
-                className="h-10 rounded-lg px-4 sm:px-5"
+                className="h-9 rounded-lg px-3.5 text-xs sm:h-10 sm:px-5 sm:text-sm"
               >
                 Back
               </Button>
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5">
             <Button
               type="button"
               variant="ghost"
               disabled={saving || importing}
               onClick={() => void handleSkip()}
-              className="h-10 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:px-4"
+              className="h-9 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground sm:h-10 sm:px-4 sm:text-sm"
             >
-              {savingAction === "skip" && <Loader2 className="mr-1.5 size-4 animate-spin" />}
+              {savingAction === "skip" && (
+                <Loader2 className="mr-1.5 size-3.5 animate-spin sm:size-4" />
+              )}
               <span className="sm:hidden">Skip</span>
-              <span className="hidden sm:inline">Skip for now</span>
+              <span className="hidden sm:inline">
+                {step < TOTAL_STEPS ? "Skip step" : "Skip for now"}
+              </span>
             </Button>
 
             <Button
               type="button"
               disabled={saving || importing || !canContinue}
               onClick={handleNext}
-              className="h-10 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 sm:px-6"
+              className="h-9 rounded-lg bg-primary px-4 text-xs font-medium text-primary-foreground shadow-none hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 sm:h-10 sm:px-6 sm:text-sm"
             >
-              {savingAction === "finish" && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {savingAction === "finish" && (
+                <Loader2 className="mr-1.5 size-3.5 animate-spin sm:mr-2 sm:size-4" />
+              )}
               {step === TOTAL_STEPS ? "Finish & launch" : "Continue"}
             </Button>
           </div>

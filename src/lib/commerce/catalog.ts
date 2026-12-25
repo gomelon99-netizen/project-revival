@@ -282,6 +282,72 @@ export function formatMoney(amount: number, prefix = "$", decimals = 0): string 
   return prefix ? `${prefix}${numPart}` : numPart;
 }
 
+export interface CurrencyOption {
+  code: string;
+  label: string;
+  symbol: string;
+}
+
+export const CURRENCY_OPTIONS: readonly CurrencyOption[] = [
+  { code: "USD", label: "US Dollar (USD)", symbol: "$" },
+  { code: "EUR", label: "Euro (EUR)", symbol: "€" },
+  { code: "GBP", label: "British Pound (GBP)", symbol: "£" },
+  { code: "KES", label: "Kenyan Shilling (KES)", symbol: "KSh " },
+  { code: "NGN", label: "Nigerian Naira (NGN)", symbol: "₦" },
+  { code: "GHS", label: "Ghanaian Cedi (GHS)", symbol: "GH₵" },
+  { code: "ZAR", label: "South African Rand (ZAR)", symbol: "R" },
+  { code: "UGX", label: "Ugandan Shilling (UGX)", symbol: "USh " },
+  { code: "TZS", label: "Tanzanian Shilling (TZS)", symbol: "TSh " },
+  { code: "RWF", label: "Rwandan Franc (RWF)", symbol: "RF " },
+  { code: "INR", label: "Indian Rupee (INR)", symbol: "₹" },
+  { code: "AED", label: "UAE Dirham (AED)", symbol: "AED " },
+  { code: "CAD", label: "Canadian Dollar (CAD)", symbol: "CA$" },
+  { code: "AUD", label: "Australian Dollar (AUD)", symbol: "A$" },
+  { code: "JPY", label: "Japanese Yen (JPY)", symbol: "¥" },
+  { code: "BRL", label: "Brazilian Real (BRL)", symbol: "R$" },
+  { code: "MXN", label: "Mexican Peso (MXN)", symbol: "MX$" },
+] as const;
+
+export function currencySymbolFor(code?: string | null): string {
+  const normalized = (code ?? "").trim().toUpperCase();
+  const found = CURRENCY_OPTIONS.find((opt) => opt.code === normalized);
+  if (found) return found.symbol;
+  if (normalized) return `${normalized} `;
+  return "$";
+}
+
+export function computeProductProfit(
+  priceText: string,
+  costText?: string,
+  defaultPrefix = "$",
+): { profit: number; profitFormatted: string; marginPct: number } | null {
+  if (!costText?.trim()) return null;
+  const price = parsePriceValue(priceText);
+  const cost = parsePriceValue(costText);
+  if (!price || !cost || price.amount <= 0) return null;
+  const profit = price.amount - cost.amount;
+  const prefix = price.prefix || cost.prefix || defaultPrefix;
+  const decimals = Math.max(price.decimals, cost.decimals);
+  const marginPct = (profit / price.amount) * 100;
+  const sign = profit < 0 ? "-" : "";
+  const formattedAbs = formatMoney(Math.abs(profit), prefix, decimals);
+  return {
+    profit,
+    profitFormatted: `${sign}${formattedAbs}`,
+    marginPct,
+  };
+}
+
+export function computeDiscountPercent(priceText: string, compareAtText?: string): number | null {
+  if (!compareAtText?.trim()) return null;
+  const price = parsePriceValue(priceText);
+  const compareAt = parsePriceValue(compareAtText);
+  if (!price || !compareAt || compareAt.amount <= price.amount || compareAt.amount <= 0) {
+    return null;
+  }
+  return Math.round(((compareAt.amount - price.amount) / compareAt.amount) * 100);
+}
+
 export function formatOrderTotal(items: OrderItem[], defaultPrefix = "$"): string {
   let sum = 0;
   let prefix: string | null = null;
@@ -586,7 +652,7 @@ export function createOrderInKnowledge(
     conversationId: input.conversationId || undefined,
     whatsappJid: input.whatsappJid || undefined,
     items: normalizedItems,
-    total: formatOrderTotal(normalizedItems),
+    total: formatOrderTotal(normalizedItems, currencySymbolFor(knowledge.currency)),
     status: input.status,
     paymentStatus: input.paymentStatus ?? "unpaid",
     source: input.source,
@@ -717,11 +783,14 @@ export function mergeCustomersDirectory({
   savedCustomers,
   conversations,
   orders,
+  currencyPrefix = "$",
 }: {
   savedCustomers: CommerceCustomer[];
   conversations: ConversationContactSummary[];
   orders: CommerceOrder[];
+  currencyPrefix?: string | undefined;
 }): UnifiedCustomer[] {
+  const zeroSpend = formatMoney(0, currencyPrefix);
   const byKey = new Map<string, UnifiedCustomer>();
 
   const keyFor = (input: {
@@ -748,7 +817,7 @@ export function mergeCustomersDirectory({
       tags: saved.tags ?? [],
       notes: saved.notes ?? "",
       orderCount: 0,
-      totalSpend: "$0",
+      totalSpend: zeroSpend,
       lastOrderAt: null,
       lastChatAt: null,
       savedRecordId: saved.id,
@@ -782,7 +851,7 @@ export function mergeCustomersDirectory({
         tags: ["WhatsApp"],
         notes: "",
         orderCount: 0,
-        totalSpend: "$0",
+        totalSpend: zeroSpend,
         lastOrderAt: null,
         lastChatAt: conv.last_message_at,
         savedRecordId: null,
@@ -802,7 +871,12 @@ export function mergeCustomersDirectory({
       id: order.customerId ?? order.id,
     });
     const parsed = parsePriceValue(order.total);
-    const entry = totalsByKey.get(key) ?? { count: 0, amount: 0, prefix: "$", lastAt: null };
+    const entry = totalsByKey.get(key) ?? {
+      count: 0,
+      amount: 0,
+      prefix: currencyPrefix,
+      lastAt: null,
+    };
     entry.count += 1;
     if (parsed) {
       entry.amount += parsed.amount;
@@ -823,7 +897,7 @@ export function mergeCustomersDirectory({
         tags: [],
         notes: "",
         orderCount: 0,
-        totalSpend: "$0",
+        totalSpend: zeroSpend,
         lastOrderAt: null,
         lastChatAt: null,
         savedRecordId: null,

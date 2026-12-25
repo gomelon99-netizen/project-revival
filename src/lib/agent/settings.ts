@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ACTION_KEYS,
   AGENT_MODES,
+  DEFAULT_PAYMENT_METHODS,
   DEFAULT_SETTINGS,
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -73,6 +74,9 @@ const productSchema = z.object({
   description: text(2000),
   stock: text(80),
   price: text(80),
+  compareAtPrice: text(80).optional(),
+  costPrice: text(80).optional(),
+  imageUrl: text(500).optional(),
   sku: text(64).optional(),
   category: text(80).optional(),
   status: z.enum(["active", "draft", "archived"]).optional(),
@@ -129,12 +133,81 @@ const customerSchema = z.object({
   createdAt: text(40),
   updatedAt: text(40),
 });
+const cannedReplySchema = z.object({
+  id: text(64).min(1),
+  shortcut: text(40).min(1),
+  title: text(80).min(1),
+  body: text(2000).min(1),
+});
+const internalNoteSchema = z.object({
+  id: text(64).min(1),
+  conversationId: text(64).min(1),
+  authorName: text(120),
+  text: text(2000).min(1),
+  mentions: z.array(text(80)).max(20).optional().default([]),
+  createdAt: text(40),
+});
+const workflowRuleSchema = z.object({
+  id: text(64).min(1),
+  name: text(100).min(1),
+  enabled: z.boolean(),
+  trigger: z.enum(["keyword", "sentiment_negative", "intent", "after_hours", "unsure"]),
+  matchValue: text(200).default(""),
+  action: z.enum(["send_reply", "escalate", "require_approval", "assign_member", "insert_note"]),
+  actionValue: text(500).default(""),
+});
+const onlineProviderConfigSchema = z.object({
+  enabled: z.boolean(),
+  paymentLink: text(500),
+  note: text(300).optional(),
+});
+const mobileMoneyAccountSchema = z.object({
+  id: text(64).min(1),
+  provider: text(80),
+  type: z.enum(["paybill", "till", "send_money", "phone"]),
+  businessNumber: text(80),
+  accountNumber: text(80).optional(),
+  accountName: text(120).optional(),
+  note: text(300).optional(),
+});
+const bankAccountSchema = z.object({
+  id: text(64).min(1),
+  bankName: text(120),
+  accountName: text(160),
+  accountNumber: text(80),
+  branchOrSwift: text(120).optional(),
+  note: text(300).optional(),
+});
+const paymentMethodsSchema = z.object({
+  online: z.object({
+    paypal: onlineProviderConfigSchema,
+    stripe: onlineProviderConfigSchema,
+    pesapal: onlineProviderConfigSchema,
+    paystack: onlineProviderConfigSchema,
+    flutterwave: onlineProviderConfigSchema,
+    bachs: onlineProviderConfigSchema,
+  }),
+  mobileMoney: z.object({
+    enabled: z.boolean(),
+    accounts: z.array(mobileMoneyAccountSchema).max(15),
+  }),
+  cash: z.object({
+    enabled: z.boolean(),
+    instructions: text(500),
+  }),
+  bank: z.object({
+    enabled: z.boolean(),
+    accounts: z.array(bankAccountSchema).max(10),
+  }),
+});
 const faqEntrySchema = z.object({ question: text(500), answer: text(4000) });
 const knowledgeSchema = z.object({
   businessName: text(160),
   onboardingCompleted: z.boolean().optional(),
+  welcomeSeen: z.boolean().optional(),
   category: text(120),
   offeringType: z.enum(["products", "services"]),
+  currency: text(12).optional().default("USD"),
   business: text(KNOWLEDGE_SECTION_MAX),
   website: text(500),
   contact: text(4000),
@@ -147,11 +220,15 @@ const knowledgeSchema = z.object({
   servicesStructured: z.array(serviceSchema).max(100),
   orders: z.array(orderSchema).max(200).optional().default([]),
   customers: z.array(customerSchema).max(200).optional().default([]),
+  cannedReplies: z.array(cannedReplySchema).max(100).optional().default([]),
+  internalNotes: z.array(internalNoteSchema).max(500).optional().default([]),
+  workflowRules: z.array(workflowRuleSchema).max(50).optional().default([]),
   products: text(KNOWLEDGE_SECTION_MAX),
   services: text(KNOWLEDGE_SECTION_MAX),
   pricing: text(KNOWLEDGE_SECTION_MAX),
   availability: text(KNOWLEDGE_SECTION_MAX),
   delivery: text(KNOWLEDGE_SECTION_MAX),
+  paymentMethods: paymentMethodsSchema.optional().default(DEFAULT_PAYMENT_METHODS),
   faq: text(KNOWLEDGE_SECTION_MAX),
   faqEntries: z.array(faqEntrySchema).max(100),
   faqParagraphs: z.array(text(20000)).max(50),

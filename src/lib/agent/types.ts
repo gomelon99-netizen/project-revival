@@ -286,6 +286,9 @@ export interface BusinessProduct {
   description: string;
   stock: string;
   price: string;
+  compareAtPrice?: string | undefined;
+  costPrice?: string | undefined;
+  imageUrl?: string | undefined;
   sku?: string | undefined;
   category?: string | undefined;
   status?: "active" | "draft" | "archived" | undefined;
@@ -364,6 +367,114 @@ export interface BusinessFaqEntry {
   answer: string;
 }
 
+export const ONLINE_PAYMENT_PROVIDERS = [
+  "paypal",
+  "stripe",
+  "pesapal",
+  "paystack",
+  "flutterwave",
+  "bachs",
+] as const;
+export type OnlinePaymentProviderId = (typeof ONLINE_PAYMENT_PROVIDERS)[number];
+
+export interface OnlinePaymentProviderConfig {
+  enabled: boolean;
+  paymentLink: string;
+  note?: string | undefined;
+}
+
+export type MobileMoneyType = "paybill" | "till" | "send_money" | "phone";
+
+export interface MobileMoneyAccount {
+  id: string;
+  provider: string;
+  type: MobileMoneyType;
+  businessNumber: string;
+  accountNumber?: string | undefined;
+  accountName?: string | undefined;
+  note?: string | undefined;
+}
+
+export interface BankAccount {
+  id: string;
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  branchOrSwift?: string | undefined;
+  note?: string | undefined;
+}
+
+export interface BusinessPaymentMethods {
+  online: Record<OnlinePaymentProviderId, OnlinePaymentProviderConfig>;
+  mobileMoney: {
+    enabled: boolean;
+    accounts: MobileMoneyAccount[];
+  };
+  cash: {
+    enabled: boolean;
+    instructions: string;
+  };
+  bank: {
+    enabled: boolean;
+    accounts: BankAccount[];
+  };
+}
+
+export const DEFAULT_PAYMENT_METHODS: BusinessPaymentMethods = {
+  online: {
+    paypal: { enabled: false, paymentLink: "", note: "" },
+    stripe: { enabled: false, paymentLink: "", note: "" },
+    pesapal: { enabled: false, paymentLink: "", note: "" },
+    paystack: { enabled: false, paymentLink: "", note: "" },
+    flutterwave: { enabled: false, paymentLink: "", note: "" },
+    bachs: { enabled: false, paymentLink: "", note: "" },
+  },
+  mobileMoney: {
+    enabled: false,
+    accounts: [],
+  },
+  cash: {
+    enabled: false,
+    instructions: "",
+  },
+  bank: {
+    enabled: false,
+    accounts: [],
+  },
+};
+
+export interface CannedReply {
+  id: string;
+  shortcut: string;
+  title: string;
+  body: string;
+}
+
+export interface InternalChatNote {
+  id: string;
+  conversationId: string;
+  authorName: string;
+  text: string;
+  mentions: string[];
+  createdAt: string;
+}
+
+export type WorkflowTrigger =
+  "keyword" | "sentiment_negative" | "intent" | "after_hours" | "unsure";
+
+export type WorkflowAction =
+  "send_reply" | "escalate" | "require_approval" | "assign_member" | "insert_note";
+
+export interface WorkflowRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  trigger: WorkflowTrigger;
+  matchValue: string;
+  action: WorkflowAction;
+  actionValue: string;
+}
+
 export interface AgentSettings {
   mode: AgentMode;
   personality: {
@@ -380,8 +491,10 @@ export interface AgentSettings {
   knowledge: {
     businessName: string;
     onboardingCompleted?: boolean | undefined;
+    welcomeSeen?: boolean | undefined;
     category: string;
     offeringType: "products" | "services";
+    currency?: string | undefined;
     business: string;
     website: string;
     contact: string;
@@ -394,11 +507,15 @@ export interface AgentSettings {
     servicesStructured: BusinessService[];
     orders: CommerceOrder[];
     customers: CommerceCustomer[];
+    cannedReplies?: CannedReply[] | undefined;
+    internalNotes?: InternalChatNote[] | undefined;
+    workflowRules?: WorkflowRule[] | undefined;
     products: string;
     services: string;
     pricing: string;
     availability: string;
     delivery: string;
+    paymentMethods?: BusinessPaymentMethods | undefined;
     faq: string;
     faqEntries: BusinessFaqEntry[];
     faqParagraphs: string[];
@@ -444,8 +561,10 @@ export const DEFAULT_SETTINGS: AgentSettings = {
   knowledge: {
     businessName: "",
     onboardingCompleted: false,
+    welcomeSeen: false,
     category: "",
     offeringType: "products",
+    currency: "USD",
     business: "",
     website: "",
     contact: "",
@@ -466,11 +585,15 @@ export const DEFAULT_SETTINGS: AgentSettings = {
     servicesStructured: [{ name: "", description: "", price: "" }],
     orders: [],
     customers: [],
+    cannedReplies: [],
+    internalNotes: [],
+    workflowRules: [],
     products: "",
     services: "",
     pricing: "",
     availability: "",
     delivery: "",
+    paymentMethods: DEFAULT_PAYMENT_METHODS,
     faq: "",
     faqEntries: [{ question: "", answer: "" }],
     faqParagraphs: [],

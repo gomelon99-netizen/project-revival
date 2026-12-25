@@ -11,7 +11,7 @@ export function LogoMark({ className, tone = "default" }: { className?: string; 
       ? "fill-white/20 stroke-white"
       : tone === "mono"
         ? "fill-foreground/12 stroke-foreground"
-        : "fill-foreground/15 stroke-primary";
+        : "fill-foreground/10 stroke-foreground";
 
   return (
     <svg viewBox="0 0 28 28" aria-hidden="true" className={cn("size-6 shrink-0", className)}>

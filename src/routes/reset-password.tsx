@@ -34,10 +34,34 @@ function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
 
+  const [urlError, setUrlError] = useState<string | null>(null);
+
   useEffect(() => {
-    const fromRecoveryLink = window.location.hash.includes("type=recovery");
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    const sp = new URLSearchParams(window.location.search);
+    const hp = new URLSearchParams(
+      window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash,
+    );
+    const raw =
+      sp.get("error_description") ||
+      hp.get("error_description") ||
+      sp.get("error") ||
+      hp.get("error");
+    const parsedUrlError = raw ? raw.replace(/\+/g, " ").trim() : null;
+    if (parsedUrlError) {
+      setUrlError(parsedUrlError);
+      setReady(false);
+      return;
+    }
+
+    const searchParams = new URLSearchParams(window.location.search);
+    const fromRecoveryLink =
+      window.location.hash.includes("type=recovery") ||
+      searchParams.get("type") === "recovery" ||
+      searchParams.has("code");
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (fromRecoveryLink && session)) {
+        setReady(true);
+      }
     });
     void supabase.auth.getSession().then(({ data: current }) => {
       setReady((known) => known ?? (fromRecoveryLink && Boolean(current.session)));
@@ -156,8 +180,8 @@ function ResetPasswordPage() {
                   This link has expired
                 </h1>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Password reset links expire after a short window for security. Request a new one
-                  from the sign-in page.
+                  {urlError ??
+                    "Password reset links expire after a short window for security. Request a new one from the sign-in page."}
                 </p>
                 <Button
                   asChild

@@ -3,8 +3,8 @@ import { ArrowRight, Check, Copy, Terminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import developersPreviewImg from "@/assets/images/relay_developers_redacted_us_1797850302599.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
+import { DevelopersPortalPreview } from "@/components/marketing/portal-previews";
 import { Reveal } from "@/components/marketing/scroll-reveal";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
@@ -434,12 +434,7 @@ function DeveloperPage() {
                   </span>
                 </div>
                 <div className="overflow-hidden bg-background">
-                  <img
-                    src={developersPreviewImg}
-                    alt="Relay Developers portal showing API v1 status linked to a US number, requests, webhook success rate, API keys, connected numbers, and usage chart"
-                    referrerPolicy="no-referrer"
-                    className="block h-auto w-full select-none object-cover object-left-top"
-                  />
+                  <DevelopersPortalPreview baseUrl={apiBase} />
                 </div>
               </div>
             </Reveal>
@@ -620,7 +615,7 @@ function DeveloperPage() {
             <div key={currentEndpoint.id} className="rise mt-6 space-y-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5">
                 <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                  <span className="shrink-0 font-mono text-xs font-semibold text-primary">
+                  <span className="shrink-0 font-mono text-xs font-semibold text-primary-ink">
                     {currentEndpoint.method}
                   </span>
                   <code className="break-all font-mono text-sm font-medium text-foreground">

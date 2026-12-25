@@ -45,9 +45,9 @@ export function FaqList({ items, className, variant = "lines", defaultOpen = 0 }
                 className={cn(
                   "flex-1 font-display leading-snug transition-colors",
                   cards
-                    ? "text-[15px] font-bold group-hover:text-primary"
+                    ? "text-[15px] font-bold group-hover:text-primary-ink"
                     : "text-base font-medium group-hover:text-foreground/75 sm:text-[1.125rem]",
-                  cards && isOpen ? "text-primary" : "text-foreground",
+                  cards && isOpen ? "text-primary-ink" : "text-foreground",
                 )}
               >
                 {item.q}
@@ -56,7 +56,7 @@ export function FaqList({ items, className, variant = "lines", defaultOpen = 0 }
                 <ChevronDown
                   className={cn(
                     "mt-1 size-4 shrink-0 transition-transform",
-                    isOpen ? "rotate-180 text-primary" : "text-foreground",
+                    isOpen ? "rotate-180 text-primary-ink" : "text-foreground",
                   )}
                 />
               ) : (

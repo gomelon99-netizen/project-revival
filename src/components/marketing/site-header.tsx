@@ -266,70 +266,7 @@ export function SiteHeader() {
                 <SheetDescription className="sr-only">Site navigation menu</SheetDescription>
               </SheetHeader>
 
-              <div className="sidebar-scroll min-h-0 flex-1 overflow-y-scroll overscroll-y-contain px-4 py-4">
-                <nav aria-label="Sidebar navigation" className="space-y-6">
-                  <div>
-                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Pages
-                    </p>
-                    <div className="flex flex-col gap-0.5">
-                      <SheetClose asChild>
-                        <Link
-                          to="/"
-                          className={cn(
-                            "rounded-lg px-2.5 py-2.5 text-[15px] font-medium transition-colors hover:bg-secondary",
-                            pathname === "/"
-                              ? "bg-secondary text-foreground"
-                              : "text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          Home
-                        </Link>
-                      </SheetClose>
-                      {NAV_LINKS.map((item) => (
-                        <SheetClose key={item.to} asChild>
-                          <Link
-                            to={item.to}
-                            className={cn(
-                              "rounded-lg px-2.5 py-2.5 text-[15px] font-medium transition-colors hover:bg-secondary",
-                              pathname === item.to
-                                ? "bg-secondary text-foreground"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {item.label}
-                          </Link>
-                        </SheetClose>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="border-t border-border pt-4">
-                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Support &amp; trust
-                    </p>
-                    <div className="flex flex-col gap-0.5">
-                      {SUPPORT_SIDEBAR_LINKS.map((item) => (
-                        <SheetClose key={item.label} asChild>
-                          <Link
-                            to={item.to}
-                            className={cn(
-                              "rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-secondary",
-                              pathname === item.to
-                                ? "bg-secondary font-medium text-foreground"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {item.label}
-                          </Link>
-                        </SheetClose>
-                      ))}
-                    </div>
-                  </div>
-                </nav>
-              </div>
-
-              <div className="shrink-0 space-y-2.5 border-t border-border bg-secondary/35 px-4 py-4">
+              <div className="shrink-0 space-y-2.5 border-b border-border bg-secondary/35 px-4 py-4">
                 {sessionEmail ? (
                   <>
                     <div className="px-1">
@@ -392,6 +329,69 @@ export function SiteHeader() {
                     </SheetClose>
                   </div>
                 )}
+              </div>
+
+              <div className="sidebar-scroll min-h-0 flex-1 overflow-y-scroll overscroll-y-contain px-4 py-4">
+                <nav aria-label="Sidebar navigation" className="space-y-6">
+                  <div>
+                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Pages
+                    </p>
+                    <div className="flex flex-col gap-0.5">
+                      <SheetClose asChild>
+                        <Link
+                          to="/"
+                          className={cn(
+                            "rounded-lg px-2.5 py-2.5 text-[15px] font-medium transition-colors hover:bg-secondary",
+                            pathname === "/"
+                              ? "bg-secondary text-foreground"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          Home
+                        </Link>
+                      </SheetClose>
+                      {NAV_LINKS.map((item) => (
+                        <SheetClose key={item.to} asChild>
+                          <Link
+                            to={item.to}
+                            className={cn(
+                              "rounded-lg px-2.5 py-2.5 text-[15px] font-medium transition-colors hover:bg-secondary",
+                              pathname === item.to
+                                ? "bg-secondary text-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {item.label}
+                          </Link>
+                        </SheetClose>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-border pt-4">
+                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Support &amp; trust
+                    </p>
+                    <div className="flex flex-col gap-0.5">
+                      {SUPPORT_SIDEBAR_LINKS.map((item) => (
+                        <SheetClose key={item.label} asChild>
+                          <Link
+                            to={item.to}
+                            className={cn(
+                              "rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-secondary",
+                              pathname === item.to
+                                ? "bg-secondary font-medium text-foreground"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {item.label}
+                          </Link>
+                        </SheetClose>
+                      ))}
+                    </div>
+                  </div>
+                </nav>
               </div>
             </SheetContent>
           </Sheet>

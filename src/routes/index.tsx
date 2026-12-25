@@ -2,9 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Play } from "lucide-react";
 import { useState } from "react";
 
-import inboxShowcaseImg from "@/assets/images/relay_real_inbox_showcase_1797847372459.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
 import { HeroVisual, WalkthroughDialog } from "@/components/marketing/hero-showcase";
+import { InboxMock } from "@/components/marketing/inbox-mock";
 import {
   CommerceShowcaseSection,
   DevelopersShowcaseSection,
@@ -53,7 +53,7 @@ function Hero({ onOpenDemo }: { onOpenDemo: () => void }) {
           <div className="max-w-lg">
             <Reveal variant="left" immediate delay={40}>
               <h1 className="font-display text-[1.7rem] font-bold leading-[1.2] tracking-[-0.03em] text-foreground sm:text-[2.05rem] lg:text-[2.2rem]">
-                An AI agent for your WhatsApp—that{" "}
+                An AI agent for your WhatsApp that{" "}
                 <span className="title-accent">knows when to hand off</span> to you.
               </h1>
             </Reveal>
@@ -190,8 +190,6 @@ function ModesSection() {
 /* ------------------------------------------------------------------ */
 
 function InboxShowcaseSection() {
-  const [imgFailed, setImgFailed] = useState(false);
-
   return (
     <section
       id="inbox"
@@ -208,22 +206,8 @@ function InboxShowcaseSection() {
           </p>
         </Reveal>
 
-        <Reveal variant="scale" delay={120} className="mx-auto mt-8 max-w-3xl">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-lift)]">
-            {imgFailed ? (
-              <div className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 bg-secondary p-8 text-center text-sm text-muted-foreground">
-                <span>Relay shared WhatsApp inbox preview</span>
-              </div>
-            ) : (
-              <img
-                src={inboxShowcaseImg}
-                alt="Relay shared WhatsApp inbox showing the collapsed navigation rail, conversation filters, live AI-assisted chat thread, contact details icon, and message composer"
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="block h-auto w-full select-none object-cover"
-              />
-            )}
-          </div>
+        <Reveal variant="scale" delay={120} className="mt-8">
+          <InboxMock />
         </Reveal>
       </div>
     </section>

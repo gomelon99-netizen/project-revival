@@ -7,22 +7,30 @@ import { toast } from "sonner";
 import { AiReplyCard, SentimentDot } from "@/components/agent/ai-cards";
 import { HandlingMenu, StateChip } from "@/components/agent/handling-menu";
 import { SummarySheet } from "@/components/agent/summary-sheet";
+import { ChatOrderSheet } from "@/components/inbox/chat-order-sheet";
 import { Composer, type InsertedText } from "@/components/inbox/composer";
 import { ContactAvatar } from "@/components/inbox/contact-avatar";
 import { ContactDetailsSheet } from "@/components/inbox/contact-details-sheet";
+import { InternalNoteBubble } from "@/components/inbox/internal-note-bubble";
 import { Bubble, DeliveryTicks, MessageBubble } from "@/components/inbox/message-bubble";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
-import { askForSuggestion, setConversationHandling } from "@/lib/agent/functions";
 import {
+  askForSuggestion,
+  deleteInternalNote,
+  saveInternalNote,
+  setConversationHandling,
+} from "@/lib/agent/functions";
+import {
+  AGENT_SETTINGS_KEY,
   agentSettingsQuery,
   aiSentIdsQuery,
   chatState,
   openRepliesQuery,
 } from "@/lib/agent/queries";
 import type { Handling } from "@/lib/agent/types";
-import { dayLabel, displayName, isGroupJid, jidPhone } from "@/lib/format";
+import { dayLabel, displayName, isGroupJid } from "@/lib/format";
 import { conversationQuery, markConversationRead, messagesQuery } from "@/lib/inbox-queries";
 import {
   getConversationAttributions,
@@ -62,6 +70,8 @@ export function ChatWindow({
   const now = useNow();
   const askAi = useServerFn(askForSuggestion);
   const setHandling = useServerFn(setConversationHandling);
+  const saveNoteFn = useServerFn(saveInternalNote);
+  const deleteNoteFn = useServerFn(deleteInternalNote);
   const loadTeamOverview = useServerFn(getWorkspaceTeamOverview);
   const loadAttributions = useServerFn(getConversationAttributions);
   const saveAttribution = useServerFn(recordMessageAttribution);
@@ -81,9 +91,27 @@ export function ChatWindow({
   });
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [inserted, setInserted] = useState<InsertedText | null>(null);
+  const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
   const nextKey = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
   const myDisplayName = teamOverview.data?.me.displayName ?? null;
+  const conversationNotes = useMemo(
+    () =>
+      (settings.data?.knowledge.internalNotes ?? []).filter(
+        (n) => n.conversationId === conversationId,
+      ),
+    [settings.data?.knowledge.internalNotes, conversationId],
+  );
+  const teamMemberNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const m of teamOverview.data?.members ?? []) {
+      if (m.displayName?.trim()) names.add(m.displayName.trim());
+    }
+    for (const m of settings.data?.assignment.members ?? []) {
+      if (m.name?.trim()) names.add(m.name.trim());
+    }
+    return Array.from(names);
+  }, [teamOverview.data?.members, settings.data?.assignment.members]);
 
   const messages = useMemo(() => (history.data?.pages.flat() ?? []).toReversed(), [history.data]);
   const newestId = messages.at(-1)?.id;
@@ -258,6 +286,16 @@ export function ChatWindow({
                 : "Business Account"}
           </p>
         </div>
+        {!group && (
+          <div className="shrink-0">
+            <ChatOrderSheet
+              conversation={data}
+              contactName={name}
+              settings={settings.data}
+              onInsertText={(text) => setInserted({ key: Date.now(), text })}
+            />
+          </div>
+        )}
         <div className="shrink-0">
           <ContactDetailsSheet
             conversation={data}
@@ -395,6 +433,25 @@ export function ChatWindow({
               </Fragment>
             );
           })}
+          {conversationNotes.map((note) => (
+            <InternalNoteBubble
+              key={note.id}
+              note={note}
+              deleting={deletingNoteId === note.id}
+              onDelete={(noteId) => {
+                setDeletingNoteId(noteId);
+                void deleteNoteFn({ data: { noteId } })
+                  .then(async (res) => {
+                    if (!res.ok) {
+                      toast.error(res.error);
+                      return;
+                    }
+                    await queryClient.invalidateQueries({ queryKey: AGENT_SETTINGS_KEY });
+                  })
+                  .finally(() => setDeletingNoteId(null));
+              }}
+            />
+          ))}
           {pending.map((item) => (
             <Bubble
               key={item.key}
@@ -445,8 +502,19 @@ export function ChatWindow({
           connected ? null : "WhatsApp isn't connected, so messages can't be sent right now."
         }
         inserted={inserted}
+        cannedReplies={settings.data?.knowledge.cannedReplies ?? []}
+        teamMembers={teamMemberNames}
         onSend={send}
         onSendMedia={sendMedia}
+        onAddNote={async (text, mentions) => {
+          const res = await saveNoteFn({ data: { conversationId, text, mentions } });
+          if (!res.ok) {
+            toast.error(res.error);
+            return;
+          }
+          await queryClient.invalidateQueries({ queryKey: AGENT_SETTINGS_KEY });
+          toast.success("Internal note saved.");
+        }}
         onDraft={async (instructions) => {
           const result = await askAi({ data: { conversationId, instructions, store: false } });
           if (result.error !== null || !result.text)

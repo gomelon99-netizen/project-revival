@@ -9,6 +9,7 @@ import {
 import {
   ACTIONS,
   ACTION_KEYS,
+  ONLINE_PAYMENT_PROVIDERS,
   PERMISSION_INFO,
   SENTIMENTS,
   TONE_INFO,
@@ -57,7 +58,11 @@ function formatStructuredProducts(knowledge: AgentSettings["knowledge"]): string
     .map((product) => {
       const meta = [
         product.sku?.trim() ? `SKU ${product.sku.trim()}` : "",
-        product.price.trim() ? `Price: ${product.price.trim()}` : "",
+        product.price.trim()
+          ? product.compareAtPrice?.trim()
+            ? `Price: ${product.price.trim()} (was ${product.compareAtPrice.trim()})`
+            : `Price: ${product.price.trim()}`
+          : "",
         product.stock.trim() ? `Stock: ${product.stock.trim()}` : "",
         product.category?.trim() ? `Category: ${product.category.trim()}` : "",
       ]
@@ -168,10 +173,93 @@ function formatStructuredPolicies(knowledge: AgentSettings["knowledge"]): string
   return [entries, knowledge.policies.trim()].filter(Boolean).join("\n\n");
 }
 
+function formatPaymentMethods(knowledge: AgentSettings["knowledge"]): string {
+  const pm = knowledge.paymentMethods;
+  if (!pm) return "";
+  const lines: string[] = [];
+
+  const onlineLabels: Record<string, string> = {
+    paypal: "PayPal",
+    stripe: "Stripe",
+    pesapal: "Pesapal",
+    paystack: "Paystack",
+    flutterwave: "Flutterwave",
+    bachs: "Bachs",
+  };
+  for (const id of ONLINE_PAYMENT_PROVIDERS) {
+    const cfg = pm.online[id];
+    if (!cfg?.enabled) continue;
+    const parts = [onlineLabels[id] ?? id];
+    if (cfg.paymentLink.trim()) parts.push(cfg.paymentLink.trim());
+    if (cfg.note?.trim()) parts.push(`(${cfg.note.trim()})`);
+    lines.push(`- Online (${parts.join(" — ")})`);
+  }
+
+  if (pm.mobileMoney.enabled) {
+    const accounts = pm.mobileMoney.accounts.filter(
+      (a) => a.provider.trim() || a.businessNumber.trim(),
+    );
+    if (accounts.length === 0) {
+      lines.push("- Mobile money accepted");
+    } else {
+      for (const acc of accounts) {
+        const typeLabel =
+          acc.type === "paybill"
+            ? "Paybill"
+            : acc.type === "till"
+              ? "Till"
+              : acc.type === "send_money"
+                ? "Send money"
+                : "Phone";
+        const details = [
+          `${acc.provider.trim() || "Mobile money"} ${typeLabel}: ${acc.businessNumber.trim() || "—"}`,
+          acc.accountNumber?.trim() ? `Account: ${acc.accountNumber.trim()}` : "",
+          acc.accountName?.trim() ? `Name: ${acc.accountName.trim()}` : "",
+          acc.note?.trim() ? `(${acc.note.trim()})` : "",
+        ]
+          .filter(Boolean)
+          .join(" | ");
+        lines.push(`- ${details}`);
+      }
+    }
+  }
+
+  if (pm.cash.enabled) {
+    lines.push(
+      pm.cash.instructions.trim()
+        ? `- Cash accepted — ${pm.cash.instructions.trim()}`
+        : "- Cash accepted",
+    );
+  }
+
+  if (pm.bank.enabled) {
+    const accounts = pm.bank.accounts.filter((a) => a.bankName.trim() || a.accountNumber.trim());
+    if (accounts.length === 0) {
+      lines.push("- Bank transfer accepted");
+    } else {
+      for (const acc of accounts) {
+        const details = [
+          `Bank transfer: ${acc.bankName.trim() || "Bank"}`,
+          acc.accountName.trim() ? `Account name: ${acc.accountName.trim()}` : "",
+          acc.accountNumber.trim() ? `Account no: ${acc.accountNumber.trim()}` : "",
+          acc.branchOrSwift?.trim() ? `Branch/SWIFT: ${acc.branchOrSwift.trim()}` : "",
+          acc.note?.trim() ? `(${acc.note.trim()})` : "",
+        ]
+          .filter(Boolean)
+          .join(" | ");
+        lines.push(`- ${details}`);
+      }
+    }
+  }
+
+  return lines.join("\n");
+}
+
 export function formatKnowledge(knowledge: AgentSettings["knowledge"]): string {
   const mode = resolveOfferingMode(knowledge);
   const structuredProducts = mode === "products" ? formatStructuredProducts(knowledge) : "";
   const structuredServices = mode === "services" ? formatStructuredServices(knowledge) : "";
+  const paymentMethods = formatPaymentMethods(knowledge);
   const contacts = formatStructuredContacts(knowledge);
   const locations = formatStructuredLocations(knowledge);
   const hours = formatStructuredHours(knowledge);
@@ -192,7 +280,8 @@ export function formatKnowledge(knowledge: AgentSettings["knowledge"]): string {
           ["Catalog services", structuredServices],
           ["Additional services notes", knowledge.services],
         ] as [string, string][])),
-    ["Pricing and payment notes", knowledge.pricing],
+    ["Accepted payment methods", paymentMethods],
+    ["Additional payment notes", knowledge.pricing],
     ...(mode === "products"
       ? ([["Availability and stock notes", knowledge.availability]] as [string, string][])
       : []),

@@ -1,8 +1,8 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Briefcase,
   Building2,
+  ChevronDown,
   Code2,
   LogOut,
   Menu,
@@ -13,7 +13,6 @@ import {
   Server,
   Settings,
   Sprout,
-  Store,
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -22,18 +21,27 @@ import { toast } from "sonner";
 
 import { Logo, LogoMark } from "@/components/logo";
 import { useOnboarding } from "@/components/onboarding/onboarding-context";
+import { getMissingSetupSections } from "@/lib/agent/missing-setup";
+import { QuickSwitcher } from "@/components/quick-switcher";
 import { StatusDot } from "@/components/status-dot";
 import { Button } from "@/components/ui/button";
 import { getSysOpsAdminStatus } from "@/lib/developer/portal.functions";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useWhatsApp } from "@/hooks/use-whatsapp";
 import { useSignOut } from "@/hooks/use-sign-out";
 import { agentSettingsQuery } from "@/lib/agent/queries";
@@ -52,7 +60,7 @@ import {
 } from "@/components/ui/sheet";
 
 const NAV_LINK =
-  "flex items-center gap-3 rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground";
+  "flex shrink-0 items-center gap-3 rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground";
 
 function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: string | null): string {
   if (phase === "unconfigured") return "Link service not set up";
@@ -61,7 +69,7 @@ function statusText(phase: ReturnType<typeof useWhatsApp>["phase"], label: strin
   return label ?? "Checking…";
 }
 
-function WorkspaceHeader({
+function WhatsAppTopBar({
   businessLabel,
   status,
   label,
@@ -82,36 +90,43 @@ function WorkspaceHeader({
   const displayTitle = businessLabel || "WhatsApp line";
 
   return (
-    <div className={cn("border-b border-sidebar-border pb-4", className)}>
-      <div className="flex items-baseline justify-between gap-2">
+    <div
+      className={cn(
+        "flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:h-12 sm:gap-3 sm:px-6",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-2">
         <p
-          className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.015em] text-foreground"
+          className="min-w-0 truncate text-xs font-semibold tracking-[-0.015em] text-foreground sm:text-[13.5px]"
           title={displayTitle}
         >
           {displayTitle}
         </p>
-        {isConnected && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] text-muted-foreground">
-            <StatusDot status={status} className="size-1.5" />
-            <span>{label}</span>
+        <span className="text-border" aria-hidden="true">
+          ·
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground sm:text-xs">
+          <StatusDot status={status} className="size-1.5" />
+          <span className="whitespace-nowrap">{label}</span>
+        </span>
+        {isConnected && phone && (
+          <span className="hidden truncate text-xs tabular-nums text-muted-foreground sm:inline">
+            +{phone}
           </span>
         )}
       </div>
 
-      {isConnected ? (
-        phone ? (
-          <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">+{phone}</p>
-        ) : null
-      ) : (
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <StatusDot status={status} className="size-1.5" />
-          <span className="truncate">{label}</span>
-        </p>
-      )}
-
       {canStartConnection && (
-        <Button size="sm" className="mt-3 h-8 w-full rounded-full text-xs" onClick={onConnect}>
-          <Plus className="size-3.5" /> Connect WhatsApp
+        <Button
+          size="sm"
+          className="h-7 shrink-0 rounded-full px-3 text-[11px] sm:h-8 sm:px-3.5 sm:text-xs"
+          onClick={onConnect}
+        >
+          <Plus className="size-3.5" />
+          <span>
+            Connect<span className="hidden sm:inline"> WhatsApp</span>
+          </span>
         </Button>
       )}
     </div>
@@ -120,140 +135,104 @@ function WorkspaceHeader({
 
 function SetupBanner() {
   const settings = useQuery(agentSettingsQuery());
-  const { openOnboarding } = useOnboarding();
-  const navigate = useNavigate();
+  const { openCompleteSetup } = useOnboarding();
   const [dismissed, setDismissed] = useState(false);
+  const [checklistOpen, setChecklistOpen] = useState(false);
   const data = settings.data;
   if (!data || dismissed) return null;
 
-  const k = data.knowledge;
-  const isBusinessNamePending = !k.businessName.trim();
-  const isCategoryPending = !k.category.trim();
-  const isDescriptionPending = !k.business.trim();
-  const hasProducts =
-    k.productsStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.products.trim());
-  const hasServices =
-    k.servicesStructured.some((item) => Boolean(item.name.trim())) || Boolean(k.services.trim());
-  const isCatalogPending = !hasProducts && !hasServices;
-  const hasFaqsOrPolicies =
-    Boolean(k.faq.trim()) ||
-    Boolean(k.policies.trim()) ||
-    k.faqEntries.some((item) => Boolean(item.question.trim() || item.answer.trim())) ||
-    k.policyEntries.some((item) => Boolean(item.trim()));
-  const isRulesPending = !hasFaqsOrPolicies;
-  const isAgentIdentityPending = !data.personality.name.trim();
-
-  const offeringMode = resolveOfferingMode(k);
-
-  type PendingSection = {
-    label: string;
-    step: 1 | 2 | 3 | 4 | null;
-    to: "/business" | "/commerce" | "/agent";
-  };
-
-  const pendingCandidates: (PendingSection | null)[] = [
-    isBusinessNamePending ? { label: "Business name", step: 1, to: "/business" } : null,
-    isCategoryPending || isDescriptionPending
-      ? { label: "Business category & description", step: 2, to: "/business" }
-      : null,
-    isCatalogPending
-      ? {
-          label: offeringMode === "services" ? "Services & availability" : "Products & delivery",
-          step: 3,
-          to: "/commerce",
-        }
-      : null,
-    isRulesPending ? { label: "FAQs and policies", step: 4, to: "/business" } : null,
-    isAgentIdentityPending ? { label: "Agent identity & persona", step: null, to: "/agent" } : null,
-  ];
-  const pending = pendingCandidates.filter((item): item is PendingSection => item !== null);
-
+  const pending = getMissingSetupSections(data);
   if (pending.length === 0) return null;
 
   const firstPending = pending[0]!;
 
   const handleStartSetup = () => {
-    if (typeof firstPending.step === "number") {
-      openOnboarding(firstPending.step);
-    } else {
-      void navigate({ to: firstPending.to });
-    }
+    openCompleteSetup(firstPending.id);
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-primary/20 bg-white px-3 py-2.5 text-sm shadow-sm sm:gap-3 sm:px-6">
-      <p className="min-w-0 flex-1 truncate text-foreground">
-        Complete your setup so your agent has the right identity and business answers.
-      </p>
-      <Button
-        type="button"
-        size="sm"
-        onClick={handleStartSetup}
-        className="shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-      >
-        Start guided setup
-      </Button>
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button size="sm" variant="outline" className="hidden shrink-0 bg-white sm:inline-flex">
-            Checklist
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Finish your setup</DialogTitle>
-            <DialogDescription>
-              Choose a pending section. You can jump directly into that step in guided setup or view
-              its page.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="divide-y divide-border border-y border-border">
-            {pending.length > 0 ? (
-              pending.map((item) => (
-                <div key={item.label} className="flex items-center justify-between py-3 gap-2">
-                  <span className="text-sm font-medium text-foreground">{item.label}</span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {typeof item.step === "number" && (
-                      <DialogClose asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openOnboarding(item.step!)}
-                          className="h-8 text-xs font-medium cursor-pointer"
-                        >
-                          Step {item.step} →
-                        </Button>
-                      </DialogClose>
-                    )}
-                    <DialogClose asChild>
-                      <Link
-                        to={item.to}
-                        className="inline-flex h-8 items-center rounded-lg border border-input bg-white px-2.5 text-xs font-medium text-foreground hover:bg-secondary/50"
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2 text-[11.5px] sm:gap-3 sm:px-6 sm:py-2.5 sm:text-[13px]">
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-x-2 overflow-hidden sm:justify-between sm:gap-4">
+        <p className="min-w-0 truncate text-muted-foreground">
+          <span className="sm:hidden">Finish setup</span>
+          <span className="hidden sm:inline">
+            Complete your setup so your agent has the right identity and business answers.
+          </span>
+        </p>
+        <span className="shrink-0 text-border sm:hidden" aria-hidden="true">
+          ·
+        </span>
+        <div className="flex shrink-0 flex-nowrap items-center gap-x-2 sm:gap-x-2.5">
+          <button
+            type="button"
+            onClick={handleStartSetup}
+            className="cursor-pointer whitespace-nowrap font-semibold text-primary-ink underline decoration-primary-ink/40 underline-offset-4 transition-colors hover:decoration-primary-ink"
+          >
+            <span className="sm:hidden">Start setup</span>
+            <span className="hidden sm:inline">Start guided setup</span>
+          </button>
+          <span className="text-border" aria-hidden="true">
+            ·
+          </span>
+          <Dialog open={checklistOpen} onOpenChange={setChecklistOpen}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="cursor-pointer whitespace-nowrap font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+              >
+                Checklist
+              </button>
+            </DialogTrigger>
+            <DialogContent className="w-[calc(100vw-1.5rem)] max-w-md gap-3 rounded-xl p-4 sm:gap-4 sm:p-6">
+              <DialogHeader className="space-y-1 text-left">
+                <DialogTitle className="text-base sm:text-lg">Finish your setup</DialogTitle>
+                <DialogDescription className="text-xs leading-relaxed sm:text-sm">
+                  Select a section to complete it.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="divide-y divide-border border-y border-border">
+                {pending.length > 0 ? (
+                  pending.map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-3 py-2.5 sm:py-3"
+                    >
+                      <span className="min-w-0 truncate text-xs font-medium text-foreground sm:text-sm">
+                        {item.label}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setChecklistOpen(false);
+                          window.setTimeout(() => openCompleteSetup(item.id), 40);
+                        }}
+                        className="h-7 shrink-0 cursor-pointer whitespace-nowrap px-2.5 text-[11px] font-medium sm:h-8 sm:px-3 sm:text-xs"
                       >
-                        Open page →
-                      </Link>
-                    </DialogClose>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                All basic setup steps have been completed!
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+                        Set up →
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-4 text-center text-xs text-muted-foreground sm:text-sm">
+                    All basic setup steps have been completed!
+                  </p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        className="size-8 shrink-0 rounded-full text-muted-foreground"
+        className="size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground sm:size-7"
         aria-label="Dismiss setup banner"
         onClick={() => setDismissed(true)}
       >
-        <X className="size-4" />
+        <X className="size-3.5" />
       </Button>
     </div>
   );
@@ -266,10 +245,11 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const location = useRouterState({ select: (state) => state.location });
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountInitial = email.trim().charAt(0).toUpperCase() || "A";
   const knowledge = settings.data?.knowledge;
   const offeringMode = knowledge ? resolveOfferingMode(knowledge) : "products";
   const isServices = offeringMode === "services";
-  const catalogLabel = isServices ? "Services & bookings" : "Products & orders";
   const businessLabel = knowledge?.businessName?.trim() || "";
   const status = whatsapp.phase === "ready" ? (whatsapp.snapshot?.status ?? null) : null;
   const label = statusText(whatsapp.phase, status ? STATUS_LABELS[status] : null);
@@ -283,6 +263,8 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       ? String((location.search as Record<string, unknown>)["chat"])
       : null;
   const threadOpen = Boolean(activeChatId);
+  const onConnectScreen =
+    location.pathname === "/inbox" && status !== "connected" && status !== "reconnecting";
 
   const getAdminStatusFn = useServerFn(getSysOpsAdminStatus);
   const adminQuery = useQuery({
@@ -313,14 +295,20 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     <div className="flex h-dvh w-full flex-col overflow-x-clip bg-background md:flex-row">
       {/* Phone: keep the conversation header as the top bar when a thread is open. */}
       {!threadOpen && (
-        <header className="flex items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
+        <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-sidebar px-3 py-2 md:hidden">
           <Link to="/inbox" className="flex min-w-0 items-center gap-2">
             <LogoMark className="size-6 shrink-0" />
             <span className="truncate text-xs font-medium text-foreground">Relay</span>
           </Link>
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Open menu" className="rounded-full">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Open menu"
+                className="rounded-full"
+              >
                 <Menu />
               </Button>
             </SheetTrigger>
@@ -335,15 +323,6 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                 <SheetDescription className="sr-only">
                   {businessLabel || "WhatsApp line"} — {phone ? `+${phone}` : label}
                 </SheetDescription>
-                <WorkspaceHeader
-                  businessLabel={businessLabel}
-                  status={status}
-                  label={label}
-                  phone={phone}
-                  canStartConnection={false}
-                  onConnect={startConnection}
-                  className="mt-4"
-                />
               </SheetHeader>
               <nav
                 className="sidebar-scroll mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-scroll overscroll-contain px-4 pb-4 pt-2"
@@ -356,8 +335,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                 </SheetClose>
                 <SheetClose asChild>
                   <Link to="/commerce" className={NAV_LINK}>
-                    {isServices ? <Briefcase className="size-4" /> : <Store className="size-4" />}
-                    <span>{catalogLabel}</span>
+                    <Building2 className="size-4" /> Business
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
@@ -366,54 +344,80 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
-                  <Link to="/business" className={NAV_LINK}>
-                    <Building2 className="size-4" /> Business
-                  </Link>
-                </SheetClose>
-                <SheetClose asChild>
                   <Link to="/developers" className={NAV_LINK}>
                     <Code2 className="size-4" /> Developers
                   </Link>
                 </SheetClose>
-                <SheetClose asChild>
-                  <Link to="/settings" className={NAV_LINK}>
-                    <Settings className="size-4" /> Settings
-                  </Link>
-                </SheetClose>
-                {isAdmin && (
-                  <SheetClose asChild>
-                    <Link to="/sys-ops-console-9m2p7x" className={NAV_LINK}>
-                      <Server className="size-4" /> System console
-                    </Link>
-                  </SheetClose>
-                )}
                 {canStartConnection && (
                   <Button size="sm" className="mt-4 w-full rounded-full" onClick={startConnection}>
                     <Plus /> Connect WhatsApp
                   </Button>
                 )}
               </nav>
-              <div className="shrink-0 border-t border-sidebar-border px-4 pb-5 pt-4">
-                <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
-                  {email}
-                </p>
-                <SheetClose asChild>
-                  <Link
-                    to="/feedback"
-                    className="mt-2 flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-                  >
-                    <MessageSquarePlus className="size-4 shrink-0" />
-                    <span>Provide feedback</span>
-                  </Link>
-                </SheetClose>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="mt-1 w-full justify-start rounded-full"
-                  onClick={signOut}
+              <div className="shrink-0 border-t border-sidebar-border px-3 pb-4 pt-3">
+                <button
+                  type="button"
+                  aria-expanded={accountOpen}
+                  onClick={() => setAccountOpen((open) => !open)}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-full px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent/60"
                 >
-                  <LogOut /> Sign out
-                </Button>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full border border-sidebar-border bg-background text-[11px] font-semibold text-foreground">
+                    {accountInitial}
+                  </span>
+                  <span
+                    className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
+                    title={email}
+                  >
+                    {email}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                      accountOpen && "rotate-180",
+                    )}
+                  />
+                </button>
+                {accountOpen && (
+                  <div className="mt-1.5 flex flex-col gap-0.5 pl-1">
+                    <SheetClose asChild>
+                      <Link
+                        to="/settings"
+                        className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                      >
+                        <Settings className="size-4 shrink-0" />
+                        <span>Settings</span>
+                      </Link>
+                    </SheetClose>
+                    {isAdmin && (
+                      <SheetClose asChild>
+                        <Link
+                          to="/sys-ops-console-9m2p7x"
+                          className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                        >
+                          <Server className="size-4 shrink-0" />
+                          <span>System console</span>
+                        </Link>
+                      </SheetClose>
+                    )}
+                    <SheetClose asChild>
+                      <Link
+                        to="/feedback"
+                        className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                      >
+                        <MessageSquarePlus className="size-4 shrink-0" />
+                        <span>Provide feedback</span>
+                      </Link>
+                    </SheetClose>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-0.5 w-full justify-start gap-2.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
+                      onClick={signOut}
+                    >
+                      <LogOut className="size-4 shrink-0" /> Sign out
+                    </Button>
+                  </div>
+                )}
               </div>
             </SheetContent>
           </Sheet>
@@ -425,7 +429,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
         className={`paper hidden shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar py-5 transition-[width] duration-200 md:flex ${collapsed ? "w-[4.25rem] px-2" : "w-60 px-3"}`}
       >
         <div
-          className={`flex ${collapsed ? "flex-col items-center gap-3" : "items-center justify-between gap-2 px-1"}`}
+          className={`flex shrink-0 ${collapsed ? "flex-col items-center gap-3" : "items-center justify-between gap-2 px-1"}`}
         >
           {collapsed ? (
             <Link
@@ -453,19 +457,11 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           </Button>
         </div>
 
-        {!collapsed && (
-          <WorkspaceHeader
-            businessLabel={businessLabel}
-            status={status}
-            label={label}
-            phone={phone}
-            canStartConnection={canStartConnection}
-            onConnect={startConnection}
-            className="mx-3 mt-5"
-          />
-        )}
+        <QuickSwitcher collapsed={collapsed} isServices={isServices} />
 
-        <nav className={`flex flex-col gap-1 ${collapsed ? "mt-6 items-center" : "mt-4"}`}>
+        <nav
+          className={`flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden pb-2 ${collapsed ? "mt-4 items-center" : "sidebar-scroll mt-3 pr-0.5"}`}
+        >
           <Link
             to="/inbox"
             aria-label="Conversations"
@@ -477,16 +473,12 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
           </Link>
           <Link
             to="/commerce"
-            aria-label={catalogLabel}
-            title={collapsed ? catalogLabel : undefined}
+            aria-label="Business"
+            title={collapsed ? "Business" : undefined}
             className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
           >
-            {isServices ? (
-              <Briefcase className="size-4 shrink-0" />
-            ) : (
-              <Store className="size-4 shrink-0" />
-            )}
-            <span className={collapsed ? "hidden" : "truncate"}>{catalogLabel}</span>
+            <Building2 className="size-4 shrink-0" />
+            <span className={collapsed ? "hidden" : "truncate"}>Business</span>
           </Link>
           <Link
             to="/agent"
@@ -498,15 +490,6 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             <span className={collapsed ? "hidden" : "truncate"}>AI agent</span>
           </Link>
           <Link
-            to="/business"
-            aria-label="Business"
-            title={collapsed ? "Business" : undefined}
-            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
-          >
-            <Building2 className="size-4 shrink-0" />
-            <span className={collapsed ? "hidden" : "truncate"}>Business</span>
-          </Link>
-          <Link
             to="/developers"
             aria-label="Developers"
             title={collapsed ? "Developers" : undefined}
@@ -515,68 +498,132 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
             <Code2 className="size-4 shrink-0" />
             <span className={collapsed ? "hidden" : "truncate"}>Developers</span>
           </Link>
-          <Link
-            to="/settings"
-            aria-label="Settings"
-            title={collapsed ? "Settings" : undefined}
-            className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
-          >
-            <Settings className="size-4 shrink-0" />
-            <span className={collapsed ? "hidden" : "truncate"}>Settings</span>
-          </Link>
-          {isAdmin && (
-            <Link
-              to="/sys-ops-console-9m2p7x"
-              aria-label="System console"
-              title={collapsed ? "System console" : undefined}
-              className={`${NAV_LINK} ${collapsed ? "size-10 justify-center p-0" : ""}`}
-            >
-              <Server className="size-4 shrink-0" />
-              <span className={collapsed ? "hidden" : "truncate"}>System console</span>
-            </Link>
-          )}
         </nav>
 
         <div
-          className={`mt-auto border-t border-sidebar-border pt-3 ${collapsed ? "flex flex-col items-center gap-1" : ""}`}
+          className={`mt-auto shrink-0 border-t border-sidebar-border pt-3 ${collapsed ? "flex flex-col items-center" : ""}`}
         >
-          {!collapsed && (
-            <p className="truncate px-2 text-xs text-muted-foreground" title={email}>
-              {email}
-            </p>
+          {collapsed ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  title={email}
+                  className="grid size-10 cursor-pointer place-items-center rounded-full border border-sidebar-border bg-background text-xs font-semibold text-foreground transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {accountInitial}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <p className="truncate text-xs font-medium text-foreground">{email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/settings" className="cursor-pointer">
+                    <Settings className="size-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/sys-ops-console-9m2p7x" className="cursor-pointer">
+                      <Server className="size-4" />
+                      <span>System console</span>
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem asChild>
+                  <Link to="/feedback" className="cursor-pointer">
+                    <MessageSquarePlus className="size-4" />
+                    <span>Provide feedback</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => void signOut()} className="cursor-pointer">
+                  <LogOut className="size-4" />
+                  <span>Sign out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((open) => !open)}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-full px-2 py-1.5 text-left transition-colors hover:bg-sidebar-accent/60"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-sidebar-border bg-background text-[11px] font-semibold text-foreground">
+                  {accountInitial}
+                </span>
+                <span
+                  className="min-w-0 flex-1 truncate text-xs font-medium text-foreground"
+                  title={email}
+                >
+                  {email}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                    accountOpen && "rotate-180",
+                  )}
+                />
+              </button>
+              {accountOpen && (
+                <div className="mt-1.5 flex flex-col gap-0.5">
+                  <Link
+                    to="/settings"
+                    className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                  >
+                    <Settings className="size-4 shrink-0" />
+                    <span className="truncate">Settings</span>
+                  </Link>
+                  {isAdmin && (
+                    <Link
+                      to="/sys-ops-console-9m2p7x"
+                      className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                    >
+                      <Server className="size-4 shrink-0" />
+                      <span className="truncate">System console</span>
+                    </Link>
+                  )}
+                  <Link
+                    to="/feedback"
+                    className="flex w-full items-center gap-2.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:font-medium data-[status=active]:text-sidebar-accent-foreground"
+                  >
+                    <MessageSquarePlus className="size-4 shrink-0" />
+                    <span className="truncate">Provide feedback</span>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-0.5 w-full justify-start gap-2.5 rounded-full px-3 text-sm font-normal text-muted-foreground hover:text-foreground"
+                    onClick={signOut}
+                  >
+                    <LogOut className="size-4 shrink-0" />
+                    <span>Sign out</span>
+                  </Button>
+                </div>
+              )}
+            </>
           )}
-          <Link
-            to="/feedback"
-            aria-label="Provide feedback"
-            title={collapsed ? "Provide feedback" : undefined}
-            className={
-              collapsed
-                ? "grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-                : "mt-1.5 flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-            }
-          >
-            <MessageSquarePlus className="size-4 shrink-0" />
-            {!collapsed && <span className="truncate">Provide feedback</span>}
-          </Link>
-          <Button
-            variant="ghost"
-            size={collapsed ? "icon" : "sm"}
-            aria-label="Sign out"
-            title={collapsed ? `Sign out (${email})` : undefined}
-            className={
-              collapsed
-                ? "size-10 rounded-full text-muted-foreground hover:text-foreground"
-                : "mt-0.5 w-full justify-start rounded-full"
-            }
-            onClick={signOut}
-          >
-            <LogOut className="size-4 shrink-0" />
-            {!collapsed && <span>Sign out</span>}
-          </Button>
         </div>
       </aside>
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {!onConnectScreen && (
+          <WhatsAppTopBar
+            businessLabel={businessLabel}
+            status={status}
+            label={label}
+            phone={phone}
+            canStartConnection={canStartConnection}
+            onConnect={startConnection}
+            className={threadOpen ? "hidden md:flex" : undefined}
+          />
+        )}
         <SetupBanner />
         {children}
       </main>

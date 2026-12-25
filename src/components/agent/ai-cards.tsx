@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Loader2, PencilLine, RefreshCw, X } from "lucide-react";
+import { Check, Loader2, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -127,7 +127,7 @@ export function AiReplyCard({ reply, onUse }: { reply: AiReply; onUse: (text: st
             onClick={() => onUse(text)}
             disabled={busy !== null || approval}
           >
-            <PencilLine /> Edit first
+            Edit first
           </Button>
           {!approval && (
             <Button size="sm" variant="ghost" onClick={onAgain} disabled={busy !== null}>

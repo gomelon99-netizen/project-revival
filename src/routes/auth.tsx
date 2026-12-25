@@ -75,6 +75,58 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string }> = 
 const inputClass =
   "h-10 rounded-xl border-border bg-background px-3.5 text-sm shadow-none transition-colors focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-foreground/15";
 
+function readUrlAuthError(): string | null {
+  if (typeof window === "undefined") return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.startsWith("#")
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const hashParams = new URLSearchParams(hashRaw);
+  const rawDesc =
+    searchParams.get("error_description") ||
+    hashParams.get("error_description") ||
+    searchParams.get("error") ||
+    hashParams.get("error");
+  if (!rawDesc) return null;
+  return rawDesc.replace(/\+/g, " ").trim();
+}
+
+function getSupabaseRestConfig(): { url: string; key: string } | null {
+  const client = supabase as unknown as { supabaseUrl?: unknown; supabaseKey?: unknown };
+  if (typeof client.supabaseUrl === "string" && typeof client.supabaseKey === "string") {
+    return { url: client.supabaseUrl.replace(/\/+$/, ""), key: client.supabaseKey };
+  }
+  return null;
+}
+
+async function isGoogleProviderEnabled(): Promise<boolean | null> {
+  const cfg = getSupabaseRestConfig();
+  if (!cfg) return null;
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/settings`, {
+      headers: { apikey: cfg.key },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const payload = (await res.json()) as { external?: Record<string, unknown> };
+    if (payload.external && typeof payload.external["google"] === "boolean") {
+      return payload.external["google"];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isRetryableAuthError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const name = "name" in error && typeof error.name === "string" ? error.name : "";
+  const status = "status" in error && typeof error.status === "number" ? error.status : undefined;
+  return (
+    name === "AuthRetryableFetchError" || status === 0 || (status !== undefined && status >= 500)
+  );
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
@@ -93,6 +145,7 @@ function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleExternalUrl, setGoogleExternalUrl] = useState<string | null>(null);
   const [deletionNotice, setDeletionNotice] = useState<{
     email: string;
     scheduledFor: string | null;
@@ -103,9 +156,17 @@ function AuthPage() {
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
+    const urlAuthError = readUrlAuthError();
+    if (urlAuthError) {
+      setError(urlAuthError);
+    }
+  }, []);
+
+  useEffect(() => {
     if (search.mode === "sign-up" || search.mode === "sign-in") {
       setMode(search.mode);
       setError(null);
+      setGoogleExternalUrl(null);
       setSentTo(null);
     }
   }, [search.mode]);
@@ -115,16 +176,26 @@ function AuthPage() {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (cancelled || !data.session?.user) return;
 
-      const metaStatus = data.session.user.app_metadata?.["deletion_status"];
+      const { data: userRes, error: userErr } = await supabase.auth.getUser();
+      if (cancelled) return;
+      if (!userRes.user && userErr) {
+        if (!isRetryableAuthError(userErr)) {
+          await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+        }
+        return;
+      }
+
+      const activeUser = userRes.user ?? data.session.user;
+      const metaStatus = activeUser.app_metadata?.["deletion_status"];
       if (metaStatus === "pending" || metaStatus === "restoration_requested") {
         const scheduledFor =
-          typeof data.session.user.app_metadata?.["deletion_scheduled_for"] === "string"
-            ? data.session.user.app_metadata["deletion_scheduled_for"]
+          typeof activeUser.app_metadata?.["deletion_scheduled_for"] === "string"
+            ? activeUser.app_metadata["deletion_scheduled_for"]
             : null;
         await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
         if (!cancelled) {
           setDeletionNotice({
-            email: data.session.user.email ?? search.email ?? "",
+            email: activeUser.email ?? search.email ?? "",
             scheduledFor,
           });
         }
@@ -137,7 +208,7 @@ function AuthPage() {
         await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
         if (!cancelled) {
           setDeletionNotice({
-            email: deletionStatus.email || data.session.user.email || "",
+            email: deletionStatus.email || activeUser.email || "",
             scheduledFor: deletionStatus.scheduledFor,
           });
         }
@@ -154,6 +225,7 @@ function AuthPage() {
   const switchMode = (next: Mode) => {
     setMode(next);
     setError(null);
+    setGoogleExternalUrl(null);
     setDeletionNotice(null);
     setSentTo(null);
     setShowPassword(false);
@@ -184,6 +256,7 @@ function AuthPage() {
     }
     setBusy(true);
     setError(null);
+    setGoogleExternalUrl(null);
     setDeletionNotice(null);
     try {
       if (mode === "forgot") {
@@ -209,6 +282,15 @@ function AuthPage() {
           },
         });
         if (signUpError) throw signUpError;
+        if (
+          data.user &&
+          !data.session &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          setError("An account with this email already exists. Try signing in instead.");
+          return;
+        }
         if (data.session) {
           void sendWelcomeEmailFn({
             data: {
@@ -262,12 +344,55 @@ function AuthPage() {
   const google = async () => {
     setBusy(true);
     setError(null);
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth` },
-    });
-    if (oauthError) {
-      setError(oauthError.message || "Google sign-in didn’t complete. Please try again.");
+    setGoogleExternalUrl(null);
+    try {
+      const enabled = await isGoogleProviderEnabled();
+      if (enabled === false) {
+        setError(
+          "Google sign-in isn't enabled on this Supabase project yet. Enable Google under Authentication → Providers in Supabase, or sign in with your email and password.",
+        );
+        return;
+      }
+
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (oauthError) {
+        setError(oauthError.message || "Google sign-in didn’t complete. Please try again.");
+        return;
+      }
+      const rawUrl = data?.url;
+      if (!rawUrl) {
+        setError("Google sign-in couldn't start. Please try again.");
+        return;
+      }
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        setError("Invalid Google sign-in redirect URL.");
+        return;
+      }
+
+      const isFramed = window.self !== window.top;
+      if (!isFramed) {
+        window.location.assign(parsed.href);
+        return;
+      }
+
+      // Google OAuth blocks framing via X-Frame-Options: DENY; navigate the top window when embedded.
+      try {
+        if (window.top) {
+          window.top.location.href = parsed.href;
+          return;
+        }
+      } catch {
+        // Cross-origin iframe sandbox blocked programmatic top navigation; offer a direct top-target link.
+      }
+      setGoogleExternalUrl(parsed.href);
+    } finally {
       setBusy(false);
     }
   };
@@ -307,7 +432,7 @@ function AuthPage() {
 
         <div className="relative z-10 mt-auto max-w-lg pt-10">
           <h1 className="text-balance text-[1.65rem] font-bold leading-[1.16] tracking-[-0.03em] text-white xl:text-[1.9rem]">
-            An AI agent for your WhatsApp—that knows when to hand off to you.
+            An AI agent for your WhatsApp that knows when to hand off to you.
           </h1>
           <p className="mt-2.5 max-w-md text-[13.5px] leading-relaxed text-white/80">
             Train your agent from your website, start in Copilot mode, and keep your existing
@@ -632,7 +757,7 @@ function AuthPage() {
                             mode === "sign-up" ? "At least 8 characters" : "Enter password"
                           }
                           required
-                          minLength={8}
+                          minLength={mode === "sign-up" ? 8 : undefined}
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
                           className={cn(inputClass, "pr-10")}
@@ -721,6 +846,16 @@ function AuthPage() {
                       <span aria-hidden="true" className="h-px flex-1 bg-border" />
                     </div>
                     <GoogleButton onClick={google} disabled={busy} />
+                    {googleExternalUrl && (
+                      <div className="mt-3 rounded-xl border border-border bg-secondary/50 p-3 text-center text-xs text-muted-foreground">
+                        <p className="mb-2">Google sign-in must open outside the embedded frame.</p>
+                        <Button asChild size="sm" variant="outline" className="h-8 rounded-full">
+                          <a href={googleExternalUrl} target="_top" rel="noopener noreferrer">
+                            Open Google sign-in
+                          </a>
+                        </Button>
+                      </div>
+                    )}
                   </>
                 )}
 

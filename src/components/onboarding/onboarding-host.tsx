@@ -2,12 +2,37 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
+import { CompleteSetupModal } from "@/components/onboarding/complete-setup-modal";
 import { OnboardingContext } from "@/components/onboarding/onboarding-context";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
 import { WelcomeCelebration } from "@/components/onboarding/welcome-celebration";
 import { Button } from "@/components/ui/button";
+import type { MissingSectionId } from "@/lib/agent/missing-setup";
 import { agentSettingsQuery } from "@/lib/agent/queries";
+
+function welcomeSeenStorageKey(userId?: string): string {
+  return `relay:welcome-seen:v1:${userId || "default"}`;
+}
+
+function readLocalWelcomeSeen(userId?: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(welcomeSeenStorageKey(userId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markLocalWelcomeSeen(userId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(welcomeSeenStorageKey(userId), "1");
+  } catch {
+    // Ignore storage failures.
+  }
+}
 
 function LockedWorkspaceBackdrop() {
   return (
@@ -87,6 +112,10 @@ export function OnboardingProvider({
   const settings = useQuery(agentSettingsQuery());
   const [manualOpen, setManualOpen] = useState(false);
   const [targetStep, setTargetStep] = useState<number | undefined>(undefined);
+  const [completeSetupOpen, setCompleteSetupOpen] = useState(false);
+  const [completeSetupSectionId, setCompleteSetupSectionId] = useState<
+    MissingSectionId | undefined
+  >(undefined);
   const [celebration, setCelebration] = useState<{
     businessName: string;
     offeringType: "products" | "services";
@@ -99,15 +128,21 @@ export function OnboardingProvider({
     setManualOpen(true);
   }, []);
 
+  const openCompleteSetup = useCallback((sectionId?: MissingSectionId) => {
+    setCompleteSetupSectionId(sectionId);
+    setCompleteSetupOpen(true);
+  }, []);
+
   const handleFinishCelebration = useCallback(() => {
+    markLocalWelcomeSeen(userId);
     setCelebration(null);
     void navigate({ to: "/inbox" });
-  }, [navigate]);
+  }, [navigate, userId]);
 
   if (settings.isPending) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-        <Loader2 aria-label="Loading workspace" className="size-6 animate-spin text-primary" />
+        <Loader2 aria-label="Loading workspace" className="size-6 animate-spin text-primary-ink" />
       </div>
     );
   }
@@ -126,11 +161,15 @@ export function OnboardingProvider({
   }
 
   const onboardingCompleted = settings.data.knowledge.onboardingCompleted === true;
+  const welcomeAlreadyShown =
+    settings.data.knowledge.welcomeSeen === true ||
+    onboardingCompleted ||
+    readLocalWelcomeSeen(userId);
 
   // Hard gate: nobody accesses the real dashboard routes until onboarding is finished or skipped.
   if (!onboardingCompleted || celebration !== null) {
     return (
-      <OnboardingContext.Provider value={{ openOnboarding }}>
+      <OnboardingContext.Provider value={{ openOnboarding, openCompleteSetup }}>
         <LockedWorkspaceBackdrop />
 
         {celebration !== null ? (
@@ -144,10 +183,18 @@ export function OnboardingProvider({
         ) : (
           <OnboardingModal
             required
+            welcomeAlreadyShown={welcomeAlreadyShown}
             userId={userId}
             initialStep={targetStep}
             initialSettings={settings.data}
-            onComplete={(result) => setCelebration(result)}
+            onComplete={(result) => {
+              if (!welcomeAlreadyShown) {
+                markLocalWelcomeSeen(userId);
+                setCelebration(result);
+              } else {
+                void navigate({ to: "/inbox" });
+              }
+            }}
           />
         )}
       </OnboardingContext.Provider>
@@ -155,12 +202,24 @@ export function OnboardingProvider({
   }
 
   return (
-    <OnboardingContext.Provider value={{ openOnboarding }}>
+    <OnboardingContext.Provider value={{ openOnboarding, openCompleteSetup }}>
       {children}
+
+      {completeSetupOpen && (
+        <CompleteSetupModal
+          initialSettings={settings.data}
+          initialSectionId={completeSetupSectionId}
+          onClose={() => {
+            setCompleteSetupOpen(false);
+            setCompleteSetupSectionId(undefined);
+          }}
+        />
+      )}
 
       {manualOpen && (
         <OnboardingModal
           required={false}
+          welcomeAlreadyShown
           userId={userId}
           initialStep={targetStep}
           initialSettings={settings.data}
@@ -168,10 +227,10 @@ export function OnboardingProvider({
             setManualOpen(false);
             setTargetStep(undefined);
           }}
-          onComplete={(result) => {
+          onComplete={() => {
             setManualOpen(false);
             setTargetStep(undefined);
-            setCelebration(result);
+            toast.success("Business setup saved.");
           }}
         />
       )}

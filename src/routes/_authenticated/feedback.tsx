@@ -2,16 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
-import {
-  Bug,
-  HelpCircle,
-  Lightbulb,
-  Loader2,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Star,
-} from "lucide-react";
+import { Bug, HelpCircle, Lightbulb, Loader2, MessageSquare, Plus, Star } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -390,7 +381,7 @@ function FeedbackPage() {
                         className="h-7 shrink-0 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
                         onClick={() => openEditModal(item)}
                       >
-                        <Pencil className="size-3" /> Edit
+                        Edit
                       </Button>
                     )}
                   </li>

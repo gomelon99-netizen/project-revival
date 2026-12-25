@@ -37,7 +37,7 @@ export function DeliveryTicks({ status }: { status: string }) {
     case "delivered":
       return <CheckCheck className="size-3.5" aria-label="Delivered" />;
     case "read":
-      return <CheckCheck className="size-3.5 text-primary" aria-label="Read" />;
+      return <CheckCheck className="size-3.5 text-primary-ink" aria-label="Read" />;
     case "failed":
       return <AlertCircle className="size-3.5 text-destructive" aria-label="Not sent" />;
     default:
@@ -66,7 +66,7 @@ export function Bubble({
             : "rounded-bl-md bg-bubble-in text-foreground",
         )}
       >
-        {sender && <p className="mb-0.5 text-xs font-medium text-primary">{sender}</p>}
+        {sender && <p className="mb-0.5 text-xs font-medium text-primary-ink">{sender}</p>}
         <div className="whitespace-pre-wrap break-words leading-relaxed">{children}</div>
         <div className="mt-1 flex items-center justify-end gap-1 text-[11px] leading-none text-muted-foreground">
           {footer}
@@ -140,11 +140,11 @@ export function MessageBubble({
       footer={
         <>
           {approvedBy ? (
-            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary-ink">
               {approvedBy} · AI
             </span>
           ) : byAi ? (
-            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">
+            <span className="mr-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-semibold text-primary-ink">
               AI sent
             </span>
           ) : outgoing && senderName ? (

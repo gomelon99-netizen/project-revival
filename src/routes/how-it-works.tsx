@@ -4,11 +4,11 @@ import { useState } from "react";
 
 import shopOpsImg from "@/assets/images/hero_shop_operations_1797503502953.jpg";
 import howItWorksTeamImg from "@/assets/images/how_it_works_team_1797503118953.jpg";
-import hybridInboxImg from "@/assets/images/inbox_mode_hybrid_1797853013139.jpg";
 import mobileLinkImg from "@/assets/images/mobile_storefront_link_1797503502716.jpg";
-import inboxShowcaseImg from "@/assets/images/relay_real_inbox_showcase_1797847372459.jpg";
 import teamHandoffImg from "@/assets/images/team_handoff_desk_1797503502021.jpg";
 import { FaqList, type FaqItem } from "@/components/marketing/faq-list";
+import { InboxMock } from "@/components/marketing/inbox-mock";
+import { ModePreview } from "@/components/marketing/mode-preview";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { Button } from "@/components/ui/button";
@@ -327,14 +327,7 @@ function HowItWorks() {
               n="04"
               kicker="Set the level of autonomy"
               title="Choose a mode"
-              media={
-                <EditorialImage
-                  src={hybridInboxImg}
-                  alt="Relay shared inbox in Hybrid mode showing automated replies alongside a handoff alert"
-                  fallback="Copilot, Hybrid, and Autonomous modes"
-                  objectPosition="object-left-top"
-                />
-              }
+              media={<ModePreview mode="hybrid" />}
             >
               <P>
                 The default is <strong>Hybrid</strong>. It answers the routine things and passes the
@@ -462,15 +455,7 @@ function HowItWorks() {
               n="09"
               kicker="Everyday use"
               title="Day to day in the inbox"
-              media={
-                <EditorialImage
-                  src={inboxShowcaseImg}
-                  alt="Relay shared WhatsApp inbox showing filters, AI suggestions, and active conversation thread"
-                  fallback="Relay shared inbox preview"
-                  aspect="aspect-[16/10]"
-                  objectPosition="object-left-top"
-                />
-              }
+              media={<InboxMock />}
             >
               <UL
                 items={[

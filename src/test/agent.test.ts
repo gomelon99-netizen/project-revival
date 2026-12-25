@@ -350,3 +350,59 @@ describe("live incoming texts", () => {
     ]);
   });
 });
+
+describe("visual workflow rules", () => {
+  it("applies the first matching enabled rule before default escalation checks", () => {
+    const decision = decidePolicy({
+      ...base,
+      incomingText: "Can I get a wholesale quote for 50 units?",
+      workflowRules: [
+        {
+          id: "r1",
+          name: "Disabled rule",
+          enabled: false,
+          trigger: "keyword",
+          matchValue: "wholesale",
+          action: "escalate",
+          actionValue: "",
+        },
+        {
+          id: "r2",
+          name: "Wholesale approval",
+          enabled: true,
+          trigger: "keyword",
+          matchValue: "wholesale, bulk",
+          action: "require_approval",
+          actionValue: "",
+        },
+      ],
+    });
+    expect(decision.action).toBe("approve");
+    if (decision.action === "approve") {
+      expect(decision.reason).toBe("workflow_rule");
+      expect(decision.matchedRule?.id).toBe("r2");
+    }
+  });
+  it("escalates when a negative sentiment rule matches", () => {
+    const decision = decidePolicy({
+      ...base,
+      sentiment: "negative",
+      escalation: { ...DEFAULT_SETTINGS.escalation, onNegative: false },
+      workflowRules: [
+        {
+          id: "r3",
+          name: "Upset customer",
+          enabled: true,
+          trigger: "sentiment_negative",
+          matchValue: "",
+          action: "escalate",
+          actionValue: "",
+        },
+      ],
+    });
+    expect(decision.action).toBe("escalate");
+    if (decision.action === "escalate") {
+      expect(decision.reason).toBe("workflow_rule");
+    }
+  });
+});

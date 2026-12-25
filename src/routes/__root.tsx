@@ -20,7 +20,7 @@ function NotFoundComponent() {
   return (
     <div className="paper flex min-h-screen items-center justify-center bg-background px-4">
       <div className="rise max-w-md text-center">
-        <p className="font-display text-6xl text-primary">404</p>
+        <p className="font-display text-6xl text-primary-ink">404</p>
         <h1 className="mt-3 text-2xl text-foreground">We couldn't find that page</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           It may have been moved, or the link might have a typo.
@@ -107,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Satisfy&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Satisfy&family=Space+Grotesk:wght@500;600&display=swap",
       },
     ],
   }),

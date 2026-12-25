@@ -456,3 +456,264 @@ export const refineBusinessDescription = createServerFn({ method: "POST" })
       return { ok: true, description: res.text.trim() };
     },
   );
+
+/** Runs the real prompt builder, AI model, and policy engine against draft settings with zero side effects. */
+export const testAgentReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        settings: agentSettingsInput,
+        contactName: z.string().max(120).default("Test customer"),
+        messages: z
+          .array(
+            z.object({
+              direction: z.enum(["incoming", "outgoing"]),
+              text: z.string().min(1).max(1500),
+            }),
+          )
+          .min(1)
+          .max(20),
+        simulateAfterHours: z.boolean().default(false),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const {
+      buildAgentSystemPrompt,
+      buildAgentUserPrompt,
+      buildTranscript,
+      cleanReply,
+      parseAgentOutput,
+    } = await import("./prompts");
+    const { decidePolicy, ESCALATION_LABELS } = await import("./policy");
+    const { isWithinWorkingHours } = await import("./working-hours");
+
+    const now = new Date();
+    const transcript = buildTranscript(
+      data.messages.map((m, idx) => ({
+        direction: m.direction,
+        message_type: "text",
+        message_content: m.text,
+        sent_at: new Date(now.getTime() - (data.messages.length - idx) * 30_000).toISOString(),
+      })),
+    );
+    const fullSettings = { ...data.settings, assignmentCursor: 0 };
+    const latestIncoming =
+      [...data.messages].reverse().find((m) => m.direction === "incoming")?.text ??
+      data.messages[data.messages.length - 1]!.text;
+    const withinWorkingHours = data.simulateAfterHours
+      ? false
+      : isWithinWorkingHours(fullSettings.workingHours, now);
+
+    const written = await writeReply({
+      system: buildAgentSystemPrompt(fullSettings),
+      prompt: buildAgentUserPrompt({
+        contactName: data.contactName.trim() || "Test customer",
+        transcript,
+        settings: fullSettings,
+        instructions: "",
+        now,
+      }),
+    });
+
+    if (!written.text) {
+      return {
+        ok: false as const,
+        error: written.error ?? "The AI could not generate a test reply right now.",
+      };
+    }
+
+    const output = parseAgentOutput(written.text);
+    const replyText = cleanReply(output.reply) ?? output.reply.trim();
+    const decision = decidePolicy({
+      handling: "default",
+      mode: fullSettings.mode,
+      withinWorkingHours,
+      consecutiveAiReplies: data.messages.filter((m) => m.direction === "outgoing").length,
+      escalation: fullSettings.escalation,
+      incomingText: latestIncoming,
+      sentiment: output.sentiment,
+      modelEscalate: output.escalate,
+      intent: output.intent,
+      permission: output.intent ? fullSettings.permissions[output.intent] : null,
+      workflowRules: fullSettings.knowledge.workflowRules,
+    });
+
+    let reasonLabel = "Allowed by your operating mode";
+    if ("matchedRule" in decision && decision.matchedRule) {
+      reasonLabel = `Workflow rule: ${decision.matchedRule.name}`;
+    } else if ("reason" in decision && decision.reason in ESCALATION_LABELS) {
+      reasonLabel = ESCALATION_LABELS[decision.reason as keyof typeof ESCALATION_LABELS];
+    } else if (decision.action === "suggest") {
+      reasonLabel = "Copilot mode only drafts suggestions";
+    }
+
+    return {
+      ok: true as const,
+      reply:
+        decision.action === "escalate" && decision.sendHoldingMessage
+          ? fullSettings.escalation.holdingMessage.trim() || replyText
+          : replyText,
+      rawDraft: replyText,
+      sentiment: output.sentiment,
+      intent: output.intent,
+      escalate: output.escalate,
+      escalateReason: output.escalateReason,
+      followUpRequired: output.followUpRequired,
+      orderDraft: output.orderDraft,
+      decision: decision.action,
+      matchedRuleName: "matchedRule" in decision ? (decision.matchedRule?.name ?? null) : null,
+      matchedRuleAction: "matchedRule" in decision ? (decision.matchedRule?.action ?? null) : null,
+      reasonLabel,
+      withinWorkingHours,
+    };
+  });
+
+/** Saves an internal team note on a conversation inside ai_agent_settings.knowledge. */
+export const saveInternalNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        conversationId: z.string().uuid(),
+        text: z.string().trim().min(1).max(2000),
+        mentions: z.array(z.string().max(80)).max(20).optional().default([]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<SaveResult> => {
+    const { resolveWorkspaceContext } = await import("@/lib/team/workspace.server");
+    const ws = await resolveWorkspaceContext(context.userId, context.claims["email"]);
+    const current = await context.supabase.from("ai_agent_settings").select("*").maybeSingle();
+    if (current.error) return { ok: false, error: current.error.message };
+    const parsed = parseSettingsRow((current.data as AgentSettingsRow | null) ?? null);
+    const nextNotes = [
+      ...(parsed.knowledge.internalNotes ?? []).slice(-499),
+      {
+        id: `note_${crypto.randomUUID().slice(0, 8)}`,
+        conversationId: data.conversationId,
+        authorName: ws.displayName || "Team member",
+        text: data.text,
+        mentions: data.mentions,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    const nextSettings = {
+      ...parsed,
+      knowledge: { ...parsed.knowledge, internalNotes: nextNotes },
+    };
+    const { error } = await context.supabase
+      .from("ai_agent_settings")
+      .upsert(settingsToRow(context.userId, nextSettings), { onConflict: "user_id" });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  });
+
+/** Deletes an internal team note by id. */
+export const deleteInternalNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ noteId: z.string().min(1).max(64) }).parse(data))
+  .handler(async ({ data, context }): Promise<SaveResult> => {
+    const current = await context.supabase.from("ai_agent_settings").select("*").maybeSingle();
+    if (current.error) return { ok: false, error: current.error.message };
+    const parsed = parseSettingsRow((current.data as AgentSettingsRow | null) ?? null);
+    const nextNotes = (parsed.knowledge.internalNotes ?? []).filter((n) => n.id !== data.noteId);
+    const nextSettings = {
+      ...parsed,
+      knowledge: { ...parsed.knowledge, internalNotes: nextNotes },
+    };
+    const { error } = await context.supabase
+      .from("ai_agent_settings")
+      .upsert(settingsToRow(context.userId, nextSettings), { onConflict: "user_id" });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  });
+
+/** Updates canned reply templates without overwriting concurrent orders or notes. */
+export const saveCannedReplies = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        cannedReplies: z
+          .array(
+            z.object({
+              id: z.string().min(1).max(64),
+              shortcut: z.string().trim().min(1).max(40),
+              title: z.string().trim().min(1).max(80),
+              body: z.string().trim().min(1).max(2000),
+            }),
+          )
+          .max(100),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }): Promise<SaveResult> => {
+    const current = await context.supabase.from("ai_agent_settings").select("*").maybeSingle();
+    if (current.error) return { ok: false, error: current.error.message };
+    const parsed = parseSettingsRow((current.data as AgentSettingsRow | null) ?? null);
+    const nextSettings = {
+      ...parsed,
+      knowledge: { ...parsed.knowledge, cannedReplies: data.cannedReplies },
+    };
+    const { error } = await context.supabase
+      .from("ai_agent_settings")
+      .upsert(settingsToRow(context.userId, nextSettings), { onConflict: "user_id" });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  });
+
+/** Creates a Commerce order straight from a WhatsApp conversation. */
+export const createOrderFromChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        conversationId: z.string().uuid(),
+        whatsappJid: z.string().max(120),
+        customerName: z.string().trim().min(1).max(160),
+        customerPhone: z.string().max(64).default(""),
+        deliveryAddress: z.string().max(300).optional(),
+        notes: z.string().max(1000).optional(),
+        status: z.enum(["pending", "confirmed"]).default("confirmed"),
+        items: z
+          .array(
+            z.object({
+              itemId: z.string().max(64).optional(),
+              itemType: z.enum(["product", "service"]),
+              name: z.string().trim().min(1).max(160),
+              variant: z.string().max(160).optional(),
+              quantity: z.number().int().min(1).max(10000),
+              unitPrice: z.string().max(80),
+            }),
+          )
+          .min(1)
+          .max(50),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { createOrderInKnowledge } = await import("@/lib/commerce/catalog");
+    const current = await context.supabase.from("ai_agent_settings").select("*").maybeSingle();
+    if (current.error) return { ok: false as const, error: current.error.message };
+    const parsed = parseSettingsRow((current.data as AgentSettingsRow | null) ?? null);
+    const created = createOrderInKnowledge(parsed.knowledge, {
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      conversationId: data.conversationId,
+      whatsappJid: data.whatsappJid,
+      deliveryAddress: data.deliveryAddress,
+      notes: data.notes ?? "Created from Inbox chat",
+      status: data.status,
+      paymentStatus: "unpaid",
+      source: "manual",
+      items: data.items,
+    });
+    const nextSettings = { ...parsed, knowledge: created.knowledge };
+    const { error } = await context.supabase
+      .from("ai_agent_settings")
+      .upsert(settingsToRow(context.userId, nextSettings), { onConflict: "user_id" });
+    if (error) return { ok: false as const, error: error.message };
+    return { ok: true as const, order: created.order };
+  });

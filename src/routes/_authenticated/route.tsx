@@ -248,6 +248,8 @@ function AuthenticatedLayout() {
   }, [checkDeletionFn, navigate, pathname]);
 
   const isStandaloneDashboard =
+    pathname === "/agent" ||
+    pathname.startsWith("/agent/") ||
     pathname === "/commerce" ||
     pathname.startsWith("/commerce/") ||
     pathname === "/developers" ||
